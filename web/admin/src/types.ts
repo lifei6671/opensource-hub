@@ -1,0 +1,11 @@
+export interface Session { username: string; csrf_token: string; expires_at: string }
+export interface Taxon { id: number; name: string; slug: string; parent_id: number | null; sort_order: number; revision: number }
+export interface Article { id: number; title: string; url: string; published_at: string | null; cover_media_id: number | null; revision: number }
+export interface MediaItem { id: number; object_key: string; url: string; width: number; height: number; size_bytes: number; content_type: string; rights_note: string; source_url: string; revision: number }
+export interface MediaRef { media_id: number; role: 'icon' | 'screenshot'; alt_text: string; sort_order: number }
+export interface AppInput { name: string; name_zh: string; slug: string; tagline: string; description_md: string; kind: string; website_url: string; license: string; license_url: string; pricing_type: string; featured: boolean; category_ids: number[]; tag_ids: number[]; article_ids: number[]; aliases: string[]; platforms: string[]; media: MediaRef[] }
+export interface AppRecord extends AppInput { id: number; revision: number; visibility: 'draft' | 'published' | 'hidden' | 'blocked'; approval_state: string; created_at: string; updated_at: string; published_at: string | null; upstreams: { repository_url: string; external_id: string; stars: number; archived: boolean }[] }
+export interface Page { page: number; page_size: number; total: number }
+export interface Envelope<T> { data: T; pagination?: Page; created?: boolean }
+export const blankApp: AppInput = { name: '', name_zh: '', slug: '', tagline: '', description_md: '', kind: 'software', website_url: '', license: '', license_url: '', pricing_type: 'unknown', featured: false, category_ids: [], tag_ids: [], article_ids: [], aliases: [], platforms: [], media: [] }
+export function inputOf(a: AppInput): AppInput { return { name:a.name, name_zh:a.name_zh, slug:a.slug, tagline:a.tagline, description_md:a.description_md, kind:a.kind, website_url:a.website_url, license:a.license, license_url:a.license_url, pricing_type:a.pricing_type, featured:a.featured, category_ids:a.category_ids, tag_ids:a.tag_ids, article_ids:a.article_ids, aliases:a.aliases, platforms:a.platforms, media:a.media } }

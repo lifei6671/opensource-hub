@@ -1,0 +1,21 @@
+addr: ":9090"
+snapshot:
+  interval: 24h
+  retention: 168h
+l0-retention: 24h
+validation:
+  interval: 6h
+shutdown-sync-timeout: 30s
+dbs:
+  - path: ${SQLITE_PATH}
+    replica:
+      type: s3
+      bucket: ${BACKUP_R2_BUCKET}
+      path: ${BACKUP_REPLICA_PREFIX}
+      endpoint: ${BACKUP_R2_ENDPOINT}
+      region: auto
+      access-key-id: ${BACKUP_R2_ACCESS_KEY_ID}
+      secret-access-key: ${BACKUP_R2_SECRET_ACCESS_KEY}
+      force-path-style: true
+      sync-interval: 1s
+      auto-recover: false

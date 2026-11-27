@@ -1,0 +1,96 @@
+import { useCallback, useEffect, useState } from 'react'
+import { FolderTree, ImageIcon, LogOut, Moon, NotebookText, PackageOpen, Plus, Search, Sun, Tags } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Badge } from '@/components/ui/badge'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/ui/empty'
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
+import { api, mutation, setCSRF } from './api'
+import type { AppRecord, Article, MediaItem, Page, Session, Taxon } from './types'
+import { Editor } from './Editor'
+import { Metadata } from './Metadata'
+
+export interface References { categories: Taxon[]; tags: Taxon[]; articles: Article[]; media: MediaItem[] }
+type Section = 'software' | 'categories' | 'tags' | 'articles' | 'media'
+const navigation: { id: Section; title: string; icon: typeof PackageOpen }[] = [
+  { id:'software', title:'软件', icon:PackageOpen }, { id:'categories', title:'分类', icon:FolderTree },
+  { id:'tags', title:'标签', icon:Tags }, { id:'articles', title:'文章', icon:NotebookText }, { id:'media', title:'图片', icon:ImageIcon },
+]
+const statusLabels = { draft:'草稿', published:'已发布', hidden:'已隐藏', blocked:'已下架' }
+
+export default function App() {
+  const [session, setSession] = useState<Session | null>(null)
+  const [checking, setChecking] = useState(true)
+  const [section, setSection] = useState<Section>('software')
+  const [selection, setSelection] = useState<number | 'new' | null>(null)
+  const [dirty, setDirty] = useState(false)
+  const [error, setError] = useState('')
+  const [apps, setApps] = useState<AppRecord[]>([])
+  const [refs, setRefs] = useState<References>({ categories:[], tags:[], articles:[], media:[] })
+  const [page, setPage] = useState<Page>({ page:1, page_size:24, total:0 })
+  const [query, setQuery] = useState('')
+  const [visibility, setVisibility] = useState('')
+  const [epoch, setEpoch] = useState(0)
+  const [importURL, setImportURL] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [editorBusy, setEditorBusy] = useState(false)
+  const pending = busy || editorBusy
+  const [dark, setDark] = useState(() => localStorage.getItem('hub-theme') === 'dark' || (!localStorage.getItem('hub-theme') && matchMedia('(prefers-color-scheme: dark)').matches))
+  useEffect(() => { document.documentElement.classList.toggle('dark', dark); localStorage.setItem('hub-theme', dark ? 'dark' : 'light') }, [dark])
+  useEffect(() => {
+    const expired = () => { setSession(null); setCSRF(''); setDirty(false); setSelection(null) }
+    window.addEventListener('hub-session-expired', expired)
+    const controller = new AbortController()
+    api<Session>('/auth/session', { signal:controller.signal }).then(result => { setSession(result.data); setCSRF(result.data.csrf_token) }).catch(e => { if (e.name !== 'AbortError' && e.status !== 401) setError(e.message) }).finally(() => setChecking(false))
+    return () => { controller.abort(); window.removeEventListener('hub-session-expired', expired) }
+  }, [])
+  useEffect(() => { const prevent = (event: BeforeUnloadEvent) => { if (dirty) event.preventDefault() }; window.addEventListener('beforeunload', prevent); return () => window.removeEventListener('beforeunload', prevent) }, [dirty])
+  const refreshRefs = useCallback(async () => {
+    const [categories, tags, articles, media] = await Promise.all([api<Taxon[]>('/categories'), api<Taxon[]>('/tags'), api<Article[]>('/articles'), api<MediaItem[]>('/media?page_size=100')])
+    setRefs({ categories:categories.data, tags:tags.data, articles:articles.data, media:media.data })
+  }, [])
+  useEffect(() => { if (session) { void (async () => { await refreshRefs() })().catch(e => setError(e.message)) } }, [session, refreshRefs])
+  useEffect(() => {
+    if (!session) return
+    const controller = new AbortController()
+    const timer = setTimeout(() => { api<AppRecord[]>(`/apps?page=${page.page}&q=${encodeURIComponent(query)}&visibility=${visibility}`, { signal:controller.signal }).then(result => { setApps(result.data); setPage(p => ({ ...p, total:result.pagination?.total ?? 0 })) }).catch(e => { if (e.name !== 'AbortError') setError(e.message) }) }, 200)
+    return () => { clearTimeout(timer); controller.abort() }
+  }, [session, page.page, query, visibility, epoch])
+  function canLeave() { return !pending && (!dirty || window.confirm('有尚未保存的修改，确认离开？')) }
+  function navigate(target: Section) { if (!canLeave()) return; setDirty(false); setSelection(null); setSection(target); setError('') }
+  function select(id: number | 'new' | null) { if (!canLeave()) return; setDirty(false); setSelection(id); setError('') }
+  async function importRepo(event: React.SubmitEvent) {
+    event.preventDefault(); setBusy(true); setError('')
+    try { const result = await api<AppRecord>('/apps/import', mutation('POST', { url:importURL })); setImportURL(''); setSelection(result.data.id); setEpoch(v => v + 1) } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
+  }
+  async function logout() { if (!canLeave()) return; setBusy(true); try { await api('/auth/logout', mutation('POST', {})); setSession(null); setSelection(null); setDirty(false); setCSRF('') } catch (e) { setError((e as Error).message) } finally { setBusy(false) } }
+  if (checking) return <div className="loading" role="status">正在加载…</div>
+  if (!session) return <Login error={error} onLogin={s => { setSession(s); setCSRF(s.csrf_token); setError('') }} />
+  const title = navigation.find(n => n.id === section)?.title
+  return <div className="shell">
+    <aside className="sidebar">
+      <div className="brand"><PackageOpen aria-hidden="true" /><strong>OpenSource Hub</strong></div>
+      <nav aria-label="内容管理">{navigation.map(n => <Button key={n.id} variant="ghost" disabled={pending} className="nav-button" aria-current={section === n.id ? 'page' : undefined} onClick={() => navigate(n.id)}><n.icon data-icon="inline-start" />{n.title}</Button>)}</nav>
+      <div className="sidebar-bottom"><span>{session.username}</span><div className="button-row"><Button variant="ghost" size="icon" aria-label={dark ? '切换浅色' : '切换深色'} onClick={() => setDark(v => !v)}>{dark ? <Sun /> : <Moon />}</Button><Button variant="ghost" disabled={pending} onClick={logout}><LogOut data-icon="inline-start" />退出</Button></div></div>
+    </aside>
+    <main>
+      {error ? <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert> : null}
+      {section === 'software' && selection !== null ? <Editor key={selection} id={selection} refs={refs} onDirty={setDirty} onPending={setEditorBusy} onBack={() => select(null)} onSaved={() => { setEpoch(v => v + 1); setDirty(false) }} onDeleted={() => { setSelection(null); setDirty(false); setEpoch(v => v + 1) }} onMedia={item => setRefs(value => ({ ...value, media:[item, ...value.media.filter(m => m.id !== item.id)] }))} /> : <>
+        <header className="page-header"><h1>{title}{section === 'software' ? <span className="count">{page.total}</span> : null}</h1>{section === 'software' ? <Button disabled={pending} onClick={() => select('new')}><Plus data-icon="inline-start" />新建软件</Button> : null}</header>
+        {section === 'software' ? <>
+          <form className="import-bar" onSubmit={importRepo}><Field orientation="horizontal"><FieldLabel htmlFor="repository">GitHub 仓库</FieldLabel><Input id="repository" type="url" placeholder="https://github.com/owner/repo" value={importURL} onChange={e => setImportURL(e.target.value)} required /><Button type="submit" variant="outline" disabled={busy}>{busy ? '正在收录…' : '收录'}</Button></Field></form>
+          <div className="list-toolbar"><div className="search-field"><Search aria-hidden="true" /><Input aria-label="搜索软件" placeholder="搜索软件" value={query} onChange={e => { setQuery(e.target.value); setPage(p => ({ ...p, page:1 })) }} /></div><NativeSelect aria-label="公开状态" value={visibility} onChange={e => { setVisibility(e.target.value); setPage(p => ({ ...p, page:1 })) }}><NativeSelectOption value="">全部状态</NativeSelectOption>{Object.entries(statusLabels).map(([value,label]) => <NativeSelectOption value={value} key={value}>{label}</NativeSelectOption>)}</NativeSelect></div>
+          {apps.length === 0 ? <Empty><EmptyHeader><EmptyTitle>尚无匹配的软件</EmptyTitle><EmptyDescription>通过 GitHub 地址收录，或新建软件。</EmptyDescription></EmptyHeader></Empty> : <div className="table-wrap"><table><thead><tr><th>软件</th><th>状态</th><th>上游</th><th>更新时间</th></tr></thead><tbody>{apps.map(a => <tr key={a.id}><td><button className="record-link" onClick={() => select(a.id)}>{a.name_zh || a.name}</button><span className="record-description">{a.tagline || a.name}</span></td><td><Badge variant="secondary" data-status={a.visibility}>{statusLabels[a.visibility]}</Badge></td><td className="muted">{a.upstreams.length ? `${a.upstreams.length} 个仓库` : '未关联'}</td><td className="muted"><time dateTime={a.updated_at}>{new Date(a.updated_at).toLocaleDateString('zh-CN')}</time></td></tr>)}</tbody></table></div>}
+          <div className="pagination"><span>第 {page.page} 页</span><Button variant="outline" disabled={page.page === 1} onClick={() => setPage(p => ({ ...p, page:p.page-1 }))}>上一页</Button><Button variant="outline" disabled={page.page * page.page_size >= page.total} onClick={() => setPage(p => ({ ...p, page:p.page+1 }))}>下一页</Button></div>
+        </> : <Metadata key={section} kind={section} refs={refs} refresh={refreshRefs} onDirty={setDirty} onPending={setEditorBusy} />}
+      </>}
+    </main>
+  </div>
+}
+function Login({ onLogin, error: initialError }: { onLogin: (s: Session) => void; error: string }) {
+  const [username, setUsername] = useState(''), [password, setPassword] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState(initialError)
+  async function submit(e: React.SubmitEvent) { e.preventDefault(); setBusy(true); setError(''); try { const result = await api<Session>('/auth/login', mutation('POST', { username,password })); onLogin(result.data) } catch (e) { setError((e as Error).message) } finally { setBusy(false) } }
+  return <main className="login-page"><div className="login-box"><div className="brand"><PackageOpen aria-hidden="true" /><strong>OpenSource Hub</strong></div><h1>管理员登录</h1>{error ? <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert> : null}<form onSubmit={submit}><FieldGroup><Field><FieldLabel htmlFor="username">用户名</FieldLabel><Input id="username" autoComplete="username" value={username} onChange={e => setUsername(e.target.value)} maxLength={100} required /></Field><Field data-invalid={Boolean(error)}><FieldLabel htmlFor="password">密码</FieldLabel><Input id="password" type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} maxLength={1024} aria-invalid={Boolean(error)} required /></Field><Button type="submit" disabled={busy}>{busy ? '正在登录…' : '登录'}</Button></FieldGroup></form></div></main>
+}

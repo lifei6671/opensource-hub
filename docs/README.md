@@ -1,0 +1,16 @@
+# OpenSource Hub 技术文档
+
+本目录是首版开发基线。参考 OpenUse（https://openuse.app/）的软件目录与版本下载体验，面向公众号读者提供精选开源软件索引、版本追踪及可信外部下载来源。
+
+| 文档 | 内容 |
+| --- | --- |
+| [architecture.md](architecture.md) | 产品范围、架构、页面、工程结构、数据模型 |
+| [implementation.md](implementation.md) | 导入、同步、下载、图片、搜索、接口和安全 |
+| [deployment-and-recovery.md](deployment-and-recovery.md) | SQLite、R2、Litestream、部署及灾难恢复 |
+| [delivery-plan.md](delivery-plan.md) | 开发阶段、验收及发布门槛 |
+| [progress.md](progress.md) | 已完成事项、待办、技术决策及验收记录 |
+| [p0-runbook.md](p0-runbook.md) | P0 开发、部署门禁、快照与恢复命令 |
+| [p1-content-runbook.md](p1-content-runbook.md) | 后台构建、升级、HTTPS、收录与发布流程 |
+| [openapi.yaml](openapi.yaml) | 当前已实现的健康检查、管理及公共内容 API |
+
+首版由单管理员通过密码及安全会话登录、独立收录和编辑，访客匿名浏览。下载支持官方、作者授权镜像及审核后启用的 GH-Proxy 类第三方文件加速来源；Go 服务仅负责跳转。中文搜索采用 GoJieba + SQLite FTS5。部署前须固定依赖版本并验证配置；文档中的性能、恢复及保留参数属于初始目标。
