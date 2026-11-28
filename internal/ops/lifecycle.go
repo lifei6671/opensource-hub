@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/lifei6671/opensource-hub/internal/auth"
 	"github.com/lifei6671/opensource-hub/internal/config"
 	"github.com/lifei6671/opensource-hub/internal/database"
 	"github.com/lifei6671/opensource-hub/internal/objectstore"
@@ -80,15 +79,8 @@ func setIdentity(ctx context.Context, db *database.DB, s State) error {
 }
 
 // Init never interprets a failed remote listing as an empty prefix.
-func Init(ctx context.Context, c config.Config, store objectstore.Store, username, password string) error {
-	if username == "" || len(username) > 100 {
-		return errors.New("administrator username required")
-	}
-	hash, err := auth.HashPassword(password)
-	if err != nil {
-		return err
-	}
-	if err = os.MkdirAll(filepath.Dir(c.SQLitePath), 0700); err != nil {
+func Init(ctx context.Context, c config.Config, store objectstore.Store) error {
+	if err := os.MkdirAll(filepath.Dir(c.SQLitePath), 0700); err != nil {
 		return err
 	}
 	unlock, err := Maintenance(c.SQLitePath)
@@ -130,7 +122,7 @@ func Init(ctx context.Context, c config.Config, store objectstore.Store, usernam
 		if err := setIdentity(ctx, db, s); err != nil {
 			return err
 		}
-		if _, err := db.Write.ExecContext(ctx, "INSERT INTO admins(id,username,password_hash,created_at) VALUES(1,?,?,?)", username, hash, time.Now().Unix()); err != nil {
+		if _, err := db.Write.ExecContext(ctx, "INSERT INTO admins(id,username,password_hash,created_at) VALUES(1,'admin','',?)", time.Now().Unix()); err != nil {
 			return err
 		}
 		return db.Integrity(ctx)

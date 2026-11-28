@@ -85,7 +85,7 @@ func TestR2ScheduledAutomation(t *testing.T) {
 	must("snapshot config", e)
 	reader, e := objectstore.New(c.SnapshotRead)
 	must("reader config", e)
-	must("initialize", ops.Init(t.Context(), c, replica, "admin", "test-only-"+run))
+	must("initialize", ops.Init(t.Context(), c, replica))
 	db, e := database.Open(c.SQLitePath, false)
 	must("open", e)
 	defer db.Close()

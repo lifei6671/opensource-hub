@@ -127,7 +127,7 @@ MCP 及对写作工作台、GitHub 雷达的外部授权写入接口安排在后
 
 ## 8. 安全、统计与缓存
 
-管理员 Argon2id 密码哈希，初次管理员通过本地 CLI 安全初始化，无默认密码。会话使用密码学随机令牌，仅存哈希；Cookie Secure、HttpOnly、SameSite=Lax，管理写操作校验 CSRF；登录限流、过期与登出撤销。首版使用单管理员账号密码和会话，不要求 TOTP、WebAuthn 或 Cloudflare Access；后续按运营规模增强认证。管理员密码应为独立强密码，登录限速按可信代理配置获取客户端地址。
+后台仅密码登录，无需用户名；在私有 `app.env` 中配置 `ADMIN_PASSWORD`，长度16–1024 UTF-8 字节，无默认密码。`ops init` 仅初始化内部审计主体；应用启动时校验配置并缓存 Argon2id 哈希，缺少或无效密码拒绝启动。修改配置并重启后原子更新哈希、清空旧会话；相同密码重启保留未过期会话。恢复数据库后仍使用目标环境的配置密码。会话使用密码学随机令牌，仅存哈希；Cookie Secure、HttpOnly、SameSite=Lax，管理写操作校验 CSRF；登录限流、过期与登出撤销。首版使用单管理密码和会话，不要求 TOTP、WebAuthn 或 Cloudflare Access；后续按运营规模增强认证。管理密码应为独立强密码。登录尝试（含成功）持久化至 SQLite：固定15分钟窗口，每IP最多5次、全局最多30次，Argon2id并发最多2个，超限返回429及 Retry-After: 900。重启或修改密码不重置计数，窗口到期恢复。默认不信任代理头；仅在可信代理CIDR明确配置时使用其转发的客户端地址。
 
 P1会话固定12小时，登录成功轮换当前Cookie对应旧会话，退出立即撤销；会话及绑定CSRF均为32字节随机值，仅存摘要，原始值封装于 `__Host-hub_session` HttpOnly Cookie，刷新后由同源 session 接口返回CSRF到前端内存。Argon2id参数64MiB/t=3/p=2；密码计算并发2。登录按IP摘要5次/15分钟、全局30次/15分钟持久限流；超出返回429。`TRUSTED_PROXY_CIDRS` 默认空，仅填写实际反向代理CIDR，不能信任任意客户端转发头。Cookie始终Secure，开发也使用HTTPS入口，不引入开发弱化分支。
 

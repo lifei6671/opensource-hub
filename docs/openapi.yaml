@@ -2092,10 +2092,7 @@ components:
         expires_at:
           format: date-time
           type: string
-        username:
-          type: string
       required:
-      - username
       - csrf_token
       - expires_at
       type: object
@@ -3690,7 +3687,8 @@ paths:
       summary: 操作审计
   /api/admin/v1/auth/login:
     post:
-      description: 固定12小时会话；Secure HttpOnly SameSite=Lax Path=/，登录轮换旧会话。5次/IP/15分钟、全局30次/15分钟，Argon2并发2。生产须HTTPS。所有管理写入（含登录）校验同源，登录无需旧CSRF。
+      description: >-
+        仅密码登录，密码由私有 app.env 的 ADMIN_PASSWORD 配置，无默认值；修改后重启应用，旧会话失效。固定12小时会话；Secure HttpOnly SameSite=Lax Path=/，登录轮换旧会话。所有登录尝试（含成功）按固定窗口限制为5次/IP/15分钟、全局30次/15分钟，计数持久化，进程重启和修改密码不清零；超限返回429及 Retry-After: 900，Argon2并发2。生产须HTTPS。所有管理写入（含登录）校验同源，登录无需旧CSRF。
       operationId: post_api_admin_v1_auth_login
       requestBody:
         content:
@@ -3699,11 +3697,10 @@ paths:
               additionalProperties: false
               properties:
                 password:
+                  description: 私有 app.env 中 ADMIN_PASSWORD 配置的管理密码（16–1024 UTF-8 字节），无需用户名。
                   type: string
-                username:
-                  type: string
+                  format: password
               required:
-              - username
               - password
               type: object
         required: true

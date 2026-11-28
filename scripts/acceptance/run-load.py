@@ -112,6 +112,9 @@ def main():
             claim.write(str(time.time()))
     elif args.r2_test_config is not None:
         parser.error("--r2-test-config requires --full-stack")
+    # Match the isolated fixture password, never inherit a real admin credential.
+    child_env["ADMIN_PASSWORD"] = "acceptance-only-password"
+    secrets.append(child_env["ADMIN_PASSWORD"])
     output = args.out.resolve()
     output.mkdir(parents=True, exist_ok=False)
     name = "hub-load-" + uuid.uuid4().hex[:12]
@@ -191,7 +194,7 @@ def main():
                "SECURITY_EVENT_PREFIX": "security-events/acceptance-only/", "SOURCE_HEALTH_CHECKS_ENABLED": "false"}
         if args.full_stack:
             env["LITESTREAM_METRICS_URL"] = "http://litestream:9090/metrics"
-        env_args = [x for k, v in env.items() for x in ("-e", k + "=" + v)]
+        env_args = [x for k, v in env.items() for x in ("-e", k + "=" + v)] + ["-e", "ADMIN_PASSWORD"]
         live.append(app)
         docker("run", "-d", "--name", app, "--network", network, "--network-alias", "app", "--cpus", "2", "--memory", "1g", "--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges=true", "--tmpfs", "/tmp:size=256m,mode=1777", "-v", volume + ":/data", *env_args, args.image)
         deadline = time.monotonic() + 60

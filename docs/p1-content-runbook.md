@@ -36,7 +36,9 @@ docker compose up -d app litestream caddy
 
 后台通过HTTPS访问，同源Cookie始终Secure。开发可使用本机可信TLS反向代理到127.0.0.1:8080；使用Vite时，仍以HTTPS开发入口为APP_BASE_URL并代理 `/api` 到Go。浏览器端不存储密码、会话或CSRF到localStorage，localStorage只保存主题。
 
-初始管理员沿用P0手册的 `ops init --username 用户名 --password-stdin`，从受保护的标准输入读取密码，没有默认密码；不要把真实密码放入命令行参数或终端历史。不能用测试fixture初始化生产账号。恢复会清空会话，管理员需重新登录。
+后台只输入密码，无需账号。先运行P0手册的 `ops init` 初始化数据库，在私有 `app.env` 中设置 `ADMIN_PASSWORD`（16–1024 UTF-8 字节，无默认值），然后启动应用。Compose 的 `env_file` 会加载该文件；直接运行二进制时需由启动器将私有文件内容注入同名环境变量，应用不会自动读取当前目录的 env 文件。配置文件权限设为仅部署用户可读，不将真实密码写入命令行、终端历史、仓库或镜像；Compose env 文件内建议使用单引号保留 `$`、`#` 和空格。不能用测试fixture初始化生产。修改配置后重启应用会使旧会话失效，相同密码重启保留有效会话，恢复会清空会话。
+
+防爆破使用持久化固定15分钟窗口，所有登录尝试（含成功）每IP最多5次、全局最多30次，Argon2id并发最多2个。超限返回429及 `Retry-After: 900`，重启或修改密码不能重置计数；等待窗口到期后重新尝试。默认忽略外部转发IP头，如需区分反向代理后的访客，在 `TRUSTED_PROXY_CIDRS` 中仅配置实际可信代理网段，保证应用端口仅由该代理访问。
 
 ## 收录与发布
 
@@ -74,6 +76,6 @@ $env:HUB_P1_BROWSER_SERVER='1'
 go test -tags sqlite_fts5 ./internal/admin -run '^TestBrowserServer$' -v -count=1 -timeout 25m
 ```
 
-访问回环 `https://localhost:18443/admin/`，测试账号在测试源码/运行日志给出；仅在此隔离fixture接受自签证书。结束时POST回环 `/__test_stop` 或等待20分钟退出。截图见 `output/playwright/`；实际验收结论见 progress.md。微信内置浏览器、生产TLS/自定义域名、长期运行及目标机器总内存/性能仍须上线阶段验收。
+访问回环 `https://localhost:18443/admin/`，测试密码在测试源码/运行日志给出；仅在此隔离fixture接受自签证书。结束时POST回环 `/__test_stop` 或等待20分钟退出。截图见 `output/playwright/`；实际验收结论见 progress.md。微信内置浏览器、生产TLS/自定义域名、长期运行及目标机器总内存/性能仍须上线阶段验收。
 
 依赖及实现依据：[Gin](https://github.com/gin-gonic/gin)、[Goldmark](https://github.com/yuin/goldmark)、[bluemonday](https://github.com/microcosm-cc/bluemonday)、[Go image](https://pkg.go.dev/image)、[Go CrossOriginProtection](https://pkg.go.dev/net/http#CrossOriginProtection)、[GitHub重定向](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api)、[shadcn](https://ui.shadcn.com/docs/installation/vite)、[Radix Colors](https://www.radix-ui.com/colors/docs/palette-composition/understanding-the-scale)、[Tailwind源扫描](https://tailwindcss.com/docs/detecting-classes-in-source-files)、[pnpm冻结安装](https://pnpm.io/cli/install)。沿用成熟库完成密码哈希、Markdown净化和图像编解码，未自研解析器或组件基础设施。

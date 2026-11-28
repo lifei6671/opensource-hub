@@ -158,7 +158,7 @@ apps.example.com {
 | SOURCE_HEALTH_CHECKS_ENABLED | 可选抽样HEAD检测，默认false，审核来源后显式开启 |
 | TRUSTED_PROXY_CIDRS | 可信代理范围 |
 
-Cloudflare 缓存规则明确仅缓存静态资源及图片，动态页面、API 和下载路由绕过边缘缓存；应用缓存主动失效，不需要 Purge API Token。管理员密码通过 CLI 设置，不在 env 示例放真实密码。数据库中只保存非敏感运行设置。后台备份状态可由内部指标读取，不暴露 R2 密钥。
+Cloudflare 缓存规则明确仅缓存静态资源及图片，动态页面、API 和下载路由绕过边缘缓存；应用缓存主动失效，不需要 Purge API Token。后台仅需密码，无需账号。在受保护的私有 `app.env` 配置 `ADMIN_PASSWORD`（16–1024 UTF-8 字节，无默认值）；Compose 通过现有 `env_file` 注入应用。不要向 `backup.env`、仓库或镜像写入管理密码。修改后重启应用，旧会话失效；恢复后仍以目标环境的配置密码为准。数据库仅缓存 Argon2id 哈希，不接受旧数据库密码作为替代凭据。数据库中只保存非敏感运行设置。后台备份状态可由内部指标读取，不暴露 R2 密钥。
 
 ## 9. 运维成本与风险
 

@@ -1,6 +1,26 @@
 package config
 
-import "testing"
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+)
+
+func TestAdminPasswordConfigurationIsPrivateAndOptionalForOps(t *testing.T) {
+	t.Setenv("ADMIN_PASSWORD", "configured-test-password")
+	c, err := Load()
+	if err != nil || c.AdminPassword != "configured-test-password" {
+		t.Fatal("password config not loaded", err)
+	}
+	b, err := json.Marshal(c)
+	if err != nil || strings.Contains(string(b), "configured-test-password") || strings.Contains(string(b), "AdminPassword") {
+		t.Fatal("password exposed in serialized config", err)
+	}
+	t.Setenv("ADMIN_PASSWORD", "")
+	if _, err = Load(); err != nil {
+		t.Fatal("ops requires server password", err)
+	}
+}
 
 func TestSnapshotReaderOptionalCredentials(t *testing.T) {
 	t.Setenv("SNAPSHOT_R2_ACCESS_KEY_ID", "writer")

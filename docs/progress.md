@@ -635,6 +635,31 @@ code-delivery-review独立只读实现分区审查已通过，CHILD_AGENT / FULL
 本轮交付审查：APPROVED，CHILD_AGENT / FULL_SCOPE，Tier2，Review gate PASSED，Coverage COMPLETE（9/9），Freshness FRESH，最终identity `eee2515ab9bdce235d710579cd6a95b0bbf65051554f01c94a7858c735d75172`（`.local/detail-page-target.json`）。修复1轮，两项P2已闭合，剩余P0–P3为0；独立查看桌面、手机、深色及下半页截图，最终源码/生成产物与审查目标一致。
 
 
+## 2026-11-28：后台仅密码登录与防爆破（仅本机）
+
+按本轮要求移除后台用户名输入及登录/会话接口中的username。密码统一由私有 `deployments/app.env` 的 `ADMIN_PASSWORD` 配置，通过现有 Compose `env_file` 注入，不新增依赖和配置加载器；示例见 `deployments/env.example`。直接运行二进制时由启动器注入同名环境变量，程序不自动读取工作目录中的env文件。密码16–1024 UTF-8字节、无默认值，缺少或无效配置拒绝启动。真实密码不进入仓库、镜像、API响应或日志，配置序列化排除密码。
+
+`ops init` 不再接收用户名、密码参数或标准输入，只建立内部固定管理主体ID1；保留现有admins表及审计外键，避免无必要的迁移。应用启动时依据配置验证/更新Argon2id缓存哈希；旧数据库中的密码不是另一种登录凭据。修改密码并重启会原子更新哈希、清空旧会话；相同密码重启保留有效会话，灾备恢复仍以目标环境配置为准。保持12小时会话、随机令牌摘要存储、登录轮换、Secure/HttpOnly/__Host Cookie、SameSite=Lax、同源及CSRF验证。
+
+防爆破复用数据库持久化固定15分钟窗口：所有登录尝试（含成功）每IP最多5次、全局最多30次，密码校验并发最多2个。超限429及 `Retry-After: 900`；重启和密码变更不清零，窗口到期恢复。默认忽略伪造的X-Forwarded-For/X-Real-IP；代理后区分访客需仅信任真实代理CIDR，并限制直连应用端口。OpenAPI、内容/初始化/恢复手册与配置示例已同步更新。
+
+| 验收项 | 实际结果 |
+|---|---|
+| 认证与配置 | 新增配置密码初始化、旧密码拒绝、改密撤销旧会话、相同密码重启保留会话、无效配置不改变会话、缺失内部主体拒绝启动、配置序列化不泄露密码测试，通过 |
+| 防爆破 | 5次后拒绝正确密码、重启不能绕过、900秒边界恢复；40个并发预留严格只接受5个，同全局30次上限均通过；密码校验槽满立即429；伪造代理头及Retry-After API回归通过 |
+| 全量回归 | `go test -race -tags sqlite_fts5 ./...` exit0，admin35.790s，auth前次race执行4.212s且最终缓存通过，ops及恢复/搜索测试通过；外部R2专项为显式opt-in，本轮未接入真实桶 |
+| 接口契约 | 仅password登录，携带旧username字段400；会话无username，OpenAPI路由/响应验证通过。初次执行发现YAML描述冒号解析失败，改块文本后全量回归通过 |
+| 前端与编译 | `pnpm --dir web/admin build`、`pnpm --dir web/admin lint` exit0，保留原button/badge两条FastRefresh warning；server、ops以 `sqlite_fts5 nomsgpack` 构建通过，前端嵌入产物同步更新；公共前台产物哈希不变 |
+| 浏览器 | 实际打开登录页仅一个密码框；错误密码显示“密码不正确”；正确密码进入11款软件列表，刷新会话保持，退出后回到登录页，无需用户名 |
+| 验收启动器兼容 | 独立审查发现压测/灾备启动器缺少新必需密码配置的P1，现为隔离fixture和灾备子进程分别注入测试密码，Docker参数只传环境变量名。Python unittest 6项通过（0.009s），包含实际main启动命令截获、隔离密码覆盖宿主密码、不在参数暴露密码；integration race回归6.634s通过，包含恢复路径/secret参数校验。没有运行长压测或真实R2演练 |
+| 本地预览 | 重新编译并启动隔离合成fixture，`http://localhost:18448/admin/`；公共页仍为同端口 `/apps`。仅localhost测试使用浏览器支持的Secure-cookie本机例外，未放宽生产HTTPS/Cookie策略，无真实密钥接入 |
+
+本轮未提交、未推送、未部署生产，未重新压测或容器扫描。此前UI/安全验收未提交内容及原暂存凭据保持原样。
+
+本轮认证实现继续采用[Go Argon2id API](https://pkg.go.dev/golang.org/x/crypto/argon2)，本机预览Secure Cookie例外依据[MDN Set-Cookie](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie)。
+
+交付审查：APPROVED，CHILD_AGENT / FULL_SCOPE，Tier3，Review gate PASSED，Coverage COMPLETE（29/29），Freshness FRESH，最终identity `a357710de619c4c51ea793b3351cc0d9d3d712ed2ca3373c504099f7e47b4ca4`（`.local/password-auth-target.json`）。自动修复1轮，启动器密码注入P1已RESOLVED，跨模块复审通过，无剩余P0–P3。独立审查核对本轮基线及全部实现/配置/契约/生成产物；原暂存凭据blob和此前工作保持不变。
+
 ## 2026-11-28：后台管理与前台风格统一（仅本机）
 
 已统一登录、软件列表/编辑/发布、分类/标签/文章/图片、合集/替代方案、统计、下载来源和运行状态的视觉风格：系统字体及绿色立方体品牌与前台一致，Radix Sand/Gray暖灰表面、Green操作与选中态、轻0.5px边框、统一字号/间距/圆角。原蓝紫强调与Geist字体输出已移除；错误/下架红色、隐藏警告与发布成功色保持业务语义。统计灰实线与绿虚线及图例明确区分两条序列。未新增依赖或改变API、认证、安全会话及发布流程。

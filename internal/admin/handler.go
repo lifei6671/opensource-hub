@@ -161,14 +161,13 @@ func (h *Handler) Register(r *gin.Engine) {
 			return
 		}
 		var input struct {
-			Username string `json:"username"`
 			Password string `json:"password"`
 		}
 		if !h.decode(c, &input) {
 			return
 		}
 		previous, _ := c.Cookie(auth.CookieName)
-		session, cookie, err := h.Auth.Login(c.Request.Context(), input.Username, input.Password, c.ClientIP(), previous)
+		session, cookie, err := h.Auth.Login(c.Request.Context(), input.Password, c.ClientIP(), previous)
 		if err != nil {
 			h.fail(c, err)
 			return

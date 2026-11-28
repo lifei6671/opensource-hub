@@ -6,7 +6,6 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"io"
 	"net/http"
 	"os"
 	"os/exec"
@@ -51,8 +50,6 @@ func run() error {
 	f.DurationVar(&monitorOptions.CheckMaxAge, "check-max-age", monitorOptions.CheckMaxAge, "maximum restore-check success age")
 	f.Int64Var(&monitorOptions.WALMaxBytes, "wal-max-bytes", monitorOptions.WALMaxBytes, "WAL warning threshold")
 	f.Float64Var(&monitorOptions.DiskWarningPercent, "disk-warning-percent", monitorOptions.DiskWarningPercent, "filesystem unavailable capacity percentage warning")
-	username := f.String("username", "admin", "initial single administrator")
-	passwordStdin := f.Bool("password-stdin", false, "read initial password from standard input")
 	stopped := f.Bool("stopped-old-writer", false, "acknowledge the former app and replicator are stopped")
 	reviewed := f.Bool("reviewed", false, "acknowledge manual security and media review")
 	configPath := f.String("litestream-config", "/etc/litestream.yml", "Litestream config for source replica")
@@ -163,19 +160,11 @@ func run() error {
 		return json.NewEncoder(os.Stdout).Encode(m)
 	}
 	if command == "init" {
-		if !*passwordStdin {
-			return errors.New("init requires --password-stdin; no default password")
-		}
-		b, err := io.ReadAll(io.LimitReader(os.Stdin, 1025))
-		if err != nil {
-			return err
-		}
-		password := strings.TrimSuffix(strings.TrimSuffix(string(b), "\n"), "\r")
 		store, err := objectstore.New(c.Backup)
 		if err != nil {
 			return err
 		}
-		if err = ops.Init(ctx, c, store, *username, password); err != nil {
+		if err = ops.Init(ctx, c, store); err != nil {
 			return err
 		}
 		return replayEvents(ctx, c)

@@ -34,7 +34,7 @@ func (r *readOnlySnapshotStore) Put(context.Context, string, io.ReadSeeker, stri
 func scheduledFixture(t *testing.T) (config.Config, *database.DB, *testutil.Store) {
 	t.Helper()
 	c := testConfig(t)
-	if e := Init(t.Context(), c, &testutil.Store{}, "admin", "long-test-password"); e != nil {
+	if e := Init(t.Context(), c, &testutil.Store{}); e != nil {
 		t.Fatal(e)
 	}
 	db, e := database.Open(c.SQLitePath, false)

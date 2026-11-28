@@ -1,7 +1,11 @@
 import importlib.util
+import json
 import pathlib
 import subprocess
+import sys
+import tempfile
 import unittest
+from unittest import mock
 
 spec = importlib.util.spec_from_file_location("run_load", pathlib.Path(__file__).with_name("run-load.py"))
 runner = importlib.util.module_from_spec(spec)
@@ -9,6 +13,35 @@ spec.loader.exec_module(runner)
 
 
 class CleanupTest(unittest.TestCase):
+    def test_app_start_passes_only_isolated_admin_password_via_environment(self):
+        class AppStarted(Exception):
+            pass
+        app_calls = []
+        def docker(argv, **kwargs):
+            if "info" in argv:
+                return subprocess.CompletedProcess(argv, 0, "{}", "")
+            if "image" in argv:
+                return subprocess.CompletedProcess(argv, 0, '[{"Id":"synthetic-image"}]', "")
+            if "run" in argv and "--network-alias" in argv:
+                app_calls.append((argv, kwargs["env"]))
+                raise AppStarted()
+            return subprocess.CompletedProcess(argv, 0, "false", "")
+        with tempfile.TemporaryDirectory() as directory:
+            fixture = pathlib.Path(directory) / "fixture"
+            fixture.mkdir()
+            (fixture / "fixture.json").write_text(json.dumps({"fixture":"synthetic-5000-100000", "apps":5000, "assets":100000, "replica_prefix":"synthetic-only"}), encoding="utf-8")
+            argv = ["run-load.py", "--image", "synthetic-image", "--fixture", str(fixture), "--out", str(pathlib.Path(directory) / "out")]
+            with mock.patch.object(sys, "argv", argv), mock.patch.object(runner.subprocess, "run", side_effect=docker), mock.patch.dict(runner.os.environ, {"ADMIN_PASSWORD":"unrelated-host-secret"}):
+                with self.assertRaises(AppStarted):
+                    runner.main()
+        self.assertEqual(len(app_calls), 1)
+        argv, child_env = app_calls[0]
+        self.assertEqual(child_env["ADMIN_PASSWORD"], "acceptance-only-password")
+        self.assertIn("ADMIN_PASSWORD", argv)
+        self.assertEqual(argv[argv.index("ADMIN_PASSWORD") - 1], "-e")
+        self.assertNotIn("acceptance-only-password", " ".join(argv))
+        self.assertNotIn("unrelated-host-secret", " ".join(argv))
+
     def test_native_termination_failure_still_kills_and_reaps(self):
         class Process:
             calls = []

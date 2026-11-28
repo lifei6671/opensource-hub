@@ -47,7 +47,7 @@ func setup(t *testing.T) *harness {
 		t.Fatal(err)
 	}
 	t.Cleanup(tokenizer.Close)
-	manager, err := auth.New(db)
+	manager, err := auth.New(db, "correct-test-password")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +77,7 @@ func setup(t *testing.T) *harness {
 	handler.Sync = scheduler.New(db, githubClient, zap.NewNop())
 	handler.Releases = &release.Store{DB: db}
 	h := &harness{handler: handler, router: web.Router(c, db, zap.NewNop(), handler)}
-	response := h.request(t, "POST", "/api/admin/v1/auth/login", map[string]any{"username": "admin", "password": "correct-test-password"}, 200)
+	response := h.request(t, "POST", "/api/admin/v1/auth/login", map[string]any{"password": "correct-test-password"}, 200)
 	h.cookie = response.Result().Cookies()[0]
 	h.csrf = data(t, response)["csrf_token"].(string)
 	return h
@@ -113,6 +113,34 @@ func data(t *testing.T, response *httptest.ResponseRecorder) map[string]any {
 		t.Fatal(err)
 	}
 	return envelope.Data
+}
+
+func TestPasswordOnlyLoginAndForwardedAddressCannotBypassLimit(t *testing.T) {
+	h := setup(t) // One successful attempt from httptest's default remote address.
+	h.request(t, "POST", "/api/admin/v1/auth/login", map[string]any{"username": "admin", "password": "correct-test-password"}, 400)
+	session := data(t, h.request(t, "GET", "/api/admin/v1/auth/session", nil, 200))
+	if _, ok := session["username"]; ok {
+		t.Fatal("session exposes account name")
+	}
+	for i := range 5 {
+		req := httptest.NewRequest("POST", "https://hub.example/api/admin/v1/auth/login", strings.NewReader(`{"password":"incorrect"}`))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Origin", "https://hub.example")
+		req.Header.Set("X-Forwarded-For", fmt.Sprintf("203.0.113.%d", i+1))
+		req.Header.Set("X-Real-IP", fmt.Sprintf("203.0.113.%d", i+1))
+		resp := httptest.NewRecorder()
+		h.router.ServeHTTP(resp, req)
+		want := 401
+		if i == 4 {
+			want = 429
+		}
+		if resp.Code != want {
+			t.Fatalf("attempt %d status %d want %d: %s", i, resp.Code, want, resp.Body)
+		}
+		if want == 429 && resp.Header().Get("Retry-After") != "900" {
+			t.Fatal("missing retry delay")
+		}
+	}
 }
 func revision(t *testing.T, h *harness, id int64) int64 {
 	return int64(data(t, h.request(t, "GET", fmt.Sprintf("/api/admin/v1/apps/%d", id), nil, 200))["revision"].(float64))
@@ -180,7 +208,7 @@ func TestAuthorizationCSRFOriginAndDraftDeletion(t *testing.T) {
 	if response.Code != 403 {
 		t.Fatalf("missing CSRF accepted: %d", response.Code)
 	}
-	request = httptest.NewRequest("POST", "https://hub.example/api/admin/v1/auth/login", strings.NewReader(`{"username":"admin","password":"correct-test-password"}`))
+	request = httptest.NewRequest("POST", "https://hub.example/api/admin/v1/auth/login", strings.NewReader(`{"password":"correct-test-password"}`))
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("Origin", "https://evil.example")
 	response = httptest.NewRecorder()

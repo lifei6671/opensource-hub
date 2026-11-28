@@ -1,4 +1,4 @@
-export interface Session { username: string; csrf_token: string; expires_at: string }
+export interface Session { csrf_token: string; expires_at: string }
 export interface Taxon { id: number; name: string; slug: string; parent_id: number | null; sort_order: number; revision: number }
 export interface Article { id: number; title: string; url: string; published_at: string | null; cover_media_id: number | null; revision: number }
 export interface MediaItem { id: number; object_key: string; url: string; width: number; height: number; size_bytes: number; content_type: string; rights_note: string; source_url: string; revision: number }

@@ -72,7 +72,7 @@ func run() error {
 		return err
 	}
 	defer tokenizer.Close()
-	sessions, err := auth.New(db)
+	sessions, err := auth.New(db, c.AdminPassword)
 	if err != nil {
 		return err
 	}

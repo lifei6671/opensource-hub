@@ -22,7 +22,6 @@ const Lifetime = 12 * time.Hour
 
 type Session struct {
 	AdminID        int64     `json:"-"`
-	Username       string    `json:"username"`
 	CSRFToken      string    `json:"csrf_token"`
 	ExpiresAt      time.Time `json:"expires_at"`
 	hash, csrfHash string
@@ -31,15 +30,47 @@ type Manager struct {
 	db            *database.DB
 	passwordSlots chan struct{}
 	now           func() time.Time
-	dummyHash     string
+	passwordHash  string
 }
 
-func New(db *database.DB) (*Manager, error) {
-	dummy, err := HashPassword("nonexistent-user-dummy-password")
+// New binds the sole administrative principal to the configured password.
+// The database hash is a cache, never an alternate source of credentials.
+func New(db *database.DB, password string) (*Manager, error) {
+	if len(password) < 16 || len(password) > 1024 {
+		return nil, errors.New("ADMIN_PASSWORD must contain 16–1024 bytes; no default password")
+	}
+	ctx := context.Background()
+	tx, err := db.Write.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, err
 	}
-	return &Manager{db: db, passwordSlots: make(chan struct{}, 2), now: time.Now, dummyHash: dummy}, nil
+	defer tx.Rollback()
+	var stored string
+	if err = tx.QueryRowContext(ctx, "SELECT password_hash FROM admins WHERE id=1").Scan(&stored); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, errors.New("administrator principal missing; run ops init")
+		}
+		return nil, err
+	}
+	if !VerifyPassword(stored, password) {
+		stored, err = HashPassword(password)
+		if err != nil {
+			return nil, err
+		}
+		if _, err = tx.ExecContext(ctx, "UPDATE admins SET password_hash=? WHERE id=1", stored); err != nil {
+			return nil, err
+		}
+		if _, err = tx.ExecContext(ctx, "DELETE FROM admin_sessions"); err != nil {
+			return nil, err
+		}
+		if _, err = tx.ExecContext(ctx, `INSERT INTO audit_logs(actor_id,action,entity_type,entity_id,summary,created_at) VALUES(1,'auth.password_configured','admin','1','配置管理密码并撤销旧会话',?)`, time.Now().Unix()); err != nil {
+			return nil, err
+		}
+	}
+	if err = tx.Commit(); err != nil {
+		return nil, err
+	}
+	return &Manager{db: db, passwordSlots: make(chan struct{}, 2), now: time.Now, passwordHash: stored}, nil
 }
 func digest(s string) string { h := sha256.Sum256([]byte(s)); return hex.EncodeToString(h[:]) }
 func token() (string, error) {
@@ -78,9 +109,9 @@ func (m *Manager) reserve(ctx context.Context, clientIP string) error {
 	}
 	return tx.Commit()
 }
-func (m *Manager) Login(ctx context.Context, username, password, clientIP, oldCookie string) (Session, *http.Cookie, error) {
+func (m *Manager) Login(ctx context.Context, password, clientIP, oldCookie string) (Session, *http.Cookie, error) {
 	var session Session
-	if len(username) > 100 || len(password) > 1024 {
+	if len(password) > 1024 {
 		return session, nil, unauthorized()
 	}
 	if err := m.reserve(ctx, clientIP); err != nil {
@@ -92,19 +123,10 @@ func (m *Manager) Login(ctx context.Context, username, password, clientIP, oldCo
 	default:
 		return session, nil, limited()
 	}
-	var id int64
-	var stored, name string
-	err := m.db.Read.QueryRowContext(ctx, "SELECT id,username,password_hash FROM admins WHERE username=?", username).Scan(&id, &name, &stored)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return session, nil, err
+	if !VerifyPassword(m.passwordHash, password) {
+		return session, nil, &apperror.Error{Status: 401, Code: "unauthorized", Message: "密码不正确"}
 	}
-	if errors.Is(err, sql.ErrNoRows) {
-		stored = m.dummyHash
-	}
-	valid := VerifyPassword(stored, password)
-	if !valid || id == 0 {
-		return session, nil, unauthorized()
-	}
+	const id int64 = 1
 	raw, err := token()
 	if err != nil {
 		return session, nil, err
@@ -137,7 +159,7 @@ func (m *Manager) Login(ctx context.Context, username, password, clientIP, oldCo
 	if err = tx.Commit(); err != nil {
 		return session, nil, err
 	}
-	session = Session{AdminID: id, Username: name, CSRFToken: csrf, ExpiresAt: expires, hash: digest(raw), csrfHash: digest(csrf)}
+	session = Session{AdminID: id, CSRFToken: csrf, ExpiresAt: expires, hash: digest(raw), csrfHash: digest(csrf)}
 	return session, &http.Cookie{Name: CookieName, Value: raw + "." + csrf, Path: "/", MaxAge: int(Lifetime.Seconds()), Expires: expires, Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode}, nil
 }
 func splitCookie(cookie string) (string, string, bool) {
@@ -160,7 +182,7 @@ func (m *Manager) Authenticate(ctx context.Context, cookie string) (Session, err
 		return s, unauthorized()
 	}
 	var expires int64
-	err := m.db.Read.QueryRowContext(ctx, `SELECT a.id,a.username,s.csrf_hash,s.expires_at FROM admin_sessions s JOIN admins a ON a.id=s.admin_id WHERE s.session_hash=? AND s.revoked=0 AND s.expires_at>?`, digest(raw), m.now().Unix()).Scan(&s.AdminID, &s.Username, &s.csrfHash, &expires)
+	err := m.db.Read.QueryRowContext(ctx, `SELECT admin_id,csrf_hash,expires_at FROM admin_sessions WHERE session_hash=? AND admin_id=1 AND revoked=0 AND expires_at>?`, digest(raw), m.now().Unix()).Scan(&s.AdminID, &s.csrfHash, &expires)
 	if errors.Is(err, sql.ErrNoRows) {
 		return s, unauthorized()
 	}

@@ -10,7 +10,7 @@ import (
 
 func TestRestoreRebuildsPublishedSearchAndIntegrity(t *testing.T) {
 	c := testConfig(t)
-	if err := Init(t.Context(), c, &testutil.Store{}, "admin", "long-test-password"); err != nil {
+	if err := Init(t.Context(), c, &testutil.Store{}); err != nil {
 		t.Fatal(err)
 	}
 	db, err := database.Open(c.SQLitePath, false)

@@ -20,6 +20,7 @@ type Storage struct {
 }
 
 type Config struct {
+	AdminPassword           string `json:"-"`
 	Environment             string
 	Address                 string
 	BaseURL                 string
@@ -50,6 +51,7 @@ func Load() (Config, error) {
 	if c.Environment != "development" && c.Environment != "test" && c.Environment != "production" {
 		return c, fmt.Errorf("invalid APP_ENV")
 	}
+	c.AdminPassword = os.Getenv("ADMIN_PASSWORD")
 	var err error
 	c.SQLitePath, err = filepath.Abs(c.SQLitePath)
 	if err != nil {

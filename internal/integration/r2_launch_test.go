@@ -101,7 +101,7 @@ func TestR2P2LaunchDisaster(t *testing.T) {
 	snapshots, e := objectstore.New(c.Snapshot)
 	must("snapshot store", e)
 	password := "drill-only-" + uuid.NewString()
-	must("initialize isolated database", ops.Init(ctx, c, replica, "admin", password))
+	must("initialize isolated database", ops.Init(ctx, c, replica))
 	db, e := database.Open(c.SQLitePath, false)
 	must("open source", e)
 	defer db.Close()
@@ -116,9 +116,9 @@ INSERT INTO sync_jobs(upstream_id,kind,state,lease_until,lease_token,next_run_at
 	svc := download.Service{DB: db, Config: c}
 	_, e = svc.Reconcile(ctx, 0)
 	must("seed official sources", e)
-	sessions, e := auth.New(db)
+	sessions, e := auth.New(db, password)
 	must("sessions", e)
-	_, _, e = sessions.Login(ctx, "admin", password, "127.0.0.1", "")
+	_, _, e = sessions.Login(ctx, password, "127.0.0.1", "")
 	must("seed session", e)
 	images, e := media.New(c.Media, "https://assets.example.invalid")
 	must("media store", e)
@@ -144,7 +144,7 @@ INSERT INTO sync_jobs(upstream_id,kind,state,lease_until,lease_token,next_run_at
 	denied.StatePath = denied.SQLitePath + ".state.json"
 	denied.Backup = badCfg
 	denyCtx, denyCancel := context.WithTimeout(ctx, 20*time.Second)
-	errDenied := ops.Init(denyCtx, denied, bad, "admin", password)
+	errDenied := ops.Init(denyCtx, denied, bad)
 	denyCancel()
 	if errDenied == nil {
 		t.Fatal("invalid signature initialized a database")
@@ -282,7 +282,7 @@ INSERT INTO sync_jobs(upstream_id,kind,state,lease_until,lease_token,next_run_at
 	report := map[string]any{"run_id": run, "remote_run_prefix": prefix, "started_at": time.Now().UTC(), "snapshot_hash_verified": true, "corrupt_snapshot_rejected": true, "invalid_signature_init_refused": true, "failed_event_upload_kept_local_block": true, "historical_media_independent_read": true, "snapshot_bytes": m.DatabaseSize}
 	report["historical_snapshot_restore_ms"] = historicalDuration.Milliseconds()
 	report["failed_remote_replay_closed_gate"] = true
-	secrets := map[string]string{"BACKUP_R2_ENDPOINT": input.Endpoint, "BACKUP_R2_BUCKET": input.Bucket, "BACKUP_R2_ACCESS_KEY_ID": input.Primary.AccessKey, "BACKUP_R2_SECRET_ACCESS_KEY": input.Primary.SecretKey, "BACKUP_REPLICA_PREFIX": c.Backup.Prefix, "SECURITY_EVENT_R2_ENDPOINT": input.Endpoint, "SECURITY_EVENT_R2_BUCKET": input.Bucket, "SECURITY_EVENT_R2_ACCESS_KEY_ID": input.Primary.AccessKey, "SECURITY_EVENT_R2_SECRET_ACCESS_KEY": input.Primary.SecretKey, "SECURITY_EVENT_PREFIX": c.SecurityEvent.Prefix, "APP_ENV": "test", "SQLITE_PATH": "/data/live.db", "OPS_STATE_PATH": "/data/live.db.state.json", "JIEBA_DICT_DIR": "/opt/hub/dict"}
+	secrets := map[string]string{"ADMIN_PASSWORD": password, "BACKUP_R2_ENDPOINT": input.Endpoint, "BACKUP_R2_BUCKET": input.Bucket, "BACKUP_R2_ACCESS_KEY_ID": input.Primary.AccessKey, "BACKUP_R2_SECRET_ACCESS_KEY": input.Primary.SecretKey, "BACKUP_REPLICA_PREFIX": c.Backup.Prefix, "SECURITY_EVENT_R2_ENDPOINT": input.Endpoint, "SECURITY_EVENT_R2_BUCKET": input.Bucket, "SECURITY_EVENT_R2_ACCESS_KEY_ID": input.Primary.AccessKey, "SECURITY_EVENT_R2_SECRET_ACCESS_KEY": input.Primary.SecretKey, "SECURITY_EVENT_PREFIX": c.SecurityEvent.Prefix, "APP_ENV": "test", "SQLITE_PATH": "/data/live.db", "OPS_STATE_PATH": "/data/live.db.state.json", "JIEBA_DICT_DIR": "/opt/hub/dict"}
 	// Secrets travel via the child environment, never CLI values or config files.
 	childEnv := os.Environ()
 	for k, v := range secrets {
@@ -550,23 +550,7 @@ INSERT INTO sync_jobs(upstream_id,kind,state,lease_until,lease_token,next_run_at
 	do("cp", cfgPath, recoveryStage+":/data/source.json")
 	do("exec", recoveryStage, "chown", "-R", "10001:10001", "/data")
 	newPrefix := prefix + "replica-recovered"
-	recoverEnv := []string{}
-	for k, v := range secrets {
-		if k == "SQLITE_PATH" {
-			v = "/data/recovered.db"
-		}
-		if k == "OPS_STATE_PATH" {
-			v = "/data/recovered.db.state.json"
-		}
-		if k == "BACKUP_REPLICA_PREFIX" {
-			v = newPrefix
-		}
-		if strings.Contains(k, "ACCESS_KEY") || strings.Contains(k, "SECRET_KEY") {
-			recoverEnv = append(recoverEnv, "-e", k)
-		} else {
-			recoverEnv = append(recoverEnv, "-e", k+"="+v)
-		}
-	}
+	recoverEnv := recoveryEnvironment(secrets, newPrefix)
 	recoverBase := []string{"run", "--rm", "--network", netName, "--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges=true", "--tmpfs", "/tmp:size=256m,mode=1777", "-v", recoveryVol + ":/data"}
 	recoverBase = append(recoverBase, recoverEnv...)
 	rtoStart := time.Now()
@@ -644,4 +628,26 @@ INSERT INTO sync_jobs(upstream_id,kind,state,lease_until,lease_token,next_run_at
 	// Save the verified compressed hash as evidence, not a claim of remote RPO.
 	h := sha256.Sum256(pngData.Bytes())
 	t.Logf("R2 launch drill report %s, image SHA256 %s, lost markers %s", filepath.Join(root, "report.json"), hex.EncodeToString(h[:]), strconv.Itoa(lost))
+}
+
+// recoveryEnvironment keeps credential values out of Docker command arguments.
+func recoveryEnvironment(values map[string]string, prefix string) []string {
+	args := []string{}
+	for k, v := range values {
+		if k == "SQLITE_PATH" {
+			v = "/data/recovered.db"
+		}
+		if k == "OPS_STATE_PATH" {
+			v = "/data/recovered.db.state.json"
+		}
+		if k == "BACKUP_REPLICA_PREFIX" {
+			v = prefix
+		}
+		if k == "ADMIN_PASSWORD" || strings.Contains(k, "ACCESS_KEY") || strings.Contains(k, "SECRET_KEY") {
+			args = append(args, "-e", k)
+		} else {
+			args = append(args, "-e", k+"="+v)
+		}
+	}
+	return args
 }

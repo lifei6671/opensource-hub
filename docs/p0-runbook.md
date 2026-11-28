@@ -30,12 +30,12 @@ sudo chown 10001:10001 data
 docker compose build app
 # 仅先检查结构，不在聊天、日志或 CI 输出展开后的含密钥配置。
 docker compose config --quiet
-# 从受保护的临时文件或安全标准输入提供 16–1024 字节独立密码。
-docker compose run --rm -T ops init --username admin --password-stdin < /secure/initial-password
+# 先在私有 app.env 配置 ADMIN_PASSWORD（16–1024 UTF-8 字节），仅应用需要该密码。
+docker compose run --rm -T ops init
 docker compose up -d app litestream caddy
 ```
 
-init 先成功列举新复制前缀，确认完全为空，再声明 `_hub-owner.json`。凭证错误、网络错误、已有链、已有本地文件或锁冲突均失败退出。后续本地步骤失败可能留下远端所有权对象，不能删除对象后盲目重试；核对失败现场并使用新的唯一 generation。管理员创建完成后重放固定环境前缀中的安全事件；此步失败保留本地库和关闭门禁，修复配置后执行 `ops replay-events`。
+init 先成功列举新复制前缀，确认完全为空，再声明 `_hub-owner.json`。凭证错误、网络错误、已有链、已有本地文件或锁冲突均失败退出。后续本地步骤失败可能留下远端所有权对象，不能删除对象后盲目重试；核对失败现场并使用新的唯一 generation。内部管理主体初始化完成后重放固定环境前缀中的安全事件；此步失败保留本地库和关闭门禁，修复配置后执行 `ops replay-events`。
 
 `/healthz` 只表示进程在线；`/readyz` 检查数据库连接、DB/运维状态/配置的实例归属和安全事件重放状态，**不表示 R2 持续备份健康**。下载初始关闭。P1 下载实现必须每次检查外部运维门禁及实时数据库状态。
 

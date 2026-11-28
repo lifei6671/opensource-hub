@@ -18,7 +18,7 @@ func testConfig(t *testing.T) config.Config {
 func TestInitRemoteFailureNeverCreatesDatabase(t *testing.T) {
 	for _, store := range []*testutil.Store{{ListErr: errors.New("permission denied")}, {Objects: map[string][]byte{"existing": []byte("chain")}}} {
 		c := testConfig(t)
-		if err := Init(t.Context(), c, store, "admin", "long-test-password"); err == nil {
+		if err := Init(t.Context(), c, store); err == nil {
 			t.Fatal("unsafe init succeeded")
 		}
 		if _, err := os.Stat(c.SQLitePath); !errors.Is(err, os.ErrNotExist) {
@@ -29,7 +29,7 @@ func TestInitRemoteFailureNeverCreatesDatabase(t *testing.T) {
 func TestInitIdentityAndWriterLock(t *testing.T) {
 	c := testConfig(t)
 	store := &testutil.Store{}
-	if err := Init(t.Context(), c, store, "admin", "long-test-password"); err != nil {
+	if err := Init(t.Context(), c, store); err != nil {
 		t.Fatal(err)
 	}
 	db, err := database.Open(c.SQLitePath, false)
@@ -37,6 +37,10 @@ func TestInitIdentityAndWriterLock(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
+	var bootstrapHash string
+	if err = db.Read.QueryRow("SELECT password_hash FROM admins WHERE id=1").Scan(&bootstrapHash); err != nil || bootstrapHash != "" {
+		t.Fatal("init installed a password outside application configuration", err)
+	}
 	s, err := CheckState(t.Context(), c, db)
 	if err != nil {
 		t.Fatal(err)
@@ -62,7 +66,7 @@ func TestInitIdentityAndWriterLock(t *testing.T) {
 }
 func TestRestoreNewGenerationGateAndRemoteReadFailure(t *testing.T) {
 	c := testConfig(t)
-	if err := Init(t.Context(), c, &testutil.Store{}, "admin", "long-test-password"); err != nil {
+	if err := Init(t.Context(), c, &testutil.Store{}); err != nil {
 		t.Fatal(err)
 	}
 	db, err := database.Open(c.SQLitePath, false)
