@@ -136,6 +136,32 @@ P2差异：平台标题灰底不够明确；64px文件行比参考按宽度归�
 本轮 `final result: passed`。未改生产、后台或公共接口；下载区无筛选及可信来源门禁保持。
 
 
+## 2026-11-28：后台风格与公共前台统一
+
+后台面向软件收录和运营，覆盖登录、软件列表/编辑/发布、分类、标签、文章、图片、合集、替代方案、统计、下载来源与运行状态。沿用现有React/shadcn组件和信息结构，用公共前台的系统字体栈、绿色立方体品牌、浅暖灰页面、柔和表面、绿色操作与轻边框统一表达，不新增交互框架或重做业务流程。
+
+领域与视觉依据：软件、版本、可信来源、图片、审核、同步任务和恢复记录；颜色复用Radix Sand/Gray/Green，错误及警告继续Red/Amber。将原蓝紫操作色改为Green，独立Geist字体改为公共系统字体，侧栏采用与页面接近的表面和绿色当前项。主按钮使用Green11/Green1确保明暗文字可读，页面背景和表面使用Radix色阶混合，接近前台既有暖灰，不声称与原站每个RGB相同。
+
+30px标题、18px分组/品牌、14px正文/桌面控件、12px辅助信息，共4种字号；手机输入/原生选择使用18px保持易读并避免小字号放大。所有边框0.5px，焦点轮廓保留2px无障碍标识，控件最小44px，无新增过渡动画。表格与表单使用12px外框/8px控件圆角，图片选择内框保持同心。统计访问使用灰实线、点击使用绿虚线，图例同步区分，不会因统一绿色而混淆两组数据。
+
+实际检查：1440×1000逐一打开全部10个管理模块；390×844触控检查同10模块，scrollWidth均375≤390；320px登录和编辑器scrollWidth305≤320，品牌与操作不重叠；768×1024编辑器753≤768。首轮发现手机短内容使导航区被grid默认行拉高，明确auto/1fr两行后复验；360px以下缩小品牌文字，保留退出图标及完整无障碍名称。当前项在横向导航可滚动，列表/表格可在本容器内滚动。
+
+真实操作：单密码登录、刷新会话保持、错误密码提示、退出、搜索OpenCode结果1项、保存原内容显示“已保存”、Markdown预览显示正文、勾选审核后发布按钮启用/取消后禁用（未实际发布/隐藏/下架）。检查分类编辑、合集编辑、来源表单、图片库已选状态和图片补载展示。没有改变认证/CSRF、数据及发布门禁逻辑，也未触发外部GitHub同步、真实R2上传或文件下载。
+
+截图 `.local/admin-style-qa/` 包括 `comparison-list.png`、`comparison-login.png`、`comparison-editor.png` 前后对照，各模块desktop/mobile以及editor-tablet、editor-320、media-picker-mobile、statistics-dark、login-error-dark。已实际查看列表、登录、编辑、统计、运行状态、合集与图片选择的明暗和手机截图。控制台error为空，最终恢复浅色和默认视口，保留已登录后台供本机查看。
+
+前端build/lint通过，仅原button/badge两条FastRefresh warning；相关admin/web完整race通过46.616s/13.083s。最终仅CSS手机布局修正后重新build，server/隔离preview重新编译并启动，Go行为未变不重复完整race。前台构建产物字节不变；后台不再打包未使用的Geist字体文件，依赖清单未改。
+
+本轮 `final result: passed`。本机演示仍为隔离合成数据，无真实R2凭据，暂未提交或部署生产。
+
+
+最后自查补齐显式aria-invalid输入红色边框及焦点，避免统一控件表面样式覆盖组件错误态。已重新build并重编server/preview启动；390px真实错误密码输入的边框与焦点均为Radix Red8（rgb235/142/144），aria-invalid=true，错误提示可见，scrollWidth375≤390。证据login-error-mobile-final.jpg，随后正确登录并恢复默认视口。
+
+
+统计手机截图复核发现既有SVG轴文字随viewBox缩小至约5px，现将最大值和日期移为相邻HTML 12px文本，曲线坐标、数值和报告计算不变。重新build/lint及编译server/preview通过；390/320实际标签均12px、高20px，320文档宽305，桌面/深色截图已更新（statistics-mobile-final / statistics-320-final / statistics-desktop-final / statistics-dark-final.jpg）。未新增请求、状态或依赖；其余布局及已通过相关race结论保持有效。
+
+最终独立审查：APPROVED / PASSED / COMPLETE / FRESH，13/13，identity 7ce12a2247242a4d5e14560d343a302d57e6a62f7144ca3cf4cf615189b941a9，剩余P0–P3无。最终深色统计首屏scrollY0、sidebar top0、品牌top24已复核并覆盖取景偏移截图。本轮最终 `final result: passed`。
+
 ## 2026-11-28：后台必填星号
 
 统一 FieldLabel / FieldLegend 的标题末尾红色星号，Radix Red11，4px 间距，不新增字号/边框/动画。星号 aria-hidden，实际控件补齐 aria-required；条件必填跟随来源审批/启停与软件发布状态，不把分类组中每个选项都设为必选。

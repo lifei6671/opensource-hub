@@ -635,6 +635,30 @@ code-delivery-review独立只读实现分区审查已通过，CHILD_AGENT / FULL
 本轮交付审查：APPROVED，CHILD_AGENT / FULL_SCOPE，Tier2，Review gate PASSED，Coverage COMPLETE（9/9），Freshness FRESH，最终identity `eee2515ab9bdce235d710579cd6a95b0bbf65051554f01c94a7858c735d75172`（`.local/detail-page-target.json`）。修复1轮，两项P2已闭合，剩余P0–P3为0；独立查看桌面、手机、深色及下半页截图，最终源码/生成产物与审查目标一致。
 
 
+## 2026-11-28：后台管理与前台风格统一（仅本机）
+
+已统一登录、软件列表/编辑/发布、分类/标签/文章/图片、合集/替代方案、统计、下载来源和运行状态的视觉风格：系统字体及绿色立方体品牌与前台一致，Radix Sand/Gray暖灰表面、Green操作与选中态、轻0.5px边框、统一字号/间距/圆角。原蓝紫强调与Geist字体输出已移除；错误/下架红色、隐藏警告与发布成功色保持业务语义。统计灰实线与绿虚线及图例明确区分两条序列。未新增依赖或改变API、认证、安全会话及发布流程。
+
+手机导航改为自然高度两行，退出文字在窄屏用有完整无障碍名称的图标呈现，320px品牌不与操作重叠。现有表格、原生选择、图片库分页/旧图补载及未保存保护保留，控件44px、键盘焦点可见。
+
+| 验收项 | 实际结果 |
+|---|---|
+| 前端 | `pnpm --dir web/admin build`、`pnpm --dir web/admin lint` exit0，lint保留原button/badge两条FastRefresh warning。最终后台 `index-Cp_p5hQd.css` / `index-BR8jXdTE.js`，前台 `main-CTjeNSXX.css` / `main-G6XavIQC.js` 与本轮基线字节相同 |
+| 相关完整回归 | `go test -race -tags sqlite_fts5 ./internal/admin ./internal/web` exit0，admin46.616s、web13.083s；日志 `.local/admin-style-tests.log`。最终CSS手机布局修正后重build，未改变Go或业务逻辑 |
+| 真实浏览器 | 1440px桌面和390px触控逐一检查10个后台模块；390px scrollWidth375，320px登录/软件编辑305，768px平板编辑753，均未撑开页面。分类/合集/来源编辑、图片选择器及明暗主题均复核，控制台error空；过程见 `design-qa.md` / `.local/admin-style-qa/` |
+| 操作回归 | 单密码登录、刷新会话、退出、错误密码提示有效；搜索OpenCode结果1项、保存原内容提示已保存、Markdown正文预览有效，审核勾选启用发布按钮且取消后禁用。未实际发布/隐藏/下架或调用外部同步/上传 |
+| 编译与启动 | server及隔离preview以 `sqlite_fts5 nomsgpack` 重新编译，`http://localhost:18448/admin/` 已启动并保留。继续使用合成fixture，无真实R2凭据，公共页同端口可用 |
+
+本轮未提交、未推送、未部署生产；未重跑压测、真实R2或镜像扫描。之前公共页面、密码认证、安全任务的工作区修改与原暂存配置保持原样。
+
+
+最后自查补齐显式aria-invalid输入红色边框及焦点，避免统一控件表面样式覆盖组件错误态。已重新build并重编server/preview启动；390px真实错误密码输入的边框与焦点均为Radix Red8（rgb235/142/144），aria-invalid=true，错误提示可见，scrollWidth375≤390。证据login-error-mobile-final.jpg，随后正确登录并恢复默认视口。
+
+
+统计手机截图复核发现既有SVG轴文字随viewBox缩小至约5px，现将最大值和日期移为相邻HTML 12px文本，曲线坐标、数值和报告计算不变。重新build/lint及编译server/preview通过；390/320实际标签均12px、高20px，320文档宽305，桌面/深色截图已更新（statistics-mobile-final / statistics-320-final / statistics-desktop-final / statistics-dark-final.jpg）。未新增请求、状态或依赖；其余布局及已通过相关race结论保持有效。
+
+本轮交付审查：APPROVED，CHILD_AGENT / FULL_SCOPE，Tier2，Review gate PASSED，Coverage COMPLETE（13/13），Freshness FRESH，最终identity `7ce12a2247242a4d5e14560d343a302d57e6a62f7144ca3cf4cf615189b941a9`（`.local/admin-style-target.json`）。独立核对全部源码/生成产物/5项字体删除、明暗交互状态、手机与统计图标签；无剩余P0–P3，阻断修复轮次0。深色统计侧栏的早先截图偏位已确认是sticky滚动坐标取景问题，实际scrollY0时sidebar top0、品牌top24，最终首屏截图已更新，无需代码修复。原基线范围外无新增变化，原暂存凭据blob保持不变。
+
 ## 2026-11-28：后台必填字段统一标记
 
 下载提供者和文件来源的必填标题统一追加红色 `*`，复用 FieldLabel / FieldLegend 的 required 属性，颜色采用 Radix Red11；控件补齐 aria-required，装饰星号不进入无障碍名称。来源授权说明、操作原因和审核确认按实际审批/启停/地址变更规则显示；可选备注、顺序和启用开关不误标。

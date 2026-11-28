@@ -77,9 +77,9 @@ export default function App() {
   const title = navigation.find(n => n.id === section)?.title
   return <div className="shell">
     <aside className="sidebar">
-      <div className="brand"><PackageOpen aria-hidden="true" /><strong>OpenSource Hub</strong></div>
+      <Brand />
       <nav aria-label="内容管理">{navigation.map(n => <Button key={n.id} variant="ghost" disabled={pending} className="nav-button" aria-current={section === n.id ? 'page' : undefined} onClick={() => navigate(n.id)}><n.icon data-icon="inline-start" />{n.title}</Button>)}</nav>
-      <div className="sidebar-bottom"><span>{session.username}</span><div className="button-row"><Button variant="ghost" size="icon" aria-label={dark ? '切换浅色' : '切换深色'} onClick={() => setDark(v => !v)}>{dark ? <Sun /> : <Moon />}</Button><Button variant="ghost" disabled={pending} onClick={logout}><LogOut data-icon="inline-start" />退出</Button></div></div>
+      <div className="sidebar-bottom"><span>{session.username}</span><div className="button-row"><Button variant="ghost" size="icon" aria-label={dark ? '切换浅色' : '切换深色'} onClick={() => setDark(v => !v)}>{dark ? <Sun /> : <Moon />}</Button><Button variant="ghost" disabled={pending} aria-label="退出登录" onClick={logout}><LogOut data-icon="inline-start" /><span className="nav-action-label">退出</span></Button></div></div>
     </aside>
     <main>
       {error ? <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert> : null}
@@ -95,8 +95,11 @@ export default function App() {
     </main>
   </div>
 }
+function Brand() {
+  return <div className="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5v5" /></svg><strong>OpenSource Hub</strong></div>
+}
 function Login({ onLogin, error: initialError }: { onLogin: (s: Session) => void; error: string }) {
   const [username, setUsername] = useState(''), [password, setPassword] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState(initialError)
   async function submit(e: React.SubmitEvent) { e.preventDefault(); setBusy(true); setError(''); try { const result = await api<Session>('/auth/login', mutation('POST', { username,password })); onLogin(result.data) } catch (e) { setError((e as Error).message) } finally { setBusy(false) } }
-  return <main className="login-page"><div className="login-box"><div className="brand"><PackageOpen aria-hidden="true" /><strong>OpenSource Hub</strong></div><h1>管理员登录</h1>{error ? <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert> : null}<form onSubmit={submit}><FieldGroup><Field><FieldLabel required htmlFor="username">用户名</FieldLabel><Input id="username" aria-required={true} autoComplete="username" value={username} onChange={e => setUsername(e.target.value)} maxLength={100} required /></Field><Field data-invalid={Boolean(error)}><FieldLabel required htmlFor="password">密码</FieldLabel><Input id="password" aria-required={true} type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} maxLength={1024} aria-invalid={Boolean(error)} required /></Field><Button type="submit" disabled={busy}>{busy ? '正在登录…' : '登录'}</Button></FieldGroup></form></div></main>
+  return <main className="login-page"><div className="login-box"><Brand /><h1>管理员登录</h1>{error ? <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert> : null}<form onSubmit={submit}><FieldGroup><Field><FieldLabel required htmlFor="username">用户名</FieldLabel><Input id="username" aria-required={true} autoComplete="username" value={username} onChange={e => setUsername(e.target.value)} maxLength={100} required /></Field><Field data-invalid={Boolean(error)}><FieldLabel required htmlFor="password">密码</FieldLabel><Input id="password" aria-required={true} type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} maxLength={1024} aria-invalid={Boolean(error)} required /></Field><Button type="submit" disabled={busy}>{busy ? '正在登录…' : '登录'}</Button></FieldGroup></form></div></main>
 }
