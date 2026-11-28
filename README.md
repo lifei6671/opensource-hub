@@ -2,7 +2,7 @@
 
 面向微信公众号读者的精选开源软件索引与版本追踪网站。采用 Go + Gin + SQLite 模块化单体，图片使用 Cloudflare R2，数据库使用 Litestream 持续备份。
 
-当前已实现 P0 基础设施与备份恢复、P1 内容管理。管理员可在 `/admin/` 登录、收录和编辑软件、管理分类/标签/文章/图片、预览并审核发布。GitHub 完整版本同步、公共网站页面和运营功能按后续阶段实施。
+当前已实现 P0 基础设施与备份恢复、P1 内容管理及 GitHub 版本同步。管理员可在 `/admin/` 登录、收录和编辑软件、上传图片、审核发布并触发同步；版本、安装包和识别规则提供管理 API。公共网站页面和运营功能按后续阶段实施。
 
 本地开发需要 Go 1.27.1、CGO 和 GCC/G++：
 
@@ -12,11 +12,11 @@ go test -race -tags sqlite_fts5 ./...
 go vet -tags sqlite_fts5 ./...
 go build -tags sqlite_fts5 -o .local/bin/server ./cmd/server
 go build -tags sqlite_fts5 -o .local/bin/ops ./cmd/ops
-docker build -f deployments/Dockerfile -t opensource-hub:p1-content .
+docker build -f deployments/Dockerfile -t opensource-hub:p1-sync .
 ```
 
 首次运行必须显式执行 `ops init`，正常启动不会创建空库；恢复必须使用新复制路径并保留关闭的下载门禁。配置示例见 [deployments/env.example](deployments/env.example)，完整命令和恢复流程见 [P0 运维手册](docs/p0-runbook.md)。
 
 后台源代码位于 `web/admin`，使用 Node 24.19.0 和 pnpm 12.5.1。执行 `pnpm --dir web/admin install --frozen-lockfile`、`pnpm --dir web/admin build` 和 `pnpm --dir web/admin lint`。生成资源随 Go 二进制嵌入，Docker 会重新构建前端，运行时无需 Node。安全 Cookie 要求通过 HTTPS 访问后台；升级、配置与操作步骤见 [P1 内容管理手册](docs/p1-content-runbook.md)。
 
-技术基线见 [docs](docs/README.md)，开发进度及实际验收结果见 [docs/progress.md](docs/progress.md)。真实 R2 测试需要专用测试桶和本地凭证文件，常规测试及容器构建不需要生产凭证。
+同步配置、状态及故障处理见 [P1 同步手册](docs/p1-sync-runbook.md)。技术基线见 [docs](docs/README.md)，开发进度及实际验收结果见 [docs/progress.md](docs/progress.md)。真实 R2 测试需要专用测试桶和本地凭证文件，常规测试及容器构建不需要生产凭证。

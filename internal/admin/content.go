@@ -9,6 +9,7 @@ import (
 	"github.com/lifei6671/opensource-hub/internal/editorial"
 	"github.com/lifei6671/opensource-hub/internal/media"
 	"github.com/lifei6671/opensource-hub/internal/taxonomy"
+	"github.com/lifei6671/opensource-hub/internal/upstream/github"
 	"net/http"
 	"time"
 )
@@ -45,7 +46,7 @@ func (h *Handler) importApps(c *gin.Context) {
 		return
 	}
 	results := []gin.H{}
-	ctx, cancel := context.WithTimeout(c.Request.Context(), 25*time.Second)
+	ctx, cancel := context.WithTimeout(github.WithPriority(c.Request.Context(), github.History), 25*time.Second)
 	defer cancel()
 	for _, raw := range input.URLs {
 		a, created, err := h.Catalog.Import(ctx, raw, current(c).AdminID)

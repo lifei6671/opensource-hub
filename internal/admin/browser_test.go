@@ -1,6 +1,7 @@
 package admin_test
 
 import (
+	"context"
 	"github.com/gin-gonic/gin"
 	"github.com/lifei6671/opensource-hub/internal/media"
 	"github.com/lifei6671/opensource-hub/internal/testutil"
@@ -20,6 +21,10 @@ func TestBrowserServer(t *testing.T) {
 		t.Skip("browser acceptance fixture is opt-in")
 	}
 	h := setup(t)
+	workerCtx, cancel := context.WithCancel(t.Context())
+	done := make(chan struct{})
+	defer func() { cancel(); <-done }()
+	go func() { defer close(done); h.handler.Sync.Run(workerCtx) }()
 	h.handler.Config.BaseURL = "https://localhost:18443"
 	store := &testutil.Store{}
 	h.handler.Media.Storage = &media.Storage{Objects: store, BaseURL: "https://localhost:18443/test-media"}

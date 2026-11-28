@@ -3,10 +3,10 @@ package github
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"github.com/lifei6671/opensource-hub/internal/apperror"
 	"golang.org/x/time/rate"
-	"io"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -33,10 +33,15 @@ type Client struct {
 	limiter        *rate.Limiter
 	mu             sync.Mutex
 	blockedUntil   time.Time
+	metrics        Metrics
+	waiters        []*waiter
+	changed        chan struct{}
+	active         bool
+	lastRequest    time.Time
 }
 
 func New(token string) *Client {
-	return &Client{HTTP: &http.Client{Timeout: 15 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, BaseURL: "https://api.github.com", Token: token, limiter: rate.NewLimiter(1, 1)}
+	return &Client{HTTP: &http.Client{Timeout: 15 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, BaseURL: "https://api.github.com", Token: token, limiter: rate.NewLimiter(1, 1), changed: make(chan struct{})}
 }
 
 var part = regexp.MustCompile(`^[A-Za-z0-9_.-]+$`)
@@ -62,72 +67,20 @@ func (c *Client) GetRepository(ctx context.Context, raw string) (Repository, err
 	if err != nil {
 		return repo, err
 	}
-	c.mu.Lock()
-	until := c.blockedUntil
-	c.mu.Unlock()
-	if time.Now().Before(until) {
-		return repo, apperror.Unavailable("GitHub 配额暂不可用，请稍后重试")
-	}
-	if err = c.limiter.Wait(ctx); err != nil {
-		return repo, err
-	}
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, c.BaseURL+"/repos/"+url.PathEscape(owner)+"/"+url.PathEscape(name), nil)
+	page, err := c.Fetch(ctx, "/repos/"+url.PathEscape(owner)+"/"+url.PathEscape(name), "", "")
 	if err != nil {
-		return repo, err
-	}
-	request.Header.Set("Accept", "application/vnd.github+json")
-	request.Header.Set("X-GitHub-Api-Version", "2022-11-28")
-	request.Header.Set("User-Agent", "OpenSourceHub/1.0")
-	if c.Token != "" {
-		request.Header.Set("Authorization", "Bearer "+c.Token)
-	}
-	var response *http.Response
-	for hops := 0; ; hops++ {
-		response, err = c.HTTP.Do(request)
-		if err != nil {
-			return repo, apperror.Unavailable("GitHub 暂时无法连接")
+		var request *RequestError
+		if errors.As(err, &request) && request.Status == 404 {
+			return repo, apperror.Invalid("仓库不存在或不是公开仓库")
 		}
-		if response.StatusCode != 301 && response.StatusCode != 302 && response.StatusCode != 307 && response.StatusCode != 308 {
-			break
-		}
-		response.Body.Close()
-		location, redirectErr := response.Location()
-		origin, _ := url.Parse(c.BaseURL)
-		if redirectErr != nil || hops >= 3 || location.Scheme != origin.Scheme || location.Host != origin.Host || location.User != nil || location.RawQuery != "" || location.Fragment != "" || !regexp.MustCompile(`^/(repositories/[0-9]+|repos/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)$`).MatchString(location.Path) {
-			return repo, apperror.Unavailable("GitHub 返回了不受信任的跳转")
-		}
-		if err = c.limiter.Wait(ctx); err != nil {
-			return repo, err
-		}
-		request = request.Clone(ctx)
-		request.URL = location
+		return repo, apperror.Unavailable("GitHub 请求暂不可用")
 	}
-	defer response.Body.Close()
-	if response.StatusCode == 429 || response.StatusCode == 403 || response.Header.Get("X-RateLimit-Remaining") == "0" {
-		delay := time.Minute
-		if seconds, _ := strconv.Atoi(response.Header.Get("Retry-After")); seconds > 0 {
-			delay = time.Duration(seconds) * time.Second
-		}
-		if reset, _ := strconv.ParseInt(response.Header.Get("X-RateLimit-Reset"), 10, 64); reset > time.Now().Unix() {
-			delay = max(delay, time.Until(time.Unix(reset, 0)))
-		}
-		c.mu.Lock()
-		c.blockedUntil = time.Now().Add(delay)
-		c.mu.Unlock()
-	}
-	if response.StatusCode == 404 {
-		return repo, apperror.Invalid("仓库不存在或不是公开仓库")
-	}
-	if response.StatusCode != 200 {
-		return repo, apperror.Unavailable("GitHub 请求失败，请稍后重试")
-	}
-	b, err := io.ReadAll(io.LimitReader(response.Body, 1<<20+1))
-	if err != nil {
-		return repo, err
-	}
-	if len(b) > 1<<20 {
-		return repo, apperror.Unavailable("GitHub 响应过大")
-	}
+	b := page.Body
+	return DecodeRepository(b)
+}
+
+func DecodeRepository(b []byte) (Repository, error) {
+	var repo Repository
 	var payload struct {
 		ID          json.Number `json:"id"`
 		Name        string      `json:"name"`
@@ -144,7 +97,7 @@ func (c *Client) GetRepository(ctx context.Context, raw string) (Repository, err
 			SPDX string `json:"spdx_id"`
 		} `json:"license"`
 	}
-	if err = json.Unmarshal(b, &payload); err != nil {
+	if err := json.Unmarshal(b, &payload); err != nil {
 		return repo, apperror.Unavailable("GitHub 返回了无效数据")
 	}
 	if payload.Private {
@@ -154,7 +107,7 @@ func (c *Client) GetRepository(ctx context.Context, raw string) (Repository, err
 	if err != nil || payload.Owner.Login != canonicalOwner || payload.Name != canonicalName {
 		return repo, apperror.Unavailable("GitHub 仓库身份数据不一致")
 	}
-	if _, err = strconv.ParseUint(payload.ID.String(), 10, 64); err != nil {
+	if id, err := strconv.ParseUint(payload.ID.String(), 10, 64); err != nil || id == 0 {
 		return repo, fmt.Errorf("invalid GitHub repository ID")
 	}
 	license := ""

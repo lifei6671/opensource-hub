@@ -28,6 +28,10 @@ func TestBatchImportRetainsSuccessfulItemsAcrossFailureAndDuplicate(t *testing.T
 			t.Fatalf("batch duplicated %s: %d %v", table, n, err)
 		}
 	}
+	var priority int
+	if err := h.handler.Catalog.DB.Read.QueryRow("SELECT priority FROM sync_jobs").Scan(&priority); err != nil || priority != 30 {
+		t.Fatalf("batch import must retain history budget: priority=%d err=%v", priority, err)
+	}
 	h.request(t, "POST", "/api/admin/v1/apps/import", map[string]any{"url": "https://github.com/owner/repo", "urls": []string{"https://github.com/owner/repo"}}, 400)
 	h.request(t, "POST", "/api/admin/v1/apps/import", map[string]any{"urls": make([]string, 11)}, 400)
 }

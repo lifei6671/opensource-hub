@@ -1,7 +1,7 @@
 name: opensource-hub
 services:
   app:
-    image: ${APP_IMAGE:-opensource-hub:p1-content}
+    image: ${APP_IMAGE:-opensource-hub:p1-sync}
     build:
       context: ..
       dockerfile: deployments/Dockerfile
@@ -15,7 +15,7 @@ services:
     mem_limit: 1g
     stop_grace_period: 30s
   litestream:
-    image: ${APP_IMAGE:-opensource-hub:p1-content}
+    image: ${APP_IMAGE:-opensource-hub:p1-sync}
     entrypoint: ["ops", "replicate", "--litestream-config", "/etc/litestream.yml"]
     restart: unless-stopped
     env_file: [backup.env]
@@ -44,7 +44,7 @@ services:
       app:
         condition: service_healthy
   ops:
-    image: ${APP_IMAGE:-opensource-hub:p1-content}
+    image: ${APP_IMAGE:-opensource-hub:p1-sync}
     profiles: [tools]
     entrypoint: [ops]
     env_file: [backup.env]

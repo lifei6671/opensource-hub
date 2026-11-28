@@ -11,6 +11,8 @@ import (
 	"github.com/lifei6671/opensource-hub/internal/config"
 	"github.com/lifei6671/opensource-hub/internal/editorial"
 	"github.com/lifei6671/opensource-hub/internal/media"
+	"github.com/lifei6671/opensource-hub/internal/release"
+	"github.com/lifei6671/opensource-hub/internal/scheduler"
 	"github.com/lifei6671/opensource-hub/internal/search"
 	"github.com/lifei6671/opensource-hub/internal/taxonomy"
 	"github.com/lifei6671/opensource-hub/internal/testutil"
@@ -54,6 +56,17 @@ func setup(t *testing.T) *harness {
 			t.Error("missing GitHub headers")
 		}
 		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/repos/owner/repo/releases/latest":
+			fmt.Fprint(w, `{"id":100,"tag_name":"v1.0.0","name":"Version 1","published_at":"2026-11-27T00:00:00Z"}`)
+			return
+		case "/repos/owner/repo/releases":
+			fmt.Fprint(w, `[{"id":100,"tag_name":"v1.0.0","name":"Version 1","published_at":"2026-11-27T00:00:00Z"}]`)
+			return
+		case "/repos/owner/repo/releases/100/assets":
+			fmt.Fprint(w, `[{"id":200,"name":"tool-win-x64-setup.exe","size":1024,"browser_download_url":"https://github.com/owner/repo/releases/download/v1.0.0/tool-win-x64-setup.exe","updated_at":"2026-11-27T00:00:00Z","state":"uploaded"}]`)
+			return
+		}
 		fmt.Fprint(w, `{"id":9007199254740993,"name":"repo","owner":{"login":"owner"},"html_url":"https://github.com/owner/repo","description":"上游说明","stargazers_count":123,"license":null}`)
 	}))
 	t.Cleanup(upstream.Close)
@@ -61,6 +74,8 @@ func setup(t *testing.T) *harness {
 	githubClient.BaseURL = upstream.URL
 	c := config.Config{BaseURL: "https://hub.example"}
 	handler := &admin.Handler{Config: c, Auth: manager, Catalog: &catalog.Service{DB: db, Tokenizer: tokenizer, GitHub: githubClient}, Taxonomy: &taxonomy.Service{DB: db, Tokenizer: tokenizer}, Articles: &editorial.Articles{DB: db}, Media: media.NewUploader(db, &media.Storage{Objects: &testutil.Store{}, BaseURL: "https://assets.example"}), Log: zap.NewNop()}
+	handler.Sync = scheduler.New(db, githubClient, zap.NewNop())
+	handler.Releases = &release.Store{DB: db}
 	h := &harness{handler: handler, router: web.Router(c, db, zap.NewNop(), handler)}
 	response := h.request(t, "POST", "/api/admin/v1/auth/login", map[string]any{"username": "admin", "password": "correct-test-password"}, 200)
 	h.cookie = response.Result().Cookies()[0]

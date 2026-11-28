@@ -61,7 +61,11 @@ func (s *Service) AttachUpstream(ctx context.Context, id, revision int64, raw st
 	if err != nil {
 		return App{}, err
 	}
-	if _, err = tx.ExecContext(ctx, "INSERT INTO sync_jobs(upstream_id,kind,state,next_run_at,created_at,updated_at) VALUES(?,'releases','pending',?,?,?)", upstreamID, now, now, now); err != nil {
+	priority := github.Recent
+	if github.Priority(ctx) >= github.History {
+		priority = github.History
+	}
+	if _, err = tx.ExecContext(ctx, "INSERT INTO sync_jobs(upstream_id,kind,state,next_run_at,created_at,updated_at,priority) VALUES(?,'releases','pending',?,?,?,?)", upstreamID, now, now, now, priority); err != nil {
 		return App{}, err
 	}
 	if _, err = tx.ExecContext(ctx, "UPDATE apps SET revision=revision+1,updated_at=? WHERE id=? AND revision=?", now, id, revision); err != nil {

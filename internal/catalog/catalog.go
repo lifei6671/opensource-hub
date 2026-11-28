@@ -588,7 +588,11 @@ func (s *Service) Import(ctx context.Context, raw string, actor int64) (App, boo
 	if err != nil {
 		return App{}, false, err
 	}
-	if _, err = tx.ExecContext(ctx, "INSERT INTO sync_jobs(upstream_id,kind,state,next_run_at,created_at,updated_at) VALUES(?,'releases','pending',?,?,?)", upstreamID, now, now, now); err != nil {
+	priority := github.Recent
+	if github.Priority(ctx) >= github.History {
+		priority = github.History
+	}
+	if _, err = tx.ExecContext(ctx, "INSERT INTO sync_jobs(upstream_id,kind,state,next_run_at,created_at,updated_at,priority) VALUES(?,'releases','pending',?,?,?,?)", upstreamID, now, now, now, priority); err != nil {
 		return App{}, false, err
 	}
 	if err = security.MatchPendingTx(ctx, tx); err != nil {

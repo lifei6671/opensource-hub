@@ -2,10 +2,12 @@ package config
 
 import (
 	"fmt"
+	"math"
 	"net"
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 )
 
@@ -18,19 +20,20 @@ type Storage struct {
 }
 
 type Config struct {
-	Environment       string
-	Address           string
-	BaseURL           string
-	SQLitePath        string
-	StatePath         string
-	DictionaryDir     string
-	MediaBaseURL      string
-	Media             Storage
-	Backup            Storage
-	Snapshot          Storage
-	SecurityEvent     Storage
-	GitHubToken       string
-	TrustedProxyCIDRs []string
+	Environment             string
+	Address                 string
+	BaseURL                 string
+	SQLitePath              string
+	StatePath               string
+	DictionaryDir           string
+	MediaBaseURL            string
+	Media                   Storage
+	Backup                  Storage
+	Snapshot                Storage
+	SecurityEvent           Storage
+	GitHubToken             string
+	GitHubRequestsPerSecond float64
+	TrustedProxyCIDRs       []string
 }
 
 func Load() (Config, error) {
@@ -73,6 +76,10 @@ func Load() (Config, error) {
 	c.Snapshot = storage("SNAPSHOT", "snapshots/"+c.Environment+"/")
 	c.SecurityEvent = storage("SECURITY_EVENT", "security-events/"+c.Environment+"/")
 	c.GitHubToken = os.Getenv("GITHUB_TOKEN")
+	c.GitHubRequestsPerSecond, err = strconv.ParseFloat(get("GITHUB_REQUESTS_PER_SECOND", "1"), 64)
+	if err != nil || math.IsNaN(c.GitHubRequestsPerSecond) || math.IsInf(c.GitHubRequestsPerSecond, 0) || c.GitHubRequestsPerSecond <= 0 || c.GitHubRequestsPerSecond > 1 {
+		return c, fmt.Errorf("GITHUB_REQUESTS_PER_SECOND must be greater than zero and at most 1")
+	}
 	if raw := os.Getenv("TRUSTED_PROXY_CIDRS"); raw != "" {
 		for _, cidr := range strings.Split(raw, ",") {
 			cidr = strings.TrimSpace(cidr)

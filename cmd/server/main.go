@@ -19,6 +19,8 @@ import (
 	"github.com/lifei6671/opensource-hub/internal/media"
 	"github.com/lifei6671/opensource-hub/internal/objectstore"
 	"github.com/lifei6671/opensource-hub/internal/ops"
+	"github.com/lifei6671/opensource-hub/internal/release"
+	"github.com/lifei6671/opensource-hub/internal/scheduler"
 	"github.com/lifei6671/opensource-hub/internal/search"
 	"github.com/lifei6671/opensource-hub/internal/security"
 	"github.com/lifei6671/opensource-hub/internal/taxonomy"
@@ -82,6 +84,11 @@ func run() error {
 		return errors.New("production media R2 configuration is required")
 	}
 	handler := &admin.Handler{Config: c, Auth: sessions, Catalog: &catalog.Service{DB: db, Tokenizer: tokenizer, GitHub: github.New(c.GitHubToken)}, Media: media.NewUploader(db, mediaStorage), Taxonomy: &taxonomy.Service{DB: db, Tokenizer: tokenizer}, Articles: &editorial.Articles{DB: db}, Log: log}
+	handler.Sync = scheduler.New(db, handler.Catalog.GitHub, log)
+	if err = handler.Catalog.GitHub.ConfigureRate(c.GitHubRequestsPerSecond); err != nil {
+		return err
+	}
+	handler.Releases = &release.Store{DB: db}
 	events, err := objectstore.New(c.SecurityEvent)
 	if err != nil {
 		return fmt.Errorf("security event storage: %w", err)
@@ -107,6 +114,9 @@ func run() error {
 			}
 		}
 	}()
+	syncDone := make(chan struct{})
+	defer func() { stopWorker(); <-syncDone }()
+	go func() { defer close(syncDone); handler.Sync.Run(workerCtx) }()
 	server := &http.Server{Addr: c.Address, Handler: web.Router(c, db, log, handler), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 1 << 20}
 	stopped := make(chan error, 1)
 	go func() { stopped <- server.ListenAndServe() }()

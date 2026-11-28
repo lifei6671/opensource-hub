@@ -15,3 +15,17 @@ func TestStorageConfigurationRequiresIsolationAndHTTPS(t *testing.T) {
 		}
 	}
 }
+
+func TestGitHubRateConfiguration(t *testing.T) {
+	for _, raw := range []string{"0", "-1", "2", "NaN", "+Inf", "bad"} {
+		t.Setenv("GITHUB_REQUESTS_PER_SECOND", raw)
+		if _, e := Load(); e == nil {
+			t.Fatalf("invalid rate accepted %s", raw)
+		}
+	}
+	t.Setenv("GITHUB_REQUESTS_PER_SECOND", "0.5")
+	c, e := Load()
+	if e != nil || c.GitHubRequestsPerSecond != 0.5 {
+		t.Fatal(c.GitHubRequestsPerSecond, e)
+	}
+}

@@ -93,7 +93,7 @@ Standard Mode，`CHILD_AGENT`，`PARTITIONED_PLUS_INTEGRATION`。基础/存储�
 ## 后续阶段
 
 - P1 内容：已完成登录及安全会话、CSRF、revision、收录编辑、图片处理、发布与公共过滤；验收记录见下文。
-- P1 同步：GitHub 幂等键、共享预算、分页及完整扫描、租约、分类及撤回。
+- P1 同步：已完成GitHub幂等同步、共享预算、分页及完整扫描、租约续跑、分类及撤回；验收记录见下文。
 - P1 前台：SSR、搜索筛选、可信来源及实时下载状态。
 - P2 运营及上线：合集、替代关系、统计、SEO/RSS、可观测性、性能、安全及网络验收。
 
@@ -156,3 +156,55 @@ Target identity：`b716a19b4b66a67dbcdae644d33382833a2e1ec7b347ff8169819e28a731a
 审查中修复了历史封禁重导入及多上游匹配、重复仓库元数据刷新、长中文简介、OpenAPI/metadata创建契约、UTC输出及前端迟到响应丢输入问题；核心修复2轮，受影响测试与增量审查通过。无剩余P0/P1。唯一非阻断P2为上文图片关联选择器最近100张限制，定位 `web/admin/src/App.tsx` 的 `refreshRefs`。
 
 P1内容管理阶段完成。未执行commit、push或生产部署，保留用户原有暂存凭证与无关工作区内容。下一阶段按delivery-plan推进P1同步。
+
+## P1 同步阶段（2026-11-28）
+
+已按用户后续授权提交P0/P1内容代码与文档：`320780f29a9909cf401e9c23da73e8f150bfd7fc`。提交不含本地R2凭据、浏览器产物及无关编辑器配置；原凭据暂存保持不变，未推送。同步阶段基线保存于 `.local/p1-sync-baseline/`。
+
+- [x] GitHub共用HTTP入口、单并发/1req/s、手动优先、20%历史/批量预留及5%自动暂停、条件请求及合法数字仓库跳转；第一检查点独立审查通过。
+- [x] 文件名通用及项目规则分类、字符串平台ID与官方下载地址边界；x86-64/x86_64与aarch64、universal、歧义文件回归通过。
+- [x] schema3、持久分页与阶段数据、90秒租约/令牌校验、断点续跑、每批最多200文件、5次有界重试及30天任务/日志保留。
+- [x] 初步同步回归：重复/304、文件替换使旧来源审核失效、人工分类保留、两次完整扫描间隔复核、250文件分页、旧租约拒绝；对应race通过。
+- [x] 接口与后台同步入口、版本编辑/人工文件标注、项目规则CRUD及契约验证。
+- [x] 完整错误、恢复、调度及API回归；Linux构建、隔离旧库升级和真实后台流程验收。
+- [x] OpenAPI 0.3.0、schema3数据模型补充、README及P1同步操作手册。
+
+已核实GitHub官方Release/Asset、分页及限额文档；go-github成熟SDK可提供同类HTTP模型，但项目已选标准HTTP客户端且当前需要本地事务绑定的缓存/预算策略，因此在既有客户端上扩展，不新增SDK。预算延迟返回RetryAt交调度器，不能占住请求槽阻塞手动请求。缺失记录先保留，完整核对后至少间隔5分钟再次确认才生成限制性撤回事件，源数据不因中途503/403或不完整分页删除。
+
+### 实际验证
+
+| 检查 | 结果 |
+| --- | --- |
+| Windows全量Go测试及race | `go test -tags sqlite_fts5 ./...`、`go test -race -tags sqlite_fts5 ./...`通过；真实R2与浏览器fixture默认显式跳过，独立执行情况分开记录 |
+| 代码及前端 | vet、前端build/TypeScript、lint通过；lint仅两个既有shadcn variant热更新警告，最终JS `index-E9ru7a97.js` |
+| HTTP及预算 | 固定鉴权/版本头、请求体上限、同源301数字仓库路径、分页URL校验、304缓存、权限403与限额403/429区分、20%/5%预算、手动预留、队列取消及动态退避通过；所有请求共用入口 |
+| 幂等及部分失败 | 稳定字符串ID、非SemVer、同tag元数据编辑、分页503断点续跑、重复同步无重复记录、无Release、资产digest预校验通过；250文件分页且每批不超过200，未完成Release不作有效推荐 |
+| 数据及人工编辑 | 上游更新不增加人工revision，不覆盖中文说明、人工分类、可见性或推荐意图；资产替换先撤销旧来源审核；无效/隐藏/撤回及源码、校验、签名、debug文件取消推荐 |
+| 恢复与限制事件 | 租约过期回收、旧令牌拒绝、独立快照导出恢复后阶段续跑、待匹配限制阻止后出现资产、同稳定仓库ID先于私有判断、两次完整缺失复核均通过 |
+| 调度与写入 | 完整扫描截止优先于长普通周期、稳定散列分散核对、近期任务优先、日志独立30天清理、每批200文件及批间统计写入通过；单机测试耗时不冒充目标VPS性能结果 |
+| 管理API | 任务合并、GET只读、内部租约/阶段不外泄、缺失/非法revision400与过期409、版本和软件双revision、规则正则及精确枚举、人工标注、下架审计旧状态及解除复核通过 |
+| 批量导入 | 逐项成功不回滚、ID去重、后续持久任务保留History预算优先级；针对性race通过 |
+| GitHub实际版本 | 真实只读请求200，`X-GitHub-Api-Version-Selected=2022-11-28`与锁定请求一致，无依赖版本冲突；报告 `.local/p1-sync-github-api-version.json` |
+| Edge真实后台 | HTTPS隔离fixture完成登录、收录自动同步、终态后关联刷新、未保存内容期间手动同步、保存和API结果核对；两次同步仅1个版本/文件，人工名称保留、完整标记true、SHA缺失为null；实际加载JS与最终dist一致 |
+| 响应式 | 375/390/768/1440无页面横向溢出，同步按钮44px；截图 `output/playwright/p1-sync-*.png`；浏览器使用mock GitHub/内存对象存储，未声称真实R2/CDN或微信验收 |
+| 最终Linux镜像 | Kiri本地引擎构建通过，固定Node/pnpm与镜像摘要，Linux全量测试、两个CGO二进制及前端构建成功；最新JS哈希与Windows一致，日志 `.local/p1-sync-docker-final.txt` |
+| 实际容器升级 | 合成schema2数据库复制到独立Linux命名卷，以最新镜像`ops migrate`升级schema3并自动留下升级前导出，`ops restore-check`验证导出通过；原软件revision7/草稿/待审核保持，integrity_check=ok、无外键错误。只读根文件系统、UID/GID10001；health/ready/admin/JS200，匿名jobs401，下载false，正常退出0；报告 `.local/p1-sync-container-report.json` 和 `.local/p1-sync-container/verification.json`。使用占位存储配置，无真实R2连接 |
+| Compose及差异 | 设置测试域名后`config --no-env-resolution --quiet`和`git diff --check`通过，未展开真实密钥；原有暂存凭据及无关改动保留 |
+
+### 技术决定
+
+1. 复用既有标准HTTP客户端及 `golang.org/x/time/rate`，未引入GitHub SDK。已对照 [go-github](https://github.com/google/go-github)、[GitHub分页/请求规范](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api)和[限额规范](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api)；小范围元数据接入保持当前依赖及本地缓存事务一致性。
+2. schema3分别保存有效推荐与人工意图；批次处理中有效推荐为空或其他完整候选，完成后恢复人工选择。上游/文件集合不完整时不会错误推荐半成品。
+3. 普通轮询使用对应已提交响应体的条件请求，完整集合无条件分页，避免旧末页304掩盖新增尾页；安全撤回使用独立持久事件，普通健康恢复不解除限制。
+4. 后台增加手动同步入口和状态；版本、安装包和规则本阶段通过管理API维护。公共版本展示及实际下载来源跳转按下一阶段P1前台实施，P2完整任务/运营控制台尚未实施。
+5. 新增接口与配置不触碰生产Token/R2数据，未部署生产。本阶段未重复执行未修改的真实R2路径，沿用P0/P1内容阶段兼容性证据；目标VPS性能、生产RPO/RTO、微信及大陆网络仍按P2验收。
+
+### 最终交付审查
+
+Verdict：`APPROVED`；Review gate：`PASSED`；Coverage：`COMPLETE`；Freshness：`FRESH`。Standard Mode，`CHILD_AGENT`，`PARTITIONED_PLUS_INTEGRATION`。45项变化由HTTP及分类7项、持久化13项、API/前端/部署25项独立只读分区覆盖，最终集成核对无重复、遗漏或哈希差异。未变化的HTTP测试另作检查上下文。
+
+Target identity：`47729d8ed0ad5a441c0a5203b0228a40ef95a8c1bee7b96905b3d32ef7d183fc`；清单 `.local/p1-sync-final-target.json`，验收证据 `.local/p1-sync-verification.md`。本进度文件为验收上下文，不纳入实施哈希。HTTP最终分区identity `98bcd645141937208e8264724d58395176c934a95b932910469e2669f605288b`，持久分区 `7260d9d1feb141194ec64f3881a30be2390e3e0bc3b714adb31d2f52f02acce4`，API等分区 `4794bd1b8a386f71ecce5afbef2155a2f61fd8bca0c7404adb9b7f9aaef09e2c`。
+
+持久化阻断修复1轮：完整版本推荐与人工意图区分、下架旧状态及revision、分类枚举精确匹配、无效包取消推荐、已撤回记录人工编辑、仓库ID先于私有判断、完整核对期限及日志保留。另修复关联成功刷新同步状态、非法revision400及预算文案三项P2；受影响race、真实浏览器及最终Linux构建均已复验。无剩余P0/P1/P2。
+
+P1同步阶段完成。本轮先按用户要求提交了P0/P1内容代码 `320780f`，随后完成的同步阶段改动仍在工作区，未再次提交、推送或部署。用户原有暂存凭据及无关工作区改动保持不变。下一步为P1前台：公共SSR页面、搜索筛选、历史版本和可信来源跳转。
