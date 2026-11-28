@@ -56,6 +56,32 @@ func (s *Service) List(ctx context.Context, kind string) ([]Item, error) {
 	}
 	return items, rows.Err()
 }
+
+// References reads the two public filter lists in one snapshot and pool turn.
+func (s *Service) References(ctx context.Context) ([]Item, []Item, error) {
+	rows, err := s.DB.Read.QueryContext(ctx, `SELECT kind,id,name,slug,parent_id,sort_order,revision FROM (
+ SELECT 'categories' AS kind,id,name,slug,parent_id,sort_order,revision FROM categories
+ UNION ALL SELECT 'tags' AS kind,id,name,slug,NULL,0,revision FROM tags
+ ) ORDER BY kind,sort_order,CASE WHEN kind='tags' THEN name ELSE '' END,id`)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer rows.Close()
+	categories, tags := []Item{}, []Item{}
+	for rows.Next() {
+		var kind string
+		var item Item
+		if err = rows.Scan(&kind, &item.ID, &item.Name, &item.Slug, &item.ParentID, &item.SortOrder, &item.Revision); err != nil {
+			return nil, nil, err
+		}
+		if kind == "categories" {
+			categories = append(categories, item)
+		} else {
+			tags = append(tags, item)
+		}
+	}
+	return categories, tags, rows.Err()
+}
 func (s *Service) Save(ctx context.Context, kind string, id, revision int64, input Item, actor int64) (Item, error) {
 	t, err := table(kind)
 	if err != nil {

@@ -156,6 +156,8 @@ FTS5 使用独立索引表（以 app_id 映射 rowid）及 GoJieba 搜索模式�
 
 schema 3 增量保存完整核对期限、失联复核计数、分页响应缓存和任务阶段数据；`sync_stage` 按任务保留待应用元数据，`sync_logs` 保存有界任务历史。`releases.sync_complete` 表示文件批次是否已全部提交；有效 `preferred_release_id` 仅引用完整版本，`apps.preferred_release_override_id` 独立保存人工选择意图，避免处理期间丢失选择。文件另存人工推荐标记及完整扫描的已见/缺失计数，人工与自动判定分别维护。
 
+schema 5 仅增量添加公开列表/更新时间、精选、名称搜索及精确别名的四个覆盖索引，避免公开筛选与计数逐行读取 Markdown 正文；不改变字段、状态、外键或稳定资源标识。软件页与文件来源按当前页在同一事务中批量读取，保持分页顺序、来源审核与指纹校验。
+
 - visibility：draft、published、hidden、blocked；管理员维护。软件和版本、安装包必须分别满足公开条件。
 - upstream_state：active、archived（仅适用仓库）、unavailable、withdrawn；由同步维护。归档不等于撤回；暂时的 API 故障仅更新 sync_status，不改变公开状态。确认撤回或私有化后禁止相应下载。
 - sync_status：pending、running、success、failed；health_status：unknown、healthy、degraded、unavailable。健康检测不会解除人工封禁。

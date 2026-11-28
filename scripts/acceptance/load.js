@@ -1,30 +1,67 @@
 // Run only against the isolated Docker network created by run-load.py.
 // k6 follows no download redirects and never fetches a software binary.
 import http from 'k6/http';
-import { check } from 'k6';
+import { check, sleep } from 'k6';
 import { Trend } from 'k6/metrics';
 
 const base = __ENV.BASE_URL || 'http://app:8080';
-if (base !== 'http://app:8080') throw new Error('Only the isolated acceptance app is supported');
+const nativeDriver = __ENV.NATIVE_DRIVER === '1';
+if (nativeDriver ? !/^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(base) : base !== 'http://app:8080' && !(__ENV.FULL_STACK === '1' && base === 'http://front:8080')) throw new Error('Only the isolated acceptance app is supported');
+const metricsURL = nativeDriver ? __ENV.METRICS_URL : 'http://litestream:9090/metrics';
+if (nativeDriver && !/^http:\/\/127\.0\.0\.1:\d{1,5}\/metrics$/.test(metricsURL || '')) throw new Error('Only loopback metrics are supported');
 const routes = ['home', 'list', 'detail', 'search_specific', 'search_chinese', 'history', 'download'];
 const trends = Object.fromEntries(routes.map(name => [name, new Trend(`route_${name}`, true)]));
+const readinessDuration = new Trend('route_readiness', true);
 const warmup = __ENV.WARMUP === '1';
+const preflightMode = __ENV.PREFLIGHT === '1';
+const duration = warmup ? '20s' : (__ENV.DURATION || '120s');
 export const options = {
-  vus: warmup ? 5 : 50,
-  duration: warmup ? '20s' : (__ENV.DURATION || '120s'),
+  scenarios: preflightMode ? { preflight: { executor: 'shared-iterations', vus: 1, iterations: 1, maxDuration: '70s', exec: 'preflight' } } : {
+    traffic: { executor: 'constant-vus', vus: warmup ? 5 : 50, duration, gracefulStop: '30s' },
+    readiness: { executor: 'constant-arrival-rate', rate: 1, timeUnit: '1s', duration, preAllocatedVUs: 1, maxVUs: 2, exec: 'readiness', gracefulStop: '3s' },
+  },
   maxRedirects: 0,
   discardResponseBodies: true,
   summaryTrendStats: ['avg', 'med', 'p(95)', 'p(99)', 'max', 'count'],
-  thresholds: warmup ? {} : {
+  thresholds: preflightMode ? { checks: ['rate==1'] } : warmup ? {} : {
     checks: ['rate==1'],
     http_req_failed: ['rate==0'],
+    dropped_iterations: ['count==0'],
     route_home: ['p(95)<200'],
     route_detail: ['p(95)<200'],
     route_search_specific: ['p(95)<500'],
     route_search_chinese: ['p(95)<500'],
+    route_readiness: ['p(95)<2000'],
   },
 };
+function replicaHealthy(response) {
+  const errors = [...(response.body || '').matchAll(/litestream_sync_error_count\{[^\n]*?\}\s+([\d.]+)/g)];
+  return response.status === 200 && (response.body || '').includes('litestream_txid{') && errors.length > 0 && errors.every(m => Number(m[1]) === 0);
+}
+export function preflight() {
+  const deadline = Date.now() + 60000;
+  while (Date.now() < deadline) {
+    const ready = http.get(`${base}/readyz`, { timeout: '2s' });
+    const metrics = http.get(metricsURL, { timeout: '2s', responseType: 'text' });
+    if (ready.status === 200 && replicaHealthy(metrics)) {
+      check(ready, { 'full stack initialized': response => response.status === 200 });
+      return;
+    }
+    sleep(1);
+  }
+  check(null, { 'full stack initialized': () => false });
+}
+export function readiness() {
+  const r = http.get(`${base}/readyz`, { timeout: '2s', tags: { name: 'readiness' } });
+  readinessDuration.add(r.timings.duration);
+  check(r, { 'readiness stays available': response => response.status === 200 });
+  if (__ENV.FULL_STACK === '1' && __ITER % 5 === 0) {
+    const metrics = http.get(metricsURL, { timeout: '2s', responseType: 'text', tags: { name: 'replication_metrics' } });
+    check(metrics, { 'Litestream metrics available without sync errors': replicaHealthy });
+  }
+}
 export function setup() {
+  if (preflightMode) return;
   const r = http.get(`${base}/api/v1/apps/tool-00001`, { responseType: 'text' });
   if (r.status !== 200 || r.json('data.name') !== 'Tool00001') {
     throw new Error('Synthetic fixture was not found; refuse load test');
@@ -54,5 +91,5 @@ export default function () {
   });
 }
 export function handleSummary(data) {
-  return { '/results/summary.json': JSON.stringify(data, null, 2) };
+  return { [nativeDriver ? __ENV.SUMMARY_PATH : '/results/summary.json']: JSON.stringify(data, null, 2) };
 }

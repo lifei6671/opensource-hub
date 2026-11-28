@@ -37,6 +37,32 @@ python scripts/acceptance/run-load.py --context kiri --image opensource-hub:p2-s
 
 这不是2 GiB VPS全栈测试：宿主还有数据库缓存、内核、Caddy、Litestream、备份定时器及负载发生器开销。最终必须在目标规格和完整部署链路重测。若镜像基础包更新而性能失败未修复，旧结果仍是失败证据，不能宣称新镜像达标。
 
+### 完整服务拓扑与延长负载
+
+性能修复后的schema5通过增量迁移增加公开查询覆盖索引，既有schema4必须停止应用/复制者并先执行`ops migrate --out /data/pre-performance`，保留其迁移前快照；不重建数据库。新生成器自动使用当前schema。恢复schema4快照仍先校验原件，再仅在隔离恢复副本迁移到5，下载保持关闭。
+
+```powershell
+go run -tags sqlite_fts5 ./cmd/acceptance-fixture --out .local/stack-fixture-new --r2-test-config s3-r2-test.local.json
+docker --context kiri build -f deployments/Dockerfile -t opensource-hub:performance .
+$candidate=(docker --context kiri image inspect opensource-hub:performance --format '{{.Id}}').Trim()
+$k6='C:\tools\k6-v1.8.3\k6.exe'
+python scripts/acceptance/run-load.py --context kiri --image $candidate --fixture .local/stack-fixture-new --out .local/stack-load-new --full-stack --r2-test-config s3-r2-test.local.json --native-k6 $k6 --duration 120
+# 延长负载必须另建fixture/out，不能复用同一R2复制链。
+go run -tags sqlite_fts5 ./cmd/acceptance-fixture --out .local/stack-fixture-long-new --r2-test-config s3-r2-test.local.json
+python scripts/acceptance/run-load.py --context kiri --image $candidate --fixture .local/stack-fixture-long-new --out .local/stack-load-long-new --full-stack --r2-test-config s3-r2-test.local.json --native-k6 $k6 --duration 900
+python -m unittest discover -s scripts/acceptance -p 'test_*.py' -v
+```
+
+显式配置仅接受`schema_version=1/environment=dedicated-test`，使用用户指定测试桶的UUID/performance前缀，创建immutable owner并读回；fixture单次claim避免多次启动共享复制链。真实密钥只经子进程环境传给复制者，报告不保存密钥；不读生产库、不删远端对象。默认模式仍不访问R2。
+
+完整模式先执行最多60秒的应用/复制指标就绪等待，保留preflight结果，再进入预热及正式阶段；等待失败退出非零，初始化探针失败不混入正式延迟统计。完整模式包含app（1GiB）、固定Caddy（128MiB）和同候选镜像的Litestream（384MiB），合计服务上限1.5GiB。复用部署Caddyfile/Litestream配置与ops复制门禁，仅复制者有R2出口。
+
+正式验收使用同版本的官方Windows k6，在Linux目标虚拟机外发压，避免生成器争用目标2个vCPU。`--native-k6`仅用于完整模式，严格校验v1.8.3版本，记录二进制SHA256；使用新空配置、清除继承的K6_*配置并禁用使用报告。只将Caddy和复制指标发布到随机`127.0.0.1`端口，拒绝其他映射，不开放80/443。原生进程没有512MiB容器限制，需独立记录CPU/工作集，不能套用Docker发生器预算。省略该参数时仍可运行内部Docker k6（512MiB），但须明确发生器与服务是否共享目标CPU，并检查发生器余量。依据[k6官方负载生成指南](https://grafana.com/docs/k6/latest/testing-guides/running-large-tests/)保留发生器CPU余量，正式结果见[性能记录](reports/performance-2026-11-28.md)。
+
+Caddy使用内部HTTP入口，未验证真实域名、TLS、Cloudflare或大陆网络。报告记录实际宿主CPU/内存；容器预算不等于已经在物理2GiB VPS验证过内核/页缓存压力。
+
+业务仍为50VU、七路由无think time，另以1次/秒探测readiness，完整模式同时抽样真实Litestream指标（必须可读且sync累计错误为0）。新增readiness p95<2秒、`dropped_iterations count==0`；任何漏发探针、HTTP/业务检查失败或既有首页/详情/搜索阈值失败均返回非零，不放宽原目标。`samples.jsonl`逐次落盘各服务cgroup memory.current/peak/events/cpu、聚合内存及WAL，持续采样并保留长跑窗口；不把单个峰值或短时无OOM当作长期无内存增长。停止/检查失败仍尝试kill与再次确认，无法确认或清理命令异常会使总gate失败。
+
 ## 3. 真实 R2 灾备演练
 
 必须使用运营者指定的独立测试桶配置文件。不得把密钥粘贴到聊天、CLI参数、报告或仓库。沿用 P0 的 `schema_version=1`、`environment=dedicated-test`、非空 prefix、primary 与独立 reader 配置。每轮追加随机UUID前缀，不删除远端对象。Litestream原生探针仅作只读独立读回；真正复制与磁盘丢失恢复使用最终 Linux 镜像中的工具。

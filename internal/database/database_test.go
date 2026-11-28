@@ -31,7 +31,7 @@ func TestUnsupportedRollbackDoesNotChangeSchemaVersion(t *testing.T) {
 		t.Fatal("unsupported rollback succeeded")
 	}
 	version, err := db.Version(t.Context())
-	if err != nil || version != 4 {
+	if err != nil || version != 5 {
 		t.Fatalf("schema version changed after rejected rollback: %d %v", version, err)
 	}
 }

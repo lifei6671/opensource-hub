@@ -8,6 +8,30 @@ import (
 	"testing"
 )
 
+func TestDetailRelatedGroupsKeepIndependentLimitsAndOrder(t *testing.T) {
+	h := setupPublic(t)
+	for n := 1; n <= 12; n++ {
+		visibility := "published"
+		if n == 12 {
+			visibility = "hidden"
+		}
+		if _, e := h.handler.Catalog.DB.Write.Exec(`INSERT INTO collections(id,slug,title,visibility,resource_uid) VALUES(?,?,?,?,?);INSERT INTO collection_apps VALUES(?,1,0);INSERT INTO alternatives(id,slug,name) VALUES(?,?,?);INSERT INTO app_alternatives VALUES(1,?,'Reason')`, n, fmt.Sprintf("collection-%d", n), fmt.Sprintf("Collection %d", n), visibility, fmt.Sprintf("uid-%d", n), n, n, fmt.Sprintf("alternative-%d", n), fmt.Sprintf("Alternative %d", n), n); e != nil {
+			t.Fatal(e)
+		}
+	}
+	body := h.request(t, "GET", "/apps/terminal", nil, 200).Body.String()
+	for n := 1; n <= 12; n++ {
+		collection := fmt.Sprintf(`href="/collections/collection-%d"`, n)
+		alternative := fmt.Sprintf(`href="/alternatives/alternative-%d"`, n)
+		if strings.Contains(body, collection) != (n >= 6 && n <= 11) || strings.Contains(body, alternative) != (n >= 7) {
+			t.Fatalf("independent visibility/limit failed: %d", n)
+		}
+	}
+	if strings.Index(body, `href="/collections/collection-11"`) > strings.Index(body, `href="/collections/collection-10"`) || strings.Index(body, `href="/alternatives/alternative-12"`) > strings.Index(body, `href="/alternatives/alternative-11"`) {
+		t.Fatal("group order changed")
+	}
+}
+
 func TestOperationsWorkflowPublicProjectionSEOAndImmediateTakedown(t *testing.T) {
 	h := setupPublic(t)
 	h.request(t, "POST", "/api/admin/v1/apps", map[string]any{"name": "Secret draft title", "slug": "private-draft", "kind": "software", "pricing_type": "unknown"}, 201)

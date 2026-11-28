@@ -21,8 +21,11 @@ import (
 
 type DB struct {
 	Write, Read *sql.DB
-	ORM         *gorm.DB
-	Path        string
+	// Probe has one query-only connection reserved for readiness. Business
+	// transactions must not consume this pool or make health depend on its queue.
+	Probe *sql.DB
+	ORM   *gorm.DB
+	Path  string
 }
 
 func Open(path string, create bool) (*DB, error) {
@@ -79,16 +82,25 @@ func Open(path string, create bool) (*DB, error) {
 		w.Close()
 		return nil, err
 	}
-	orm, err := gorm.Open(sqlite.New(sqlite.Config{Conn: w}), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent), DisableAutomaticPing: true})
+	probe, err := open(true)
 	if err != nil {
 		r.Close()
 		w.Close()
 		return nil, err
 	}
-	return &DB{Write: w, Read: r, ORM: orm, Path: path}, nil
+	probe.SetMaxOpenConns(1)
+	probe.SetMaxIdleConns(1)
+	orm, err := gorm.Open(sqlite.New(sqlite.Config{Conn: w}), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent), DisableAutomaticPing: true})
+	if err != nil {
+		probe.Close()
+		r.Close()
+		w.Close()
+		return nil, err
+	}
+	return &DB{Write: w, Read: r, Probe: probe, ORM: orm, Path: path}, nil
 }
 
-func (d *DB) Close() error { return errors.Join(d.Read.Close(), d.Write.Close()) }
+func (d *DB) Close() error { return errors.Join(d.Probe.Close(), d.Read.Close(), d.Write.Close()) }
 
 func provider(db *sql.DB) (*goose.Provider, error) {
 	return goose.NewProvider(goose.DialectSQLite3, db, migrations.Files)

@@ -2,6 +2,7 @@ package ops
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -75,15 +76,18 @@ func SaveState(path string, s State) error {
 	return os.Rename(f.Name(), path)
 }
 func CheckState(ctx context.Context, c config.Config, db *database.DB) (State, error) {
+	return checkState(ctx, c, db.Read)
+}
+func CheckReadyState(ctx context.Context, c config.Config, db *database.DB) (State, error) {
+	return checkState(ctx, c, db.Probe)
+}
+func checkState(ctx context.Context, c config.Config, read *sql.DB) (State, error) {
 	s, err := LoadState(c.StatePath)
 	if err != nil {
 		return s, fmt.Errorf("operations state missing or invalid; init/restore required: %w", err)
 	}
 	var instance, prefix string
-	if err = db.Read.QueryRowContext(ctx, "SELECT value FROM settings WHERE key='instance_uid'").Scan(&instance); err != nil {
-		return s, err
-	}
-	if err = db.Read.QueryRowContext(ctx, "SELECT value FROM settings WHERE key='replica_prefix'").Scan(&prefix); err != nil {
+	if err = read.QueryRowContext(ctx, "SELECT (SELECT value FROM settings WHERE key='instance_uid'),(SELECT value FROM settings WHERE key='replica_prefix')").Scan(&instance, &prefix); err != nil {
 		return s, err
 	}
 	if instance != s.InstanceUID || prefix != s.ReplicaPrefix || prefix != c.Backup.Prefix {

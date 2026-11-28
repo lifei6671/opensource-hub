@@ -159,103 +159,158 @@ func (s *Service) Get(ctx context.Context, id int64) (App, error) {
 	return a, tx.Commit()
 }
 func load(ctx context.Context, tx *sql.Tx, id int64) (App, error) {
-	var a App
-	var featured int
-	var published sql.NullInt64
-	var created, updated int64
-	err := tx.QueryRowContext(ctx, `SELECT id,resource_uid,slug,name,name_zh,tagline,description_md,kind,website_url,license,license_url,pricing_type,visibility,approval_state,revision,featured,published_at,created_at,updated_at FROM apps WHERE id=?`, id).Scan(&a.ID, &a.ResourceUID, &a.Slug, &a.Name, &a.NameZH, &a.Tagline, &a.Description, &a.Kind, &a.Website, &a.License, &a.LicenseURL, &a.PricingType, &a.Visibility, &a.ApprovalState, &a.Revision, &featured, &published, &created, &updated)
-	if errors.Is(err, sql.ErrNoRows) {
-		return a, apperror.NotFound()
-	}
+	apps, err := loadMany(ctx, tx, []int64{id})
 	if err != nil {
-		return a, err
+		return App{}, err
 	}
-	a.Featured = featured == 1
-	a.CreatedAt = time.Unix(created, 0).UTC()
-	a.UpdatedAt = time.Unix(updated, 0).UTC()
-	if published.Valid {
-		v := time.Unix(published.Int64, 0).UTC()
-		a.PublishedAt = &v
+	return apps[0], nil
+}
+func loadMany(ctx context.Context, tx *sql.Tx, ids []int64) ([]App, error) {
+	apps := make([]App, len(ids))
+	if len(ids) == 0 {
+		return apps, nil
 	}
-	a.CategoryIDs = []int64{}
-	a.TagIDs = []int64{}
-	a.ArticleIDs = []int64{}
-	a.Aliases = []string{}
-	a.Platforms = []string{}
-	a.Media = []MediaRef{}
-	a.Upstreams = []github.Repository{}
-	for table, target := range map[string]*[]int64{"app_categories": &a.CategoryIDs, "app_tags": &a.TagIDs, "app_articles": &a.ArticleIDs} {
-		column := map[string]string{"app_categories": "category_id", "app_tags": "tag_id", "app_articles": "article_id"}[table]
-		rows, err := tx.QueryContext(ctx, "SELECT "+column+" FROM "+table+" WHERE app_id=? ORDER BY "+column, id)
+	args := make([]any, len(ids))
+	positions := make(map[int64]int, len(ids))
+	marks := make([]string, len(ids))
+	for i, id := range ids {
+		args[i] = id
+		marks[i] = "?"
+		positions[id] = i
+	}
+	in := " IN (" + strings.Join(marks, ",") + ")"
+	rows, err := tx.QueryContext(ctx, `SELECT id,resource_uid,slug,name,name_zh,tagline,description_md,kind,website_url,license,license_url,pricing_type,visibility,approval_state,revision,featured,published_at,created_at,updated_at FROM apps WHERE id`+in, args...)
+	if err != nil {
+		return nil, err
+	}
+	found := 0
+	for rows.Next() {
+		var a App
+		var featured int
+		var published sql.NullInt64
+		var created, updated int64
+		if err = rows.Scan(&a.ID, &a.ResourceUID, &a.Slug, &a.Name, &a.NameZH, &a.Tagline, &a.Description, &a.Kind, &a.Website, &a.License, &a.LicenseURL, &a.PricingType, &a.Visibility, &a.ApprovalState, &a.Revision, &featured, &published, &created, &updated); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		a.Featured = featured == 1
+		a.CreatedAt = time.Unix(created, 0).UTC()
+		a.UpdatedAt = time.Unix(updated, 0).UTC()
+		if published.Valid {
+			v := time.Unix(published.Int64, 0).UTC()
+			a.PublishedAt = &v
+		}
+		a.CategoryIDs = []int64{}
+		a.TagIDs = []int64{}
+		a.ArticleIDs = []int64{}
+		a.Aliases = []string{}
+		a.Platforms = []string{}
+		a.Media = []MediaRef{}
+		a.Upstreams = []github.Repository{}
+		apps[positions[a.ID]] = a
+		found++
+	}
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return nil, err
+	}
+	if found != len(ids) {
+		return nil, apperror.NotFound()
+	}
+	for table, column := range map[string]string{"app_categories": "category_id", "app_tags": "tag_id", "app_articles": "article_id"} {
+		rows, err = tx.QueryContext(ctx, "SELECT app_id,"+column+" FROM "+table+" WHERE app_id"+in+" ORDER BY app_id,"+column, args...)
 		if err != nil {
-			return a, err
+			return nil, err
 		}
 		for rows.Next() {
-			var n int64
-			if err = rows.Scan(&n); err != nil {
+			var id, n int64
+			if err = rows.Scan(&id, &n); err != nil {
 				rows.Close()
-				return a, err
+				return nil, err
 			}
-			*target = append(*target, n)
+			a := &apps[positions[id]]
+			switch table {
+			case "app_categories":
+				a.CategoryIDs = append(a.CategoryIDs, n)
+			case "app_tags":
+				a.TagIDs = append(a.TagIDs, n)
+			case "app_articles":
+				a.ArticleIDs = append(a.ArticleIDs, n)
+			}
 		}
 		err = rows.Err()
 		rows.Close()
 		if err != nil {
-			return a, err
+			return nil, err
 		}
 	}
-	for table, target := range map[string]*[]string{"app_aliases": &a.Aliases, "app_platforms": &a.Platforms} {
-		column := map[string]string{"app_aliases": "alias", "app_platforms": "platform"}[table]
-		rows, err := tx.QueryContext(ctx, "SELECT "+column+" FROM "+table+" WHERE app_id=? ORDER BY "+column, id)
+	for table, column := range map[string]string{"app_aliases": "alias", "app_platforms": "platform"} {
+		rows, err = tx.QueryContext(ctx, "SELECT app_id,"+column+" FROM "+table+" WHERE app_id"+in+" ORDER BY app_id,"+column, args...)
 		if err != nil {
-			return a, err
+			return nil, err
 		}
 		for rows.Next() {
-			var v string
-			if err = rows.Scan(&v); err != nil {
+			var id int64
+			var value string
+			if err = rows.Scan(&id, &value); err != nil {
 				rows.Close()
-				return a, err
+				return nil, err
 			}
-			*target = append(*target, v)
+			a := &apps[positions[id]]
+			if table == "app_aliases" {
+				a.Aliases = append(a.Aliases, value)
+			} else {
+				a.Platforms = append(a.Platforms, value)
+			}
 		}
 		err = rows.Err()
 		rows.Close()
 		if err != nil {
-			return a, err
+			return nil, err
 		}
 	}
-	rows, err := tx.QueryContext(ctx, "SELECT media_id,role,sort_order,alt_text FROM app_media WHERE app_id=? ORDER BY sort_order,media_id", id)
+	rows, err = tx.QueryContext(ctx, "SELECT app_id,media_id,role,sort_order,alt_text FROM app_media WHERE app_id"+in+" ORDER BY app_id,sort_order,media_id", args...)
 	if err != nil {
-		return a, err
+		return nil, err
 	}
 	for rows.Next() {
+		var id int64
 		var m MediaRef
-		if err = rows.Scan(&m.MediaID, &m.Role, &m.SortOrder, &m.AltText); err != nil {
+		if err = rows.Scan(&id, &m.MediaID, &m.Role, &m.SortOrder, &m.AltText); err != nil {
 			rows.Close()
-			return a, err
+			return nil, err
 		}
+		a := &apps[positions[id]]
 		a.Media = append(a.Media, m)
 	}
 	err = rows.Err()
 	rows.Close()
 	if err != nil {
-		return a, err
+		return nil, err
 	}
-	rows, err = tx.QueryContext(ctx, "SELECT external_id,owner,repository,repository_url,stars,upstream_state FROM app_upstreams WHERE app_id=? ORDER BY id", id)
+	rows, err = tx.QueryContext(ctx, "SELECT app_id,external_id,owner,repository,repository_url,stars,upstream_state FROM app_upstreams WHERE app_id"+in+" ORDER BY app_id,id", args...)
 	if err != nil {
-		return a, err
+		return nil, err
 	}
-	defer rows.Close()
 	for rows.Next() {
+		var id int64
 		var r github.Repository
 		var state string
-		if err = rows.Scan(&r.ID, &r.Owner, &r.Name, &r.URL, &r.Stars, &state); err != nil {
-			return a, err
+		if err = rows.Scan(&id, &r.ID, &r.Owner, &r.Name, &r.URL, &r.Stars, &state); err != nil {
+			rows.Close()
+			return nil, err
 		}
 		r.Archived = state == "archived"
+		a := &apps[positions[id]]
 		a.Upstreams = append(a.Upstreams, r)
 	}
-	return a, rows.Err()
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return nil, err
+	}
+	return apps, nil
 }
 func Audit(ctx context.Context, tx *sql.Tx, actor int64, action, kind string, id int64, before, after any) error {
 	b, err := json.Marshal(before)

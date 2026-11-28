@@ -1,4 +1,5 @@
-// acceptance-fixture creates synthetic, offline-only data in a NEW directory.
+// acceptance-fixture creates synthetic data in a NEW directory. Only an explicit
+// dedicated-test R2 configuration enables remote replica ownership setup.
 // It is never included in the production runtime image or called by the server.
 package main
 
@@ -16,8 +17,10 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/lifei6671/opensource-hub/internal/auth"
+	"github.com/lifei6671/opensource-hub/internal/config"
 	"github.com/lifei6671/opensource-hub/internal/database"
 	"github.com/lifei6671/opensource-hub/internal/download"
+	"github.com/lifei6671/opensource-hub/internal/objectstore"
 	"github.com/lifei6671/opensource-hub/internal/ops"
 	"github.com/lifei6671/opensource-hub/internal/search"
 )
@@ -30,6 +33,7 @@ func main() {
 }
 func run() error {
 	out := flag.String("out", "", "new isolated output directory (must not exist)")
+	r2Config := flag.String("r2-test-config", "", "optional dedicated-test R2 config for full-stack acceptance")
 	flag.Parse()
 	if *out == "" || flag.NArg() != 0 {
 		return errors.New("usage: acceptance-fixture --out NEW_DIRECTORY")
@@ -61,6 +65,13 @@ func run() error {
 		return err
 	}
 	state := ops.State{SchemaVersion: 1, InstanceUID: uuid.NewString(), ReplicaPrefix: "litestream/acceptance/" + uuid.NewString(), DownloadsEnabled: true, ReplayComplete: true}
+	var replica objectstore.Store
+	if *r2Config != "" {
+		replica, err = fixtureReplica(*r2Config, &state)
+		if err != nil {
+			return err
+		}
+	}
 	tx, err := db.Write.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -171,11 +182,23 @@ func run() error {
 	if err = db.Close(); err != nil {
 		return err
 	}
+	if replica != nil {
+		b, e := json.Marshal(ops.Owner{InstanceUID: state.InstanceUID, ReplicaPrefix: state.ReplicaPrefix})
+		if e != nil {
+			return e
+		}
+		if e = objectstore.PutBytes(ctx, replica, "_hub-owner.json", b, "application/json"); e != nil {
+			return errors.New("dedicated-test R2 owner upload failed")
+		}
+		if e = ops.CheckRemoteOwner(ctx, replica, state); e != nil {
+			return errors.New("dedicated-test R2 owner readback failed")
+		}
+	}
 	info, err := os.Stat(filepath.Join(dir, "app.db"))
 	if err != nil {
 		return err
 	}
-	report := map[string]any{"fixture": "synthetic-5000-100000", "created_at": time.Now().UTC(), "apps": apps, "assets": assets, "public_apps": public, "indexed": indexed, "database_bytes": info.Size(), "replica_prefix": state.ReplicaPrefix, "downloads_enabled": true, "sync_enabled": false, "binary_fetching": false}
+	report := map[string]any{"fixture": "synthetic-5000-100000", "created_at": time.Now().UTC(), "apps": apps, "assets": assets, "public_apps": public, "indexed": indexed, "database_bytes": info.Size(), "replica_prefix": state.ReplicaPrefix, "downloads_enabled": true, "sync_enabled": false, "binary_fetching": false, "dedicated_r2": replica != nil}
 	b, err := json.MarshalIndent(report, "", "  ")
 	if err != nil {
 		return err
@@ -185,4 +208,27 @@ func run() error {
 	}
 	fmt.Println(string(b))
 	return nil
+}
+
+func fixtureReplica(path string, state *ops.State) (objectstore.Store, error) {
+	var input struct {
+		Schema      int    `json:"schema_version"`
+		Environment string `json:"environment"`
+		Endpoint    string `json:"endpoint"`
+		Bucket      string `json:"bucket"`
+		Prefix      string `json:"prefix"`
+		Primary     struct {
+			AccessKey string `json:"access_key_id"`
+			SecretKey string `json:"secret_access_key"`
+		} `json:"primary"`
+	}
+	b, e := os.ReadFile(path)
+	if e != nil {
+		return nil, errors.New("dedicated-test R2 config unreadable")
+	}
+	if json.Unmarshal(b, &input) != nil || input.Schema != 1 || input.Environment != "dedicated-test" || input.Prefix == "" {
+		return nil, errors.New("dedicated-test R2 config required")
+	}
+	state.ReplicaPrefix = strings.TrimSuffix(input.Prefix, "/") + "/performance/" + uuid.NewString() + "/app.db"
+	return objectstore.New(config.Storage{Endpoint: input.Endpoint, Bucket: input.Bucket, Prefix: state.ReplicaPrefix, AccessKey: input.Primary.AccessKey, SecretKey: input.Primary.SecretKey})
 }

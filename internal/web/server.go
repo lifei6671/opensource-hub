@@ -41,10 +41,7 @@ func Router(c config.Config, db *database.DB, log *zap.Logger, services ...*admi
 	r.GET("/readyz", func(ctx *gin.Context) {
 		checkCtx, cancel := context.WithTimeout(ctx.Request.Context(), 2*time.Second)
 		defer cancel()
-		s, err := ops.CheckState(checkCtx, c, db)
-		if err == nil {
-			err = db.Read.PingContext(checkCtx)
-		}
+		s, err := ops.CheckReadyState(checkCtx, c, db)
 		if err != nil || !s.ReplayComplete {
 			ctx.JSON(http.StatusServiceUnavailable, gin.H{"status": "not_ready"})
 			return

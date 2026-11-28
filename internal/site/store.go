@@ -154,11 +154,16 @@ func (s *Store) Assets(ctx context.Context, appID, releaseID int64, platform, ar
 	if e != nil {
 		return nil, 0, e
 	}
+	ids := make([]int64, len(out))
 	for i := range out {
-		out[i].Sources, e = download.SourcesTx(ctx, tx, out[i].ID)
-		if e != nil {
-			return nil, 0, e
-		}
+		ids[i] = out[i].ID
+	}
+	sources, e := download.SourcesForAssetsTx(ctx, tx, ids)
+	if e != nil {
+		return nil, 0, e
+	}
+	for i := range out {
+		out[i].Sources = sources[out[i].ID]
 	}
 	return out, total, tx.Commit()
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/lifei6671/opensource-hub/internal/apperror"
@@ -172,25 +173,65 @@ func eligible(p Provider, enabled bool, approval, fp string, revision int64, a I
 	return ok && expected == raw && p.Enabled && p.Approval == "approved" && enabled && approval == "approved" && revision == p.Revision && fp == a.Fingerprint()
 }
 func SourcesTx(ctx context.Context, tx *sql.Tx, assetID int64) ([]Source, error) {
-	a, e := publicIdentity(ctx, tx, assetID)
+	out, err := SourcesForAssetsTx(ctx, tx, []int64{assetID})
+	if err != nil {
+		return nil, err
+	}
+	return out[assetID], nil
+}
+
+// SourcesForAssetsTx loads one bounded asset page in the caller's snapshot.
+// Eligibility, fingerprint and provider checks are identical to a single asset.
+func SourcesForAssetsTx(ctx context.Context, tx *sql.Tx, assetIDs []int64) (map[int64][]Source, error) {
+	out := make(map[int64][]Source, len(assetIDs))
+	if len(assetIDs) == 0 {
+		return out, nil
+	}
+	args := make([]any, len(assetIDs))
+	marks := make([]string, len(assetIDs))
+	for i, id := range assetIDs {
+		args[i] = id
+		marks[i] = "?"
+		out[id] = []Source{}
+	}
+	in := " IN (" + strings.Join(marks, ",") + ")"
+	rows, e := tx.QueryContext(ctx, identitySQL+strings.Replace(publicAsset, "a.id=?", "a.id"+in, 1), args...)
 	if e != nil {
 		return nil, e
 	}
-	rows, e := tx.QueryContext(ctx, `SELECT s.id,s.url,s.enabled,s.approval_state,s.asset_fingerprint,s.provider_revision,s.health_status,p.id,p.name,p.resource_uid,p.type,p.host,coalesce(p.url_template,''),p.priority,p.enabled,p.approval_state,p.authorization_note,p.revision,p.health_status FROM asset_sources s JOIN download_providers p ON p.id=s.provider_id WHERE s.asset_id=? ORDER BY CASE p.type WHEN 'mirror' THEN 0 WHEN 'github_proxy' THEN 1 ELSE 2 END,p.priority DESC,s.id`, assetID)
+	identities := make(map[int64]Identity, len(assetIDs))
+	for rows.Next() {
+		var a Identity
+		if e = rows.Scan(&a.ID, &a.AppID, &a.ReleaseID, &a.Size, &a.Updated, &a.RepositoryID, &a.ExternalReleaseID, &a.ExternalID, &a.Owner, &a.Repository, &a.Name, &a.URL, &a.Digest); e != nil {
+			rows.Close()
+			return nil, e
+		}
+		identities[a.ID] = a
+	}
+	e = rows.Err()
+	rows.Close()
+	if e != nil {
+		return nil, e
+	}
+	if len(identities) != len(out) {
+		return nil, apperror.NotFound()
+	}
+	rows, e = tx.QueryContext(ctx, `SELECT s.asset_id,s.id,s.url,s.enabled,s.approval_state,s.asset_fingerprint,s.provider_revision,s.health_status,p.id,p.name,p.resource_uid,p.type,p.host,coalesce(p.url_template,''),p.priority,p.enabled,p.approval_state,p.authorization_note,p.revision,p.health_status FROM asset_sources s JOIN download_providers p ON p.id=s.provider_id WHERE s.asset_id`+in+` ORDER BY s.asset_id,CASE p.type WHEN 'mirror' THEN 0 WHEN 'github_proxy' THEN 1 ELSE 2 END,p.priority DESC,s.id`, args...)
 	if e != nil {
 		return nil, e
 	}
 	defer rows.Close()
-	out := []Source{}
 	for rows.Next() {
+		var assetID int64
 		var p Provider
 		var item Source
 		var raw, approval, fp string
 		var enabled bool
 		var revision int64
-		if e = rows.Scan(&item.ID, &raw, &enabled, &approval, &fp, &revision, &item.Health, &p.ID, &p.Name, &p.UID, &p.Type, &p.Host, &p.Template, &p.Priority, &p.Enabled, &p.Approval, &p.Note, &p.Revision, &p.Health); e != nil {
+		if e = rows.Scan(&assetID, &item.ID, &raw, &enabled, &approval, &fp, &revision, &item.Health, &p.ID, &p.Name, &p.UID, &p.Type, &p.Host, &p.Template, &p.Priority, &p.Enabled, &p.Approval, &p.Note, &p.Revision, &p.Health); e != nil {
 			return nil, e
 		}
+		a := identities[assetID]
 		if !eligible(p, enabled, approval, fp, revision, a, raw) {
 			continue
 		}
@@ -198,7 +239,7 @@ func SourcesTx(ctx context.Context, tx *sql.Tx, assetID int64) ([]Source, error)
 		item.Type = p.Type
 		item.Recommended = p.Type != "official" && a.Digest != "" && p.Health == "healthy" && item.Health == "healthy"
 		item.Href = href(assetID, item.ID)
-		out = append(out, item)
+		out[assetID] = append(out[assetID], item)
 	}
 	return out, rows.Err()
 }

@@ -257,11 +257,7 @@ func (p *publicSite) cards(c *gin.Context, f catalog.Filter) ([]publicCard, int,
 }
 func (p *publicSite) taxonomy(c *gin.Context, v *publicPage) error {
 	var e error
-	v.Categories, e = p.h.Taxonomy.List(c.Request.Context(), "categories")
-	if e != nil {
-		return e
-	}
-	v.Tags, e = p.h.Taxonomy.List(c.Request.Context(), "tags")
+	v.Categories, v.Tags, e = p.h.Taxonomy.References(c.Request.Context())
 	return e
 }
 func (p *publicSite) home(c *gin.Context) {

@@ -87,11 +87,44 @@ func TestPublicSearchRankingFiltersLiteralsAndRebuild(t *testing.T) {
 	if e != nil || total != 1 || len(list) != 1 || list[0].ID != 2 {
 		t.Fatal(list, total, e)
 	}
+	for _, sort := range []string{"", "relevance", "name", "newest", "updated"} {
+		seen := map[int64]bool{}
+		for page := 1; page <= 2; page++ {
+			items, total, err := s.List(t.Context(), Filter{Public: true, Query: "终端", Page: page, PageSize: 2, Sort: sort})
+			if err != nil || total != 4 || len(items) != 2 {
+				t.Fatalf("sort=%s page=%d: %v total=%d err=%v", sort, page, items, total, err)
+			}
+			for _, item := range items {
+				if seen[item.ID] || item.ID == 5 {
+					t.Fatal("duplicate or hidden result", sort, item.ID)
+				}
+				seen[item.ID] = true
+			}
+		}
+		if len(seen) != 4 {
+			t.Fatal("page omitted match", sort, seen)
+		}
+	}
+	for _, query := range []string{"", "终端", "no-match-at-all"} {
+		items, total, err := s.List(t.Context(), Filter{Public: true, Query: query, Page: 100, PageSize: 2})
+		want := 4
+		if query == "no-match-at-all" {
+			want = 0
+		}
+		if err != nil || items == nil || len(items) != 0 || total != want {
+			t.Fatal("empty page lost total", items, total, err)
+		}
+	}
 	if _, _, e = s.List(t.Context(), Filter{Public: true, Platform: "windows|macos", Page: 1, PageSize: 24}); e == nil {
 		t.Fatal("bad platform")
 	}
 	if _, e = db.Write.Exec("UPDATE apps SET visibility='hidden' WHERE id=2"); e != nil {
 		t.Fatal(e)
+	}
+	// Visibility is checked live even if a stale FTS row has not been rebuilt.
+	_, total, e = s.List(t.Context(), Filter{Public: true, Query: "Terminal", Page: 1, PageSize: 24})
+	if e != nil || total != 0 {
+		t.Fatal("stale index disclosed hidden app", total, e)
 	}
 	rebuild()
 	_, total, e = s.List(t.Context(), Filter{Public: true, Query: "Terminal", Page: 1, PageSize: 24})

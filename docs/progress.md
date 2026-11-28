@@ -484,3 +484,65 @@ Verdict：`APPROVED`；Review gate：`PASSED`；Coverage：`COMPLETE`；Freshnes
 最终目标identity：`46693b9b52a9f0d15efe3dc861dad7c61477aeeeb127514ed87359f62cca49a8`，清单 `.local/automation-final-target.json`（按path排序的path/sha256数组canonical JSON，sort_keys及紧凑分隔计算SHA256）；Recovery `8d433029a3f01cb44caa74ecad1325bca902943fc307ae0d32508eed03563e4a`、Frontend `e1425884c79006b3a0b66d884772467e3cbb0f17d0476bc2f707bd01c6a1b218`、Deployment `f75d684a58af7b6c551cf54f43a04c6f5a98fc4b235311b089dbf5f70e25e369`。审查context `.local/automation-review-context.json`，53件原始验证产物哈希已独立核对。进度作为单独context，不纳入代码身份。
 
 交付前再次核对38项内容与删除项均匹配，原有.gitignore及暂存凭据blob保持；仅此前代码提交为872888e，本轮新增实现仍未提交、未推送、未部署。生产上线整体仍受上述人工验收和既有性能项阻断。
+
+
+## 2026-11-28 性能瓶颈与 readiness 饥饿修复
+
+### 基线、范围与实现
+
+先按授权将上轮运维/图片库改动提交为 `f6bc1da1935e8ad5a895d37157333133ee000992`（`feat(operations): automate recovery checks and paginate media`）。新任务基线 `.local/performance-baseline/manifest.json`；保持用户暂存凭据及无关修改，不推送、不部署生产。本节以最终固定镜像的完整拓扑实测为准，以下校准失败仍保留。
+
+- [x] 通过SQL执行计划与Go CPU/连接等待剖析定位FTS逐软件重复执行、正文页读取及多次借用读连接形成的尾等待；没有把本地微基准当作正式压测。
+- [x] FTS匹配显式物化，计数省略BM25；保持原权重、精确名称/别名优先、字面量匹配及稳定分页。slug/历史别名经索引定位；别名匹配集合只读取一次。
+- [x] 软件及7组关联、页内文件来源在各自同一读事务中批量获取，保持页序、空数组、来源顺序和全部公开/审核/指纹/提供者版本校验；跳转继续实时查询。
+- [x] schema5仅新增公开更新、精选、名称搜索及精确别名四个覆盖索引，避免筛选/计数读取大段Markdown；不改业务字段和数据。schema4增量升级和旧快照隔离恢复验证通过，原件保留、恢复下载闭门。
+- [x] readiness独立query-only单连接，仍实时核对真实库、外部运维状态及重放门禁，2秒截止。测试占满业务读池仍ready，身份变更/重放未完/探针失效仍503。业务读池最终保持4、写池1；8读连接试验变慢后已撤回。
+- [x] 压测支持Caddy+应用+真实R2复制完整拓扑、独立1/s就绪探针及零漏发门槛；启动预检、预热、正式阶段分别记录。停止CLI失败仍inspect/kill/复查，失败不放行，保留各服务cgroup/WAL和资源日志。
+
+### 已执行的校准与失败
+
+| 阶段 | 首页 p95 ms | 详情 p95 ms | 精确/中文搜索 p95 ms | readiness p95 ms | 结果 |
+| --- | --- | --- | --- | --- | --- |
+| 历史P2首测（应用2CPU/1GiB） | 11478.92 | 20748.01 | 9139.55 / 10399.00 | 饥饿失败 | 历史失败保留 |
+| FTS修复后单应用120秒，591ecd候选 | 324.54 | 490.73 | 229.57 / 258.15 | 27.26 | exit99，首页/详情未达200 |
+| 完整拓扑120秒，963b候选/两个索引 | 195.65 | 291.75 | 152.10 / 173.99 | 42.56 | exit99，详情未达200 |
+| 完整拓扑120秒，15936候选/三个索引/读4 | 157.31 | 226.84 | 110.95 / 130.06 | 28.63 | exit99，详情未达200 |
+| 完整拓扑120秒，3ebb候选/三个索引/读8 | 275.51 | 392.35 | 198.07 / 301.47 | 50.56 | exit99，扩大读池变慢，撤回 |
+| 外置原生k6完整拓扑120秒，7ce候选 | 138.55 | 206.71 | 102.56 / 116.94 | 30.71 | exit99，详情未达200 |
+| 外置原生k6完整拓扑120秒，7614候选 | 138.21 | 197.07 | 91.93 / 105.73 | 40.92 | 短测PASS，不能替代长测 |
+| 同7614镜像900秒 | 143.96 | 205.64 | 94.11 / 108.33 | 33.83 | exit99，详情未达200；其余门槛通过 |
+
+前四轮校准由k6与服务共享Kiri的2个vCPU，后续明确改用VM外的Windows原生发生器。其原始结果保留于 `.local/performance-load-first-ready`、`.local/performance-stack-short-01/02/03`，未放宽首页/详情200ms、搜索500ms目标。另将全部筛选改为IN集合的局部试验导致SQLite改走主键回表，列表微基准从约1.9ms恶化到89ms，已撤回该筛选策略，保留实测有效的别名集合优化。
+
+首轮Windows微基准中文搜索约399.7ms，最终索引/批量候选约8.2ms，精确搜索96.0ms→约2.2ms；数据集及平台与正式Linux压测不同，仅用于定位。完整HTTP诊断15秒50并发中SQLite/CGO约94% CPU、累计读池等待约693秒，证明主要CPU开销仍在SQL，不按猜测修改Markdown安全过滤或模板转义。
+
+语句缓存试验：依据[锁定驱动官方源码](https://github.com/mattn/go-sqlite3/blob/v1.14.53/sqlite3.go)核实_stmt_cache_size后，本地15秒HTTP吞吐从14971降至8148，已完全撤回；没有为省编译而缓存结果。另精确别名覆盖索引本地SQL从约6.8ms降至6.3ms，加入未发布schema5；slug解析与完整读取改共用一读事务，减少详情二次排队。所有这些微基准只用于定位，新候选继续执行同条件完整拓扑120/900。
+
+### 正式验收结果
+
+最终不可变镜像 `sha256:2c958b3a0843762aeb66b6682f237da082ee4d96bea1db99d92c31dc59fd8b07`，同镜像依次执行独立120秒/900秒；各轮preflight、20秒预热、正式负载均exit0，总脚本gate通过。5000软件、100000安装包元数据、4500公开索引，50业务VU无think time、七类请求均匀轮换，另每秒readiness与真实Litestream指标抽样。没有放宽200/500ms目标。
+
+| 负载 | 首页p95 ms | 详情p95 ms | 精确搜索p95 ms | 中文搜索p95 ms | readiness p95 ms | 脚本gate |
+| --- | --- | --- | --- | --- | --- | --- |
+| 120秒 | 137.55 | 184.91 | 92.85 | 106.22 | 45.64 | PASS |
+| 900秒 | 148.26 | 193.36 | 95.69 | 108.03 | 29.95 | PASS |
+
+- [x] 两轮全部业务状态/no-store/来源检查成功、HTTP失败率0、漏发0、复制sync累计错误0。900秒readiness共901次，检查失败0；锁错误0。
+- [x] 最终数据库5000/100000/4500保持，integrity_check=ok，外键错误0。app/复制者/Caddy均正常退出0、未OOM、清理无错误，资源日志与卷保留，不删R2测试对象。
+- [x] 全仓race/vet退出0；catalog/web/admin及database/ops/catalog定向race通过；最终Linux构建全量Go测试与CGO server/ops通过。原有Python5例（退出确认/超时kill/loopback/原生回收）通过，真实漏发负例25次触发exit99。未修改前端，无新增前端契约。
+- [x] 核心21项、工具5项、文档8项独立分区及最终跨分区集成审查通过。源码冻结identity：core `8a6e3b83f297284e35ca87620c47ef4b473a42500a1efce10b5b8c126093387b`、runner `edf66d92fa533e8ab3d8ccf9cd0928e68c5df56045ddab90f09bdf3eb33ec6d6`。
+
+900秒聚合当前内存最小/中位/最大 302.45/328.56/342.47MiB；最后5个60秒窗口中位范围333.63–337.79MiB。完整窗口及各服务历史峰值见[性能报告](reports/performance-2026-11-28.md)，不把15分钟观察推广为无限期无泄漏。原生Windows发生器v1.8.3在目标VM外、临时loopback端口、默认配置/遥测禁用；官方ZIP/二进制SHA、CPU/工作集采样与原始summary/日志哈希见[结构化证据](reports/performance-evidence.json)。此前失败、错误候选及撤回方案均保留。
+
+### 未关闭的上线条件
+
+- [ ] 目标物理2vCPU/2GiB VPS复测：本次Docker宿主实际2CPU/31.22GiB，app1GiB+Litestream384MiB+Caddy128MiB服务总限1.5GiB，未验证2GiB系统内核/页缓存与生产完整配置；同步导入/编辑/定时快照重叠负载亦需另验。
+- [ ] 最终生产候选digest重新安全扫描；真实域名/TLS/Cloudflare、媒体域名与备份权限、真实断网、生产量恢复及切流RPO/RTO、定时器/告警/保留时间窗，以及大陆三网/微信、备案/版权/逐来源审核。
+
+此前运维/图片库代码已提交f6bc1da，本轮性能实现尚未提交、未推送、未部署生产；用户原暂存凭据及无关修改保留。生产Launch仍BLOCKED，物理2GiB及人工发布门槛维持未勾选。
+
+### 交付审查
+
+当前性能交付Verdict `APPROVED`、Review gate `PASSED`、Coverage `COMPLETE`、Freshness `FRESH`。Standard Mode，三个分区及集成都使用 `CHILD_AGENT`，策略 `PARTITIONED_PLUS_INTEGRATION`；21+5+8互斥完整覆盖34项，无剩余P0/P1/P2。阻断修复1轮：漏发迭代纳入零容忍门禁，停止CLI超时仍kill/inspect确认；已定向复验并复审通过。压测校准失败与撤回试验不计审查修复轮。
+
+最终target identity `56280373dc81b07cf261ce97514d38b465e8dbcd3891394a183bbffd783bf45c`（`.local/performance-final-target.json`），docs分区 `44cc48e15f7f8544cf0e3074188c8e94eedda9ee6887a9e864b09e74561b6c56`。进度为独立context，不参与代码身份计算。独立集成核对31件验证产物、完整summary/资源样本/窗口与7次校准记录，身份及数值一致；原有.gitignore和暂存凭据blob保留，交付文本凭据泄露检查0，本轮全部压测容器已停止。上述批准仅覆盖当前性能交付，生产上线仍受前述未完成项阻断。

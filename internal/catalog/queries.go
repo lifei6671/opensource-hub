@@ -28,6 +28,7 @@ func (s *Service) List(ctx context.Context, f Filter) ([]App, int, error) {
 	where := "1=1"
 	args := []any{}
 	var fromArgs []any
+	var searchCTE, countCTE string
 	if f.Page < 1 || f.Page > 1000000 || f.PageSize < 1 || f.PageSize > 100 {
 		return nil, 0, apperror.Invalid("分页参数无效")
 	}
@@ -62,14 +63,22 @@ func (s *Service) List(ctx context.Context, f Filter) ([]App, int, error) {
 	}
 	if f.Query != "" {
 		q := strings.NewReplacer("\\", "\\\\", "%", "\\%", "_", "\\_").Replace(f.Query)
-		if f.Public && s.Tokenizer != nil && search.Match(s.Tokenizer.Tokens(f.Query)) != "" {
-			from += ` LEFT JOIN (SELECT rowid,rank FROM app_search WHERE app_search MATCH ? AND rank MATCH 'bm25(10,8,6,5,4,1)') matched ON matched.rowid=a.id`
-			fromArgs = append(fromArgs, search.Match(s.Tokenizer.Tokens(f.Query)))
-			where += ` AND (matched.rowid IS NOT NULL OR a.name LIKE ? ESCAPE '\' OR a.name_zh LIKE ? ESCAPE '\' OR EXISTS(SELECT 1 FROM app_aliases al WHERE al.app_id=a.id AND al.alias LIKE ? ESCAPE '\'))`
+		var match string
+		if f.Public && s.Tokenizer != nil {
+			match = search.Match(s.Tokenizer.Tokens(f.Query))
+		}
+		if match != "" {
+			// Materialize once: flattening this outer join makes FTS rerun the
+			// corpus search for each app. Counts do not need BM25 scores.
+			searchCTE = `WITH matched AS MATERIALIZED (SELECT rowid,rank FROM app_search WHERE app_search MATCH ? AND rank MATCH 'bm25(10,8,6,5,4,1)') `
+			countCTE = `WITH matched AS MATERIALIZED (SELECT rowid FROM app_search WHERE app_search MATCH ?) `
+			from += ` LEFT JOIN matched ON matched.rowid=a.id`
+			fromArgs = append(fromArgs, match)
+			where += ` AND (matched.rowid IS NOT NULL OR a.name LIKE ? ESCAPE '\' OR a.name_zh LIKE ? ESCAPE '\' OR a.id IN (SELECT app_id FROM app_aliases WHERE alias LIKE ? ESCAPE '\'))`
 			args = append(args, "%"+q+"%", "%"+q+"%", "%"+q+"%")
-			order = `CASE WHEN lower(a.name)=lower(?) OR a.name_zh=? OR EXISTS(SELECT 1 FROM app_aliases al WHERE al.app_id=a.id AND lower(al.alias)=lower(?)) THEN 0 ELSE 1 END,coalesce(matched.rank,0),a.id DESC`
+			order = `CASE WHEN lower(a.name)=lower(?) OR a.name_zh=? OR a.id IN (SELECT app_id FROM app_aliases WHERE lower(alias)=lower(?)) THEN 0 ELSE 1 END,coalesce(matched.rank,0),a.id DESC`
 		} else {
-			where += ` AND (a.name LIKE ? ESCAPE '\' OR a.name_zh LIKE ? ESCAPE '\' OR a.tagline LIKE ? ESCAPE '\' OR EXISTS(SELECT 1 FROM app_aliases al WHERE al.app_id=a.id AND al.alias LIKE ? ESCAPE '\'))`
+			where += ` AND (a.name LIKE ? ESCAPE '\' OR a.name_zh LIKE ? ESCAPE '\' OR a.tagline LIKE ? ESCAPE '\' OR a.id IN (SELECT app_id FROM app_aliases WHERE alias LIKE ? ESCAPE '\'))`
 			args = append(args, "%"+q+"%", "%"+q+"%", "%"+q+"%", "%"+q+"%")
 		}
 	}
@@ -82,8 +91,11 @@ func (s *Service) List(ctx context.Context, f Filter) ([]App, int, error) {
 	// Filters are independent even when their values happen to be identical.
 	args = append(fromArgs, args...)
 	var total int
-	if err = tx.QueryRowContext(ctx, "SELECT count(*) FROM "+from+" WHERE "+where, args...).Scan(&total); err != nil {
-		return nil, 0, err
+	windowTotal := searchCTE != ""
+	if !windowTotal {
+		if err = tx.QueryRowContext(ctx, "SELECT count(*) FROM "+from+" WHERE "+where, args...).Scan(&total); err != nil {
+			return nil, 0, err
+		}
 	}
 	if f.Sort == "name" {
 		order = "a.name,a.id"
@@ -99,14 +111,25 @@ func (s *Service) List(ctx context.Context, f Filter) ([]App, int, error) {
 		queryArgs = append(queryArgs, f.Query, f.Query, f.Query)
 	}
 	queryArgs = append(queryArgs, f.PageSize, (f.Page-1)*f.PageSize)
-	rows, err := tx.QueryContext(ctx, "SELECT a.id FROM "+from+" WHERE "+where+" ORDER BY "+order+" LIMIT ? OFFSET ?", queryArgs...)
+	// FTS counts share the match scan. Plain lists keep their covering-index
+	// count and early LIMIT instead of materializing every published item.
+	columns := "a.id"
+	if windowTotal {
+		columns += ",count(*) OVER()"
+	}
+	rows, err := tx.QueryContext(ctx, searchCTE+"SELECT "+columns+" FROM "+from+" WHERE "+where+" ORDER BY "+order+" LIMIT ? OFFSET ?", queryArgs...)
 	if err != nil {
 		return nil, 0, err
 	}
 	var ids []int64
 	for rows.Next() {
 		var id int64
-		if err = rows.Scan(&id); err != nil {
+		if windowTotal {
+			err = rows.Scan(&id, &total)
+		} else {
+			err = rows.Scan(&id)
+		}
+		if err != nil {
 			rows.Close()
 			return nil, 0, err
 		}
@@ -117,32 +140,40 @@ func (s *Service) List(ctx context.Context, f Filter) ([]App, int, error) {
 	if err != nil {
 		return nil, 0, err
 	}
-	apps := []App{}
-	for _, id := range ids {
-		a, err := load(ctx, tx, id)
-		if err != nil {
+	if windowTotal && len(ids) == 0 {
+		if err = tx.QueryRowContext(ctx, countCTE+"SELECT count(*) FROM "+from+" WHERE "+where, args...).Scan(&total); err != nil {
 			return nil, 0, err
 		}
-		apps = append(apps, a)
+	}
+	apps, err := loadMany(ctx, tx, ids)
+	if err != nil {
+		return nil, 0, err
 	}
 	return apps, total, tx.Commit()
 }
 func (s *Service) PublicBySlug(ctx context.Context, slug string) (App, string, error) {
+	tx, err := s.DB.Read.BeginTx(ctx, nil)
+	if err != nil {
+		return App{}, "", err
+	}
+	defer tx.Rollback()
 	var id int64
 	var canonical string
-	err := s.DB.Read.QueryRowContext(ctx, `SELECT a.id,a.slug FROM apps a LEFT JOIN app_slug_aliases sl ON sl.app_id=a.id WHERE (a.slug=? OR sl.slug=?) AND a.visibility='published' AND a.approval_state='approved' LIMIT 1`, slug, slug).Scan(&id, &canonical)
+	err = tx.QueryRowContext(ctx, `SELECT a.id,a.slug FROM apps a WHERE a.id IN (SELECT id FROM apps WHERE slug=? UNION SELECT app_id FROM app_slug_aliases WHERE slug=?) AND a.visibility='published' AND a.approval_state='approved' LIMIT 1`, slug, slug).Scan(&id, &canonical)
 	if errors.Is(err, sql.ErrNoRows) {
 		return App{}, "", apperror.NotFound()
 	}
 	if err != nil {
 		return App{}, "", err
 	}
-	a, err := s.Get(ctx, id)
+	// Keep slug resolution and all app relations in one snapshot and borrow
+	// the business connection once instead of queueing a second time under load.
+	a, err := load(ctx, tx, id)
 	if err != nil {
 		return a, "", err
 	}
 	if a.Visibility != "published" || a.ApprovalState != "approved" {
 		return App{}, "", apperror.NotFound()
 	}
-	return a, canonical, nil
+	return a, canonical, tx.Commit()
 }

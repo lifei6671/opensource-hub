@@ -32,6 +32,48 @@ func fixture(t *testing.T) *Service {
 	return s
 }
 func ptr[T any](v T) *T { return &v }
+
+func TestBatchSourcesRetainIdentityAndLiveApprovalChecks(t *testing.T) {
+	s := fixture(t)
+	if _, e := s.DB.Write.Exec(`INSERT INTO release_assets(id,release_id,external_asset_id,filename,size_bytes,official_url,upstream_updated_at,visibility) VALUES(2,1,'second','second.zip',10,'https://github.com/owner/repo/releases/download/v1/second.zip',1,'published')`); e != nil {
+		t.Fatal(e)
+	}
+	if _, e := s.Reconcile(t.Context(), 0); e != nil {
+		t.Fatal(e)
+	}
+	query := func() (map[int64][]Source, error) {
+		tx, e := s.DB.Read.BeginTx(t.Context(), nil)
+		if e != nil {
+			return nil, e
+		}
+		defer tx.Rollback()
+		return SourcesForAssetsTx(t.Context(), tx, []int64{2, 1})
+	}
+	got, e := query()
+	if e != nil || len(got[1]) != 1 || len(got[2]) != 1 || got[1][0].Href != "/download/1/1" || got[2][0].Href != "/download/2/2" {
+		t.Fatal(got, e)
+	}
+	if _, e = s.DB.Write.Exec("UPDATE release_assets SET size_bytes=11 WHERE id=2"); e != nil {
+		t.Fatal(e)
+	}
+	got, e = query()
+	if e != nil || len(got[1]) != 1 || len(got[2]) != 0 {
+		t.Fatal("stale fingerprint exposed", got, e)
+	}
+	if _, e = s.DB.Write.Exec("UPDATE download_providers SET enabled=0"); e != nil {
+		t.Fatal(e)
+	}
+	got, e = query()
+	if e != nil || len(got[1]) != 0 || len(got[2]) != 0 {
+		t.Fatal("disabled provider exposed", got, e)
+	}
+	if _, e = s.DB.Write.Exec("UPDATE release_assets SET visibility='hidden' WHERE id=2"); e != nil {
+		t.Fatal(e)
+	}
+	if _, e = query(); e == nil {
+		t.Fatal("hidden asset identity accepted")
+	}
+}
 func TestDownloadRealtimeStateAndNoResurrection(t *testing.T) {
 	s := fixture(t)
 	raw, app, e := s.Resolve(t.Context(), 1, 1)

@@ -100,6 +100,8 @@ Cache-Control: public,max-age=31536000,immutable；页面使用 srcset/sizes、l
 
 P1公共前台复用已选Tailwind/Vite构建，采用Alpine官方CSP包 `@alpinejs/csp 3.17.5`，交互逻辑外置，不放宽script-src到unsafe-eval。动态页面不启用应用缓存，统一no-store，直接查询当前发布状态；基础title/description/canonical与筛选noindex随SSR输出。完整SEO结构化数据、站点地图和RSS属P2。文件默认展示全部平台，浏览器系统识别只提供显式快捷筛选，避免猜测架构或隐藏可用文件。
 
+压力优化保持动态no-store及实时状态判断。公开搜索将FTS匹配结果显式物化一次，计数不计算BM25，结果仍使用原权重、精确名称/别名优先和稳定分页排序；名称及历史slug通过各自索引定位，slug解析与完整软件读取共用同一事务，避免重复借用连接；精确别名优先使用lower(alias)覆盖索引。schema5覆盖索引降低公开筛选/计数的正文页读取；软件及关联数据、页内文件来源分别批量读取，count/分页/关联使用同一只读事务。来源批量查询仍逐项核对启用、审核、提供者版本及文件指纹，下载跳转每次独立查询实时状态。
+
 搜索查询和索引使用同一GoJieba词典，FTS词元逐项按字符串转义，查询语法不由用户控制。名称和别名LIKE补短词/精确匹配；`ops reindex`在维护writer锁内事务重建，换自定义词典后同时重建并重启。来源重建每批200个文件，普通GET不产生业务写入；固定官方提供者按稳定保留UID建立。初次新资产可按当前提供者审核及官方摘要建立第三方绑定，既有资产身份变化后的第三方绑定必须重新人工复核，普通重建不恢复停用或旧审核。具体接口及边界见 [公共前台手册](p1-public-runbook.md)。
 
 ## 7. API 契约
@@ -131,7 +133,7 @@ P1会话固定12小时，登录成功轮换当前Cookie对应旧会话，退出�
 
 SSRF 防护覆盖图片导入、下载源检测及任何远程拉取：仅 HTTPS、明确可访问主机策略、禁止用户信息和非标准端口（必要时管理员白名单）、逐跳校验 DNS 和实际连接地址、拒绝内网/回环/链路本地/保留地址及 IPv4-mapped IPv6，防 DNS rebinding，超时和体积限制。禁止跨域转发凭证。
 
-统计为页面访问与下载链接点击，不声称完成下载。内存有界聚合，每 30s 批量写入，退出时尽力刷新；允许少量统计损失。分 daily_site_stats、daily_app_stats、daily_source_stats 三表聚合，日期使用统一 UTC，站点和软件 metric 固定为 page_view/download_click；来源表仅统计 download_click。各表主键列 NOT NULL，按明确联合主键 INSERT ... ON CONFLICT ... DO UPDATE SET count=count+excluded.count，避免 NULL 重复与外键哨兵值。全站、软件、来源层级分别累加，不跨表相加计算总数。，不存完整访问者 IP/用户指纹；代理日志按需最小保留。公共首页/详情可缓存 60s，目录 300s，后台与跳转不缓存；下架及来源停用必须主动失效应用缓存，跳转每次查实时状态。Cloudflare 仅缓存静态资源和图片；动态 HTML、公共动态 API、后台和下载跳转明确绕过边缘缓存，避免引入 CDN Purge API 及缓存登录响应。
+统计为页面访问与下载链接点击，不声称完成下载。内存有界聚合，每 30s 批量写入，退出时尽力刷新；允许少量统计损失。分 daily_site_stats、daily_app_stats、daily_source_stats 三表聚合，日期使用统一 UTC，站点和软件 metric 固定为 page_view/download_click；来源表仅统计 download_click。各表主键列 NOT NULL，按明确联合主键 INSERT ... ON CONFLICT ... DO UPDATE SET count=count+excluded.count，避免 NULL 重复与外键哨兵值。全站、软件、来源层级分别累加，不跨表相加计算总数。，不存完整访问者 IP/用户指纹；代理日志按需最小保留。当前公共动态页面/API、后台与下载跳转统一 no-store，不启用应用响应缓存；下架及来源停用由实时查询立即生效，跳转每次重新校验状态。Cloudflare 仅缓存静态资源和图片；动态 HTML、公共动态 API、后台和下载跳转明确绕过边缘缓存，避免引入 CDN Purge API 及缓存登录响应。
 
 反馈通过站点公开联系方式，管理员有项目/来源快速停用、审计和复核能力。上线前确认域名、备案及服务性质、第三方下载源使用条件；技术设计不替代法律评估。
 

@@ -60,7 +60,7 @@ func TestRestoreSchemaOneSnapshotMigratesOnlyIsolatedCopy(t *testing.T) {
 	}
 	defer restored.Close()
 	version, err := restored.Version(ctx)
-	if err != nil || version != 4 {
+	if err != nil || version != 5 {
 		t.Fatalf("restored schema %d %v", version, err)
 	}
 	original, err := db.Version(ctx)
@@ -77,5 +77,72 @@ func TestRestoreSchemaOneSnapshotMigratesOnlyIsolatedCopy(t *testing.T) {
 	}
 	if _, err = backup.Verify(ctx, manifest); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestRestoreSchemaFourSnapshotAddsIndexesWithoutChangingOriginal(t *testing.T) {
+	old, e := database.Open(filepath.Join(t.TempDir(), "v4.db"), true)
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer old.Close()
+	files := fstest.MapFS{}
+	for _, name := range []string{"00001_initial.sql", "00002_content.sql", "00003_sync.sql", "00004_operations.sql"} {
+		b, e := migrations.Files.ReadFile(name)
+		if e != nil {
+			t.Fatal(e)
+		}
+		files[name] = &fstest.MapFile{Data: b}
+	}
+	p, e := goose.NewProvider(goose.DialectSQLite3, old.Write, files)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if _, e = p.Up(t.Context()); e != nil {
+		t.Fatal(e)
+	}
+	if _, e = old.Write.Exec(`INSERT INTO settings VALUES('instance_uid','previous-instance'),('replica_prefix','previous-prefix');INSERT INTO apps(resource_uid,slug,name,visibility,approval_state,revision,created_at,updated_at) VALUES('preserved','preserved','Preserved','published','approved',7,10,20)`); e != nil {
+		t.Fatal(e)
+	}
+	manifest, e := backup.Export(t.Context(), old, t.TempDir(), "schema4")
+	if e != nil {
+		t.Fatal(e)
+	}
+	stage := filepath.Join(t.TempDir(), "restore.db")
+	if _, e = backup.Extract(t.Context(), manifest, stage); e != nil {
+		t.Fatal(e)
+	}
+	c := testConfig(t)
+	if e = Restore(t.Context(), c, &testutil.Store{}, &testutil.Store{}, stage, true); e != nil {
+		t.Fatal(e)
+	}
+	restored, e := database.Open(c.SQLitePath, false)
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer restored.Close()
+	v, e := restored.Version(t.Context())
+	if e != nil || v != 5 {
+		t.Fatal(v, e)
+	}
+	var revision int
+	var name string
+	if e = restored.Read.QueryRow("SELECT name,revision FROM apps WHERE resource_uid='preserved'").Scan(&name, &revision); e != nil || name != "Preserved" || revision != 7 {
+		t.Fatal(name, revision, e)
+	}
+	var indexes int
+	if e = restored.Read.QueryRow("SELECT count(*) FROM sqlite_master WHERE type='index' AND name IN ('apps_public_updated','apps_public_featured','apps_public_search','app_aliases_lower')").Scan(&indexes); e != nil || indexes != 4 {
+		t.Fatal(indexes, e)
+	}
+	s, e := LoadState(c.StatePath)
+	if e != nil || s.DownloadsEnabled {
+		t.Fatal("restored download gate opened", s, e)
+	}
+	v, e = old.Version(t.Context())
+	if e != nil || v != 4 {
+		t.Fatal("original was migrated", v, e)
+	}
+	if _, e = backup.Verify(t.Context(), manifest); e != nil {
+		t.Fatal("original snapshot invalidated", e)
 	}
 }

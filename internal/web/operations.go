@@ -133,43 +133,42 @@ func (p *publicSite) countPage() {
 	}
 }
 func (p *publicSite) relatedGroups(c *gin.Context, v *publicPage, appID int64) error {
-	for _, kind := range []string{"collections", "alternatives"} {
-		query := `SELECT g.slug FROM collections g JOIN collection_apps m ON m.collection_id=g.id WHERE m.app_id=? AND g.visibility='published' ORDER BY g.id DESC LIMIT 6`
-		if kind == "alternatives" {
-			query = `SELECT g.slug FROM alternatives g JOIN app_alternatives m ON m.alternative_id=g.id WHERE m.app_id=? ORDER BY g.id DESC LIMIT 6`
+	rows, e := p.h.Catalog.DB.Read.QueryContext(c.Request.Context(), `SELECT kind,slug FROM (
+ SELECT * FROM (SELECT 'collections' AS kind,g.id,g.slug FROM collections g JOIN collection_apps m ON m.collection_id=g.id WHERE m.app_id=? AND g.visibility='published' ORDER BY g.id DESC LIMIT 6)
+ UNION ALL
+ SELECT * FROM (SELECT 'alternatives' AS kind,g.id,g.slug FROM alternatives g JOIN app_alternatives m ON m.alternative_id=g.id WHERE m.app_id=? ORDER BY g.id DESC LIMIT 6)
+ ) ORDER BY kind DESC,id DESC`, appID, appID)
+	if e != nil {
+		return e
+	}
+	type reference struct{ kind, slug string }
+	var refs []reference
+	for rows.Next() {
+		var ref reference
+		if e = rows.Scan(&ref.kind, &ref.slug); e != nil {
+			rows.Close()
+			return e
 		}
-		rows, e := p.h.Catalog.DB.Read.QueryContext(c.Request.Context(), query, appID)
+		refs = append(refs, ref)
+	}
+	e = rows.Err()
+	rows.Close()
+	if e != nil {
+		return e
+	}
+	for _, ref := range refs {
+		g, _, e := p.h.GroupsService().Public(c.Request.Context(), ref.kind, ref.slug)
 		if e != nil {
 			return e
 		}
-		slugs := []string{}
-		for rows.Next() {
-			var slug string
-			if e = rows.Scan(&slug); e != nil {
-				rows.Close()
-				return e
-			}
-			slugs = append(slugs, slug)
-		}
-		e = rows.Err()
-		rows.Close()
+		view, e := p.groupView(c, ref.kind, g)
 		if e != nil {
 			return e
 		}
-		for _, slug := range slugs {
-			g, _, e := p.h.GroupsService().Public(c.Request.Context(), kind, slug)
-			if e != nil {
-				return e
-			}
-			view, e := p.groupView(c, kind, g)
-			if e != nil {
-				return e
-			}
-			if kind == "collections" {
-				v.RelatedCollections = append(v.RelatedCollections, view)
-			} else {
-				v.RelatedAlternatives = append(v.RelatedAlternatives, view)
-			}
+		if ref.kind == "collections" {
+			v.RelatedCollections = append(v.RelatedCollections, view)
+		} else {
+			v.RelatedAlternatives = append(v.RelatedAlternatives, view)
 		}
 	}
 	return nil
