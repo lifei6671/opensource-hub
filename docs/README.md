@@ -5,6 +5,7 @@
 | 文档 | 内容 |
 | --- | --- |
 | [architecture.md](architecture.md) | 产品范围、架构、页面、工程结构、数据模型 |
+| [初始技术方案审查归档](reports/initial-plan-review.md) | 2026-11-27初始文档的历史审查意见，当前状态以实施及验收记录为准 |
 | [implementation.md](implementation.md) | 导入、同步、下载、图片、搜索、接口和安全 |
 | [deployment-and-recovery.md](deployment-and-recovery.md) | SQLite、R2、Litestream、部署及灾难恢复 |
 | [delivery-plan.md](delivery-plan.md) | 开发阶段、验收及发布门槛 |

@@ -2,9 +2,9 @@
 
 ## 当前范围
 
-2026-11-27 开始 P0，已完整阅读 docs 下 README、architecture、implementation、deployment-and-recovery、delivery-plan。按 P0 基础 → P0 备份 → P1 内容 → P1 同步 → P1 前台 → P2 运营及上线推进。本次仅实施和验收 P0，不部署生产。
+2026-11-27 开始 P0，已完整阅读 docs 下 README、architecture、implementation、deployment-and-recovery、delivery-plan。按 P0 基础 → P0 备份 → P1 内容 → P1 同步 → P1 前台 → P2 运营及上线推进。以下按阶段保留实际验证记录；当前已推进至 P2 本机验收，生产上线阻断项仍未关闭，暂未部署生产。
 
-原有 docs、IDE 配置及本地测试凭证属于输入资料，保留现状。生产凭证不进入构建上下文、示例或日志。
+本地配置、测试凭据、截图及缓存留在本机，不纳入版本库。生产凭证不进入构建上下文、示例或日志。
 
 ## P0 实施状态
 
@@ -268,7 +268,6 @@ Target identity：`b3681cb36498a4db227e5a690826bf6ec26a620fed6318532d5325c8664e7
 
 P1公共前台阶段完成。本轮已提交P1同步 `fa12b59`；随后公共前台改动保留在工作区，未再次提交、推送或部署。用户原有暂存凭据与无关文件保持不变。下一阶段按delivery-plan进入P2运营；生产上线门槛仍需独立验收。
 
-
 ## 2026-11-28 P2 运营阶段
 
 ### 阶段基线与已完成事项
@@ -319,7 +318,6 @@ P1公共前台阶段完成。本轮已提交P1同步 `fa12b59`；随后公共前
 7. P1已有的编辑器/文章封面最近100张选择器限制属于既有非阻断后续项，本轮新增合集封面和软件成员选择器均分页；未扩大本次任务去改写此前编辑器。
 8. 待办仅P2上线专项：目标VPS安全与压力测试、实际生产灾备/RPO/RTO、告警/定时器部署、大陆三网与微信实测、备案及第三方来源条款审核。当前未推送、部署或宣称生产验收通过。
 
-
 ### 最终交付审查与状态
 
 Verdict：`APPROVED`；Review gate：`PASSED`；Coverage：`COMPLETE`；Freshness：`FRESH`。Standard Mode，`CHILD_AGENT`，`PARTITIONED_PLUS_INTEGRATION`。域27项、API/SSR11项、前端/部署29项共67项由三个独立只读分区及最终跨模块集成覆盖，分区互斥且无遗漏，当前交付无剩余P0/P1/P2。
@@ -331,7 +329,6 @@ Target identity：`2d6bb36e9f83935fa1868bc7f3f490c8c706616b7963bde754e584c338340
 阻断修复2轮：域检查点解决历史合集UID和FTS关联参数次序；前端检查点解决来源跨文件迟到/失败结果和pending锁。非阻断契约/状态文案/字号/资源类型及POST多余revision也已修正并通过对应测试和独立增量审查，最终集成确认闭环。
 
 P2运营阶段完成，P2上线专项另行验收。本轮已提交P1公共前台 `9a344d7`；P2运营改动留在工作区，未另行提交、推送或部署。用户原有暂存R2凭据及无关工作区内容保持不变。隔离浏览器fixture和本轮测试容器已正常停止；保留命名卷及本地报告用于追溯。
-
 
 ## 2026-11-28 P2 上线验收专项
 
@@ -378,7 +375,6 @@ P2运营阶段完成，P2上线专项另行验收。本轮已提交P1公共前�
 
 上述阻断已同步delivery-plan，组合发布清单未勾选。本轮完成已授权的实验室验收实施与实际记录，P2上线阶段整体仍未完成。
 
-
 ### 最终交付审查
 
 Verdict：`APPROVED`；Review gate：`PASSED`；Coverage：`COMPLETE`；Freshness：`FRESH`。Standard Mode，`CHILD_AGENT`，`PARTITIONED_PLUS_INTEGRATION`。Foundation7项、Recovery5项、Deployment8项，共20项互斥完整覆盖，最终独立集成核对同镜像/三二进制/扫描/实际恢复证据链及27项原始证据哈希，无新增未修复审查发现P0/P1/P2。该gate覆盖本轮验收工具、必要修复及记录交付；生产Launch仍为`BLOCKED`。
@@ -386,7 +382,6 @@ Verdict：`APPROVED`；Review gate：`PASSED`；Coverage：`COMPLETE`；Freshnes
 Target identity：`af8a2ef62a7f4828247615dcfc09d25cd331fa5d02f05c6ca6d656ad6242b2f3`，清单 `.local/p2-launch-final-target.json`；按path排序的 `{path,sha256}` 数组canonical JSON（sort_keys及紧凑分隔）SHA256。分区identity：Foundation `d55cac16970c2c1c516ec30095a322215aede917669c05db4fd7f9a80b0b4307`，Recovery `a958d179006c8c9b9cbddee547508e5cebcd810086ed3995f3c7dc9c1ee8abcb`，Deployment `58a814a7d65d78350d46b4af640dfcae1024d40eae4c3d396fa0fd5267b2a81f`。进度为独立review context，不纳入代码身份；汇总 `.local/p2-launch-verification.md`。
 
 审查阻断修复2轮解决总gate漏锁错误、Docker取消后容器继续运行、RTO漏服务启动和k6默认VU抛错不使进程失败；另1次真实灾备发现的FTS校验问题已修复并完成定向/全量race、Linux构建、独立复审和实际恢复。Kiri网络故障注入能力限制明确保留为外部验收阻断，未用fallback伪装网络成功。代码、文档和证据最终哈希匹配；未再次提交、推送或部署上线专项。
-
 
 ## 2026-11-28 第三方安全告警处置
 
@@ -432,7 +427,6 @@ Target identity：`af8a2ef62a7f4828247615dcfc09d25cd331fa5d02f05c6ca6d656ad6242b
 
 安全处置不代表P2生产上线完成；整体Launch仍BLOCKED。当前未提交、推送或部署本轮改动。
 
-
 ### 本轮最终交付审查
 
 Verdict：`APPROVED`；Review gate：`PASSED`；Coverage：`COMPLETE`；Freshness：`FRESH`。Standard Mode，`CHILD_AGENT`，`PARTITIONED_PLUS_INTEGRATION`。Foundation11项、Recovery5项、Deployment5项共21项互斥覆盖，并完成跨分区集成；当前交付无剩余审查发现P0/P1/P2，最终冻结目标未产生审查修复轮次。
@@ -440,7 +434,6 @@ Verdict：`APPROVED`；Review gate：`PASSED`；Coverage：`COMPLETE`；Freshnes
 Target identity：`ef809c6fff0a3564df13d47cb3a9f9c415974635a51103a5ec7751efdac2aa77`，清单 `.local/security-refresh-final-target.json`。以按path排序的 `{path,sha256}` 数组canonical JSON（sort_keys及紧凑分隔）SHA256计算。分区identity：Foundation `9856f2ad8a0620960e40999e518508452217b9b4bb5ec15dcdd99ad6e3567996`，Recovery `0d035512d3fac352611a04530c0e6ba97fa12c82d1d8e1c72df840b11391c501`，Deployment `65ed84b9521f475f6437e18ab99f07c5d8d14d46190cf33f112ff5c18545f42c`。进度作为独立review context，不纳入代码身份。
 
 独立终审确认：32份原始证据及4份锁文件哈希、三个最终二进制和实际R2/权限/指标均绑定同一8f9aab镜像；18项OS CVE=5已修+13有条件不适用，依据充分。当前安全处置项可在指定digest和受限Compose/固定执行路径内关闭；raw Trivy仍52 HIGH/exit1，不能扩展为系统包自身已无漏洞。生产Launch继续BLOCKED，旧压力失败、真实断网及人工上线门槛保留。实施中root权限用例、GCC12内部错误及内置SQLite发现均有真实失败/修正记录，无跳过有效测试、屏蔽告警或伪造通过。最终未提交、推送或部署。
-
 
 ## 2026-11-28 定时运维、告警与图片库补齐
 
@@ -484,7 +477,6 @@ Verdict：`APPROVED`；Review gate：`PASSED`；Coverage：`COMPLETE`；Freshnes
 最终目标identity：`46693b9b52a9f0d15efe3dc861dad7c61477aeeeb127514ed87359f62cca49a8`，清单 `.local/automation-final-target.json`（按path排序的path/sha256数组canonical JSON，sort_keys及紧凑分隔计算SHA256）；Recovery `8d433029a3f01cb44caa74ecad1325bca902943fc307ae0d32508eed03563e4a`、Frontend `e1425884c79006b3a0b66d884772467e3cbb0f17d0476bc2f707bd01c6a1b218`、Deployment `f75d684a58af7b6c551cf54f43a04c6f5a98fc4b235311b089dbf5f70e25e369`。审查context `.local/automation-review-context.json`，53件原始验证产物哈希已独立核对。进度作为单独context，不纳入代码身份。
 
 交付前再次核对38项内容与删除项均匹配，原有.gitignore及暂存凭据blob保持；仅此前代码提交为872888e，本轮新增实现仍未提交、未推送、未部署。生产上线整体仍受上述人工验收和既有性能项阻断。
-
 
 ## 2026-11-28 性能瓶颈与 readiness 饥饿修复
 
@@ -615,6 +607,7 @@ Verdict：`APPROVED`；Review gate：`PASSED`；Coverage：`COMPLETE`；Freshnes
 ### 交付审查
 
 code-delivery-review独立只读实现分区审查已通过，CHILD_AGENT / FULL_SCOPE，Coverage COMPLETE，目标identity cb17f652cd8bf7c1e7f7bd2c0d5615c73d7c7cd46e0b37d605f05db443ecd315（.local/openuse-ui-target.json，16项，9实存/7删除）。发现的44px触控P1、系统外观入口P2、隐藏搜索焦点P2均已修复并验证，无剩余实现发现。本文新增段落及design-qa.md作为交付context另行核验，不扩展到此前安全验收未提交文档。原暂存凭据blob及无关工作区修改保留。
+
 ## 2026-11-28：公共页面逐页对照续验（仅本机）
 
 已按用户要求继续覆盖目录、更新、分类、软件详情、历史与指定版本、合集列表/详情、替代品列表/详情、关于、反馈及错误/空态；没有只改首页。逐页原站参照、截图比较及保留差异追加在根目录 `design-qa.md`。
@@ -637,43 +630,6 @@ code-delivery-review独立只读实现分区审查已通过，CHILD_AGENT / FULL
 原站没有站内历史页、其about路由404，本站对应页使用已观察的版本信息区/长文本排版；反馈沿用原联系入口，不新增表单后端。原站没有对应的本站合集模型，按目录组件对齐，未虚构新模块。未重新跑全量压测或容器扫描，不把此前镜像digest结论套到新候选构建；暂不部署生产。
 
 本轮独立只读code-delivery-review实现审查：CHILD_AGENT / FULL_SCOPE，Coverage COMPLETE，最终identity `3c1cd90c0fd07874de6c6e83971304fb797c0c63f2cbc601ed11b1676f1c4c92`，11项相对 `.local/public-pages-baseline/files/`的改动（9实存/2删除），两个P2均已闭合，无剩余P0-P3。本文新增段与design-qa续验作为交付context核对；上轮实现和安全验收文档、原暂存凭据及其他无关修改保留。未提交、未推送。
-## 2026-11-28：详情下载区按用户截图重排（仅本机）
-
-已移除软件详情及指定版本页的“平台/架构/当前系统”筛选UI和未使用的Alpine assetFilter。原站下载按Windows、macOS、Linux及其他平台分组，文件行显示文件名、格式、已知架构、推荐星标、musllinux文件提示、已有SHA-256摘要与可展开的完整值、十进制MB大小和图标下载入口。没有上游SHA-256时不虚构摘要。桌面采用60px紧凑文件行和32px平台标题；新样式使用Radix颜色、0.5px边框，手机触控下载44×44。
-
-目录搜索筛选及既有HTML URL/API筛选契约、推荐优先/文件名/ID顺序、24条分页保留。官方下载仍走 `/download/:asset/:source`，已审核镜像/第三方来源保留明确标识，已关闭门禁或停用的来源不出现下载链接；没有绕过安全状态直接拼原始URL。无新增依赖、数据模型或业务状态变更。
-
-| 验收项 | 实际结果 |
-|---|---|
-| 前端 | `pnpm --dir web/admin build` exit0，公共产物 `main-CFfsi6Pp.css` / `main-DsAg3E5z.js`，后台密码登录产物保持原样；`pnpm --dir web/admin lint` exit0，原button/badge两条FastRefresh warning仍在 |
-| 相关回归 | `go test -race -tags sqlite_fts5 ./internal/admin ./internal/web ./internal/site ./internal/download` exit0，admin49.267s、web6.551s，site无独立测试、download缓存通过 |
-| 重要行为 | 新增详情/指定版本无筛选、平台排序、文件格式/推荐/musl、短/完整SHA-256、MB和下载无障碍名称、停用来源/关闭门禁回归；旧URL筛选和侧栏推荐测试有效。最后仅CSS修正后相关公开页面回归count1通过4.186s |
-| 视觉复验 | 参考图与真实浏览器截图统一732px内容宽对比，首轮发现标题灰底和行高P2，修复后复拍通过；桌面1440×1000、手机390×844和320×844实开，最终320触控+展开64位校验仍无横向溢出，下载44×44，控制台error为空。过程见 `design-qa.md` |
-| 编译运行 | server和隔离preview重新编译成功，本机 `http://localhost:18448/apps/yt-dlp#downloads` 已启动并保留。视觉数据为隔离合成fixture，SHA前缀取自截图、其余为测试零值，不代表真实yt-dlp文件校验值，无真实R2凭据接入 |
-
-未提交、未推送、未部署生产；未重跑长压测、真实R2演练或容器扫描。此前密码登录、UI及安全任务的工作区状态和原暂存凭据保留。
-
-本轮交付审查：APPROVED，CHILD_AGENT / FULL_SCOPE，Tier2，Review gate PASSED，Coverage COMPLETE（10/10），Freshness FRESH，identity `3175b238c09f7295c256a1ea6c1b10f23d3c3fdf419680feee9499f01e6a5a3b`（`.local/detail-download-target.json`），阻断修复轮次0，无剩余P0–P3。独立复核同宽参考/渲染对照和手机截图，文档结果与实际验证一致。
-## 2026-11-28：软件详情整页对照原站（仅本机）
-
-本轮覆盖下载区以外的完整详情：面包屑/图标/页头及标签、介绍正文与现有截图、多分类/替代关系/标签/合集、推荐下载侧栏、版本链接/日期/官网、版权与授权面板、真实同类软件及报告问题入口。对照实际OpenUse yt-dlp与OpenCode页桌面首尾和手机顺序，没有只修改下载区。
-
-正文/间距/侧栏对齐724/40/340px，区块节奏40px；页头30/36标题、18/28描述和图标64px，平台顺序Windows/macOS/Linux，正文Radix色阶混合对齐原站约64灰度，浅色/深色均复验。侧栏元数据统一SI大小与格式，保留真实来源、架构、内部指定版本链接、中文日期和官网域名。镜像/第三方主按钮同时显示来源类型和平台，继续走既有审核与Resolve门禁；原站下载区无筛选及24条分页不变。
-
-版权面板只投影实际许可/项目组织/仓库/官网，不虚构核对日期、授权结论或未知许可证的“开源”标记。通过既有公开Catalog列表最多取4个候选，排除当前软件并展示至多3个同主分类条目，隐藏/待审/无关分类不进入推荐。复用现有卡片与R2图片，不新增依赖、Schema或公共API。
-
-| 验收项 | 实际结果 |
-|---|---|
-| 前端和编译 | `pnpm --dir web/admin build` exit0，公共产物已更新，后台产物不变；`pnpm --dir web/admin lint` exit0，原button/badge两条FastRefresh warning保留；server与隔离preview重新编译成功 |
-| 相关完整回归 | `go test -race -tags sqlite_fts5 ./internal/admin ./internal/web ./internal/site ./internal/download ./internal/catalog` exit0：admin44.234s、web12.231s，site无独立测试，download/catalog缓存通过 |
-| 新增/修复行为 | 多分类、真实许可/日期/版本链接、同类软件排除自身/隐藏/待审/无关类别、最多3条和空态通过。独立审查P2短链接及非官方主按钮平台回归已修复；修复后相关race count1 11.040s通过，覆盖真实provider及source审核/摘要/健康状态推荐分支、侧栏和下载门禁 |
-| 视觉验收 | `design-qa.md` 本轮final result passed；真实原站/本机同宽桌面、手机、深色配对截图，390/320触控无横向溢出。v1.0 44×44、MIT许可47.85×44；桌面正文/侧栏与整页下方内容均实看，控制台error为空 |
-| 本机运行 | `http://localhost:18448/apps/opencode` 已重启并保留，yt-dlp/历史/指定版本路由继续可用。仅合成fixture，无真实R2凭据接入；演示说明、大小和摘要不代表实时上游 |
-
-未提交、未推送、未部署生产，未重跑长压测/真实R2/镜像扫描；保留之前各轮改动及原暂存凭据。
-
-本轮交付审查：APPROVED，CHILD_AGENT / FULL_SCOPE，Tier2，Review gate PASSED，Coverage COMPLETE（9/9），Freshness FRESH，最终identity `eee2515ab9bdce235d710579cd6a95b0bbf65051554f01c94a7858c735d75172`（`.local/detail-page-target.json`）。修复1轮，两项P2已闭合，剩余P0–P3为0；独立查看桌面、手机、深色及下半页截图，最终源码/生成产物与审查目标一致。
-
 
 ## 2026-11-28：后台仅密码登录与防爆破（仅本机）
 
@@ -700,6 +656,44 @@ code-delivery-review独立只读实现分区审查已通过，CHILD_AGENT / FULL
 
 交付审查：APPROVED，CHILD_AGENT / FULL_SCOPE，Tier3，Review gate PASSED，Coverage COMPLETE（29/29），Freshness FRESH，最终identity `a357710de619c4c51ea793b3351cc0d9d3d712ed2ca3373c504099f7e47b4ca4`（`.local/password-auth-target.json`）。自动修复1轮，启动器密码注入P1已RESOLVED，跨模块复审通过，无剩余P0–P3。独立审查核对本轮基线及全部实现/配置/契约/生成产物；原暂存凭据blob和此前工作保持不变。
 
+## 2026-11-28：详情下载区按用户截图重排（仅本机）
+
+已移除软件详情及指定版本页的“平台/架构/当前系统”筛选UI和未使用的Alpine assetFilter。原站下载按Windows、macOS、Linux及其他平台分组，文件行显示文件名、格式、已知架构、推荐星标、musllinux文件提示、已有SHA-256摘要与可展开的完整值、十进制MB大小和图标下载入口。没有上游SHA-256时不虚构摘要。桌面采用60px紧凑文件行和32px平台标题；新样式使用Radix颜色、0.5px边框，手机触控下载44×44。
+
+目录搜索筛选及既有HTML URL/API筛选契约、推荐优先/文件名/ID顺序、24条分页保留。官方下载仍走 `/download/:asset/:source`，已审核镜像/第三方来源保留明确标识，已关闭门禁或停用的来源不出现下载链接；没有绕过安全状态直接拼原始URL。无新增依赖、数据模型或业务状态变更。
+
+| 验收项 | 实际结果 |
+|---|---|
+| 前端 | `pnpm --dir web/admin build` exit0，公共产物 `main-CFfsi6Pp.css` / `main-DsAg3E5z.js`，后台密码登录产物保持原样；`pnpm --dir web/admin lint` exit0，原button/badge两条FastRefresh warning仍在 |
+| 相关回归 | `go test -race -tags sqlite_fts5 ./internal/admin ./internal/web ./internal/site ./internal/download` exit0，admin49.267s、web6.551s，site无独立测试、download缓存通过 |
+| 重要行为 | 新增详情/指定版本无筛选、平台排序、文件格式/推荐/musl、短/完整SHA-256、MB和下载无障碍名称、停用来源/关闭门禁回归；旧URL筛选和侧栏推荐测试有效。最后仅CSS修正后相关公开页面回归count1通过4.186s |
+| 视觉复验 | 参考图与真实浏览器截图统一732px内容宽对比，首轮发现标题灰底和行高P2，修复后复拍通过；桌面1440×1000、手机390×844和320×844实开，最终320触控+展开64位校验仍无横向溢出，下载44×44，控制台error为空。过程见 `design-qa.md` |
+| 编译运行 | server和隔离preview重新编译成功，本机 `http://localhost:18448/apps/yt-dlp#downloads` 已启动并保留。视觉数据为隔离合成fixture，SHA前缀取自截图、其余为测试零值，不代表真实yt-dlp文件校验值，无真实R2凭据接入 |
+
+未提交、未推送、未部署生产；未重跑长压测、真实R2演练或容器扫描。此前密码登录、UI及安全任务的工作区状态和原暂存凭据保留。
+
+本轮交付审查：APPROVED，CHILD_AGENT / FULL_SCOPE，Tier2，Review gate PASSED，Coverage COMPLETE（10/10），Freshness FRESH，identity `3175b238c09f7295c256a1ea6c1b10f23d3c3fdf419680feee9499f01e6a5a3b`（`.local/detail-download-target.json`），阻断修复轮次0，无剩余P0–P3。独立复核同宽参考/渲染对照和手机截图，文档结果与实际验证一致。
+
+## 2026-11-28：软件详情整页对照原站（仅本机）
+
+本轮覆盖下载区以外的完整详情：面包屑/图标/页头及标签、介绍正文与现有截图、多分类/替代关系/标签/合集、推荐下载侧栏、版本链接/日期/官网、版权与授权面板、真实同类软件及报告问题入口。对照实际OpenUse yt-dlp与OpenCode页桌面首尾和手机顺序，没有只修改下载区。
+
+正文/间距/侧栏对齐724/40/340px，区块节奏40px；页头30/36标题、18/28描述和图标64px，平台顺序Windows/macOS/Linux，正文Radix色阶混合对齐原站约64灰度，浅色/深色均复验。侧栏元数据统一SI大小与格式，保留真实来源、架构、内部指定版本链接、中文日期和官网域名。镜像/第三方主按钮同时显示来源类型和平台，继续走既有审核与Resolve门禁；原站下载区无筛选及24条分页不变。
+
+版权面板只投影实际许可/项目组织/仓库/官网，不虚构核对日期、授权结论或未知许可证的“开源”标记。通过既有公开Catalog列表最多取4个候选，排除当前软件并展示至多3个同主分类条目，隐藏/待审/无关分类不进入推荐。复用现有卡片与R2图片，不新增依赖、Schema或公共API。
+
+| 验收项 | 实际结果 |
+|---|---|
+| 前端和编译 | `pnpm --dir web/admin build` exit0，公共产物已更新，后台产物不变；`pnpm --dir web/admin lint` exit0，原button/badge两条FastRefresh warning保留；server与隔离preview重新编译成功 |
+| 相关完整回归 | `go test -race -tags sqlite_fts5 ./internal/admin ./internal/web ./internal/site ./internal/download ./internal/catalog` exit0：admin44.234s、web12.231s，site无独立测试，download/catalog缓存通过 |
+| 新增/修复行为 | 多分类、真实许可/日期/版本链接、同类软件排除自身/隐藏/待审/无关类别、最多3条和空态通过。独立审查P2短链接及非官方主按钮平台回归已修复；修复后相关race count1 11.040s通过，覆盖真实provider及source审核/摘要/健康状态推荐分支、侧栏和下载门禁 |
+| 视觉验收 | `design-qa.md` 本轮final result passed；真实原站/本机同宽桌面、手机、深色配对截图，390/320触控无横向溢出。v1.0 44×44、MIT许可47.85×44；桌面正文/侧栏与整页下方内容均实看，控制台error为空 |
+| 本机运行 | `http://localhost:18448/apps/opencode` 已重启并保留，yt-dlp/历史/指定版本路由继续可用。仅合成fixture，无真实R2凭据接入；演示说明、大小和摘要不代表实时上游 |
+
+未提交、未推送、未部署生产，未重跑长压测/真实R2/镜像扫描；保留之前各轮改动及原暂存凭据。
+
+本轮交付审查：APPROVED，CHILD_AGENT / FULL_SCOPE，Tier2，Review gate PASSED，Coverage COMPLETE（9/9），Freshness FRESH，最终identity `eee2515ab9bdce235d710579cd6a95b0bbf65051554f01c94a7858c735d75172`（`.local/detail-page-target.json`）。修复1轮，两项P2已闭合，剩余P0–P3为0；独立查看桌面、手机、深色及下半页截图，最终源码/生成产物与审查目标一致。
+
 ## 2026-11-28：首页、分类与软件目录继续对照（仅本机）
 
 此前公共UI调整已单独提交为 `249366e`（`fix(public): align public pages with OpenUse reference`），包含详情及此前公共页面交付。提交候选隔离导出后，admin/web/site/download/catalog相关race回归通过；没有把密码认证、安全处置或原暂存配置纳入。
@@ -715,7 +709,6 @@ code-delivery-review独立只读实现分区审查已通过，CHILD_AGENT / FULL
 | 本机启动 | `http://localhost:18448/` 已重编重启；分类 `/categories/development`、软件目录 `/apps`、后台 `/admin/` 同端口可用。继续使用隔离合成fixture，无真实R2凭据接入 |
 
 原站未发现独立全软件目录页面，按实际观察的首页展开网格和分类页面复用视觉结构，本站保留既有筛选分页。手机44px触控、本站品牌及真实/演示数据差异明确保留，不虚构开源标识或原站数量。本轮新增修正暂未提交、未推送、未部署生产；未重跑长压测、真实R2或镜像扫描。原有无关改动和暂存配置保持原样。
-
 
 独立审查发现并已修复P2：有效无空格英文长分类名在320px工具栏中溢出。为标题补充overflow-wrap:anywhere，重新构建前端及server/preview并重启；临时DOM使用CommunicationUtilities复拍，scrollWidth从355修正为305≤320，标题与筛选入口无交叠。截图local-category-english-before.jpg/final.jpg；测试后reload恢复真实分类与视口。仅CSS边界修复，既有完整相关race结果仍有效。
 
@@ -737,13 +730,19 @@ code-delivery-review独立只读实现分区审查已通过，CHILD_AGENT / FULL
 
 本轮未提交、未推送、未部署生产；未重跑压测、真实R2或镜像扫描。之前公共页面、密码认证、安全任务的工作区修改与原暂存配置保持原样。
 
-
 最后自查补齐显式aria-invalid输入红色边框及焦点，避免统一控件表面样式覆盖组件错误态。已重新build并重编server/preview启动；390px真实错误密码输入的边框与焦点均为Radix Red8（rgb235/142/144），aria-invalid=true，错误提示可见，scrollWidth375≤390。证据login-error-mobile-final.jpg，随后正确登录并恢复默认视口。
-
 
 统计手机截图复核发现既有SVG轴文字随viewBox缩小至约5px，现将最大值和日期移为相邻HTML 12px文本，曲线坐标、数值和报告计算不变。重新build/lint及编译server/preview通过；390/320实际标签均12px、高20px，320文档宽305，桌面/深色截图已更新（statistics-mobile-final / statistics-320-final / statistics-desktop-final / statistics-dark-final.jpg）。未新增请求、状态或依赖；其余布局及已通过相关race结论保持有效。
 
 本轮交付审查：APPROVED，CHILD_AGENT / FULL_SCOPE，Tier2，Review gate PASSED，Coverage COMPLETE（13/13），Freshness FRESH，最终identity `7ce12a2247242a4d5e14560d343a302d57e6a62f7144ca3cf4cf615189b941a9`（`.local/admin-style-target.json`）。独立核对全部源码/生成产物/5项字体删除、明暗交互状态、手机与统计图标签；无剩余P0–P3，阻断修复轮次0。深色统计侧栏的早先截图偏位已确认是sticky滚动坐标取景问题，实际scrollY0时sidebar top0、品牌top24，最终首屏截图已更新，无需代码修复。原基线范围外无新增变化，原暂存凭据blob保持不变。
+
+## 2026-11-28：本地后台登录密码写入私有配置
+
+按用户要求将新生成密码写入被Git忽略的 `.local/ui-preview-20261128/app.local.json`，键为 `ADMIN_PASSWORD`，不在文档或版本库记录明文。当前本机预览在合成数据初始化结束、监听端口之前读取配置，复用 `auth.New` 验证长度并绑定新密码；缺失/无效配置拒绝启动，不回退到测试密码。没有修改正式服务的环境变量契约或任何生产配置。
+
+本机preview重新编译并启动，`http://localhost:18448/admin/` 可用。真实浏览器验证旧测试密码拒绝、新配置密码成功登录，刷新会话保持，11款软件列表加载。首次启动因过早切换密码撤销了fixture内部初始化会话，已将认证绑定移至fixture写操作之后、公开监听之前，最终启动通过。原限流、CSRF、Secure/HttpOnly会话继续复用，无外部R2或生产操作。
+
+本轮交付审查APPROVED，CHILD_AGENT / FULL_SCOPE，Tier2，PASSED / COMPLETE（2/2） / FRESH，identity `4924c65e363c0fb24d20476a9efe2ecb994d7739d36e9a6acfa1c813898e8b27`，无剩余P0–P3。仅核验私有配置结构/长度及哈希，未披露密码；未提交、未推送、未部署生产。
 
 ## 2026-11-28：修复本机收录仓库误跳到 OpenCode
 
@@ -797,3 +796,20 @@ code-delivery-review独立只读实现分区审查已通过，CHILD_AGENT / FULL
 交付审查：APPROVED，CHILD_AGENT / FULL_SCOPE，Tier2，PASSED / COMPLETE（13/13） / FRESH，identity `ec85a193a3896f494ed044c25d2cca7af639dac7fb121ba80c79ca3d96a65980`（`.local/required-fields-target.json`），无P0–P3，修复轮次0。最终源码/生成物哈希与审查目标一致。只读逐行对比本轮快照，12项软件、2项提供者、822项下载来源及11项媒体均保持不变。
 
 提交范围说明：以上浏览器及单密码登录记录对应保留的本机混合工作区。为单独提交必填标记，提交内容基于原HEAD，仅移植本轮标记和本节记录，保留HEAD原有用户名登录及UI；同时补齐该用户名字段的星号和aria-required，未包含删除账号的改造。提交版独立构建与lint通过，产物 index-BEdWNelj.css / index-5MneI32-.js；公共产物保持HEAD版本。没有对该隔离提交版另做浏览器验收，本机运行文件未替换。
+
+## 2026-11-28：文档归档与本地文件忽略
+
+已将剩余本地密码配置验收记录纳入进度，调整章节顺序和间隔；仅记录配置方式和验证结果，不记录密码。初始方案审查报告归档至 `docs/reports/initial-plan-review.md`，明确为历史输入，不将其中的建议视为当前未完成任务。
+
+前述“未提交”描述保留各轮验收时状态，下列改动现已分别提交：
+
+| 事项 | 提交 |
+| --- | --- |
+| 必填字段标记 | `85fb1f2` |
+| 后台样式 | `56524b3` |
+| 单密码登录 | `e527b0d` |
+| 公共页面样式 | `1acd461` |
+| Prism真实版本同步 | `882bf6e` |
+| 安全复扫记录 | `22f66f9` |
+
+忽略IDE/助手草稿、本地配置、截图输出和Python字节码。已有测试凭据只移出暂存区，本地文件保持；原始技术审查文件、运行数据库、配置、截图和缓存均保留。仅整理文档及Git规则，不改运行时代码，不重新构建或扫描，不推送或部署生产。

@@ -29,14 +29,21 @@ go.work.sum
 # env file
 .env
 
-# Editor/IDE
-# .idea/
-# .vscode/
+# Editor/IDE and assistant scratch files
+.idea/
+.vscode/
+/.workbudyy/
 
 # Local runtime and operator configuration
+*.local.json
 .local/
 data/
 exports/
 *.env
 deployments/data/
 deployments/.env
+
+# Local verification output and Python bytecode
+/output/
+__pycache__/
+*.py[cod]

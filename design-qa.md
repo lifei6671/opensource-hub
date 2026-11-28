@@ -54,7 +54,6 @@
 
 final result: passed within the documented product constraints
 
-
 # 续验：公共页面逐页对照（2026-11-28）
 
 本轮基线为上一轮实际未提交的成品，备份于 `.local/public-pages-baseline/files/`。不是继续只改首页。沿用 Product Design URL 对照与 code-delivery-review，在真实浏览器重新采集参考页面后实施；视觉验收由实现者完成，独立子 Agent 审查的是实现与验收记录，不冒充独立截图审查。
@@ -97,7 +96,6 @@ final result: passed within the documented product constraints
 
 final result: passed within the documented product constraints (all public page families)
 
-
 ## 2026-11-28：详情下载区截图还原
 
 视觉目标：用户提供 `codex-clipboard-71edf17d-c973-4a5d-bb0d-73d2814ee6d6.png`（1181×1688），仅对下载区。既有项目直接修改，不新建原型或替换后端。无新增光栅素材，复用已有 Lucide 下载图标与推荐星形。
@@ -108,13 +106,11 @@ P2差异：平台标题灰底不够明确；64px文件行比参考按宽度归�
 
 边界：合成预览使用16条yt-dlp同名文件，校验值只取参考可见前缀并拼接测试零值，绝不作为真实文件摘要；正式页面只展示真实DB提供的SHA-256。保留Store的推荐优先/文件名/ID排序与24条分页、既有URL和API筛选兼容，仅移除详情的筛选交互。目录页筛选保留；镜像及第三方来源继续明确标注，所有跳转经过原有门禁。参考使用中点作元数据分隔，与用户全局规范冲突，本项目使用间距分隔。
 
-
 第二轮（修复后）：`.local/detail-download-qa/comparison-final.png` 中同宽同数据对照已重新查看，平台标题使用Radix sand3、外框/图标按钮使用sand6，桌面文件行60px（先前64px），平台标题32px；文件名、元数据、右对齐大小/图标的层级与参考一致。原图未提供DPR，采用内容宽度1086→732归一比较，不声称整页像素完全一致。文件顺序继续服从已定义的推荐优先/文件名/ID及分页，不擅自重写数据契约。字体、间距节奏、颜色token、图标质量、文案五项均已核对；无新增字体或图片依赖。
 
 最终浏览器截图：`.local/detail-download-qa/desktop-final.jpg`、`mobile-final.jpg`，桌面1440×1000、手机320×844（触控）指定版本页，展开64位校验值仍scrollWidth305≤320，下载触控44×44，详情/指定版本页均零select。浏览器控制台error为空。视口/触控模拟已恢复，保留本机详情下载区作为交付预览。
 
 本轮 `final result: passed`。未修改后台、目录筛选、API契约或生产环境。
-
 
 ## 2026-11-28：软件详情其余区域逐屏对照
 
@@ -126,7 +122,6 @@ P2差异：平台标题灰底不够明确；64px文件行比参考按宽度归�
 
 最终手机检查与独立审查发现P2：新增短版本链接仅26.4px宽，许可链接MIT也可能不足44px。coarse已补min-width44，并将事实行标签与44px链接垂直居中，等待复拍确认。
 
-
 最终复拍：`comparison-desktop-final.png`、`comparison-mobile-final.png` 与 `comparison-dark-final.png` 均将原站和本机真实截图放在同一张对照图后查看，不是从代码或记忆判定。桌面1440×1000：正文724px/间距40px/侧栏340px、页头107.333px、h1 30/36，正文色由100/100/100修正至约64/64/64，与原站neutral700接近。标题、描述、正文段落、分类胶囊、事实行、版权面板、三列同类软件及报告入口均已核对；保留原站系统字体，无新增字体/图片依赖，图标复用已有许可资源。颜色继续用既有token与Radix灰阶混合，深色语义和对比已实看，不声称每个RGB完全相同。
 
 手机390×844与320×844：主顺序为页头→下载卡→正文，文档宽375/305≤390/320；v1.0实测44×44，MIT许可链接47.85×44，分类/事实链接触控边界有效。手机44px触控目标会增加部分行高，优先保留已有可访问性约定。两个P2（短链接宽度、推荐镜像/第三方按钮不显示平台）均已修复，后者通过真实provider/source审批、摘要及健康状态流程的渲染回归验证。控制台error为空；视口、触控和深色测试状态已恢复，原站临时页已关闭。
@@ -134,7 +129,6 @@ P2差异：平台标题灰底不够明确；64px文件行比参考按宽度归�
 产品/数据边界：本站品牌、真实许可证/星数/文件/分类/替代关系保留；不从未知许可证推断“开源”，不复制原站网盘或核对日期、版权归属解释。版权区只展示已有许可、项目组织、仓库和官网。已有R2截图按正文宽度保留，两个原站样例没有截图区，未新建图库或增加假内容。本站存在的标签/合集继续展示；相关软件取真实已发布且审核通过的同主分类软件，最多3条，不伪造补齐。截图中的文字、版本、大小及上游URL均为本机隔离演示数据。
 
 本轮 `final result: passed`。未改生产、后台或公共接口；下载区无筛选及可信来源门禁保持。
-
 
 ## 2026-11-28：首页、分类与软件目录逐页对照
 
@@ -147,7 +141,6 @@ P2差异：平台标题灰底不够明确；64px文件行比参考按宽度归�
 原生筛选实际输入OpenCode，选择Windows/开发工具/名称并提交，GET状态完整保留、结果1项；重置回 `/apps`；无结果显示既有空态。深色首页、分类和目录已实看，恢复浅色及临时视口。目录完整分页由新增回归验证26条结果第一页24、第二页2，前后链接保持平台/分类/排序；首页和分类卡片统一Windows/macOS/Linux顺序。完整相关race回归通过，前端build/lint通过（仅既有两条FastRefresh warning），server及隔离预览已重新编译启动，无新增依赖或图片素材。
 
 本轮 `final result: passed`，范围为现有产品约束下的首页、分类和目录；并非复制原站的数据与额外业务模块。仅本机合成fixture，未部署生产。
-
 
 独立审查发现并已修复P2：有效无空格英文长分类名在320px工具栏中溢出。为标题补充overflow-wrap:anywhere，重新构建前端及server/preview并重启；临时DOM使用CommunicationUtilities复拍，scrollWidth从355修正为305≤320，标题与筛选入口无交叠。截图local-category-english-before.jpg/final.jpg；测试后reload恢复真实分类与视口。仅CSS边界修复，既有完整相关race结果仍有效。
 
@@ -171,9 +164,7 @@ P2差异：平台标题灰底不够明确；64px文件行比参考按宽度归�
 
 本轮 `final result: passed`。本机演示仍为隔离合成数据，无真实R2凭据，暂未提交或部署生产。
 
-
 最后自查补齐显式aria-invalid输入红色边框及焦点，避免统一控件表面样式覆盖组件错误态。已重新build并重编server/preview启动；390px真实错误密码输入的边框与焦点均为Radix Red8（rgb235/142/144），aria-invalid=true，错误提示可见，scrollWidth375≤390。证据login-error-mobile-final.jpg，随后正确登录并恢复默认视口。
-
 
 统计手机截图复核发现既有SVG轴文字随viewBox缩小至约5px，现将最大值和日期移为相邻HTML 12px文本，曲线坐标、数值和报告计算不变。重新build/lint及编译server/preview通过；390/320实际标签均12px、高20px，320文档宽305，桌面/深色截图已更新（statistics-mobile-final / statistics-320-final / statistics-desktop-final / statistics-dark-final.jpg）。未新增请求、状态或依赖；其余布局及已通过相关race结论保持有效。
 
