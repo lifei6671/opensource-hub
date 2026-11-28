@@ -2,6 +2,8 @@
 
 本轮第三方告警处置及适用性依据见 [安全刷新记录](reports/security-refresh-2026-11-28.md)。当前上线结论及首次实际数值见 [2026-11-28 验收报告](reports/p2-launch-2026-11-28.md)。实验室验收不能替代生产 VPS、真实域名、大陆网络和运营审核。
 
+已通过性能复测的固定2c958b3a镜像，最新安全扫描及回归见[性能镜像安全复扫](reports/security-rescan-2026-11-28.md)。该记录覆盖同一digest，不将旧8f9aab镜像的安全结论自动继承给新制品。
+
 ## 1. 安全与构建
 
 Go 1.27.4、CGO/GCC/G++、Python 3 标准库及 Docker；前端使用已锁定的 Node/pnpm。命令在仓库根目录执行，PowerShell 中含逗号的 build tags 必须整体加引号。
@@ -21,6 +23,8 @@ docker build -f deployments/Dockerfile -t opensource-hub:p2-security .
 `govulncheck -json` 退出0不代表无漏洞，须解析全部 `finding` 记录，按 advisory 与 trace 层级区分模块、包及符号。发布前还须从最终镜像提取 server、ops、litestream 分别扫描，并扫描运行镜像的 OS 包。Trivy 使用官方 `aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb`；仅扫描导出的候选镜像 tar，`--scanners vuln --severity HIGH,CRITICAL --exit-code 1 --format json`，不要向扫描器挂载工作区、凭据或 Docker socket。保存数据库时间、工具版本、镜像内容 digest、报告 SHA256 和未解决项。
 
 Dockerfile 使用固定 Go 1.27.4-trixie和Debian13.8镜像，以独立tools/litestream模块锁定升级依赖，采用Litestream v0.5.18官方源码重编，保留已验证的配置/API，修复旧预编译工具链的标准库告警。运行层更新 Debian 安全包；APT 仓库随时间更新，因此不承诺不同日期构建逐字节一致。发布必须保存并使用本次通过验收的不可变镜像 digest，重建后重新扫描。Litestream 的传递依赖告警不会因为升级应用 go.mod 而消失。
+
+工具源码须从`tools/litestream`模块显式扫描`github.com/benbjohnson/litestream/cmd/litestream`并核对SBOM roots；该包装模块的`./...`不能替代上游命令覆盖。Trivy的DB下载/解包临时空间使用独立扫描卷，例如设置`TMPDIR=/scan/tmp`，避免小容量tmpfs导致exit1却没有报告；只有原始JSON存在且ImageID匹配时才计作有效扫描。
 
 ## 2. 独立压力测试
 

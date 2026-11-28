@@ -537,7 +537,7 @@ Verdict：`APPROVED`；Review gate：`PASSED`；Coverage：`COMPLETE`；Freshnes
 ### 未关闭的上线条件
 
 - [ ] 目标物理2vCPU/2GiB VPS复测：本次Docker宿主实际2CPU/31.22GiB，app1GiB+Litestream384MiB+Caddy128MiB服务总限1.5GiB，未验证2GiB系统内核/页缓存与生产完整配置；同步导入/编辑/定时快照重叠负载亦需另验。
-- [ ] 最终生产候选digest重新安全扫描；真实域名/TLS/Cloudflare、媒体域名与备份权限、真实断网、生产量恢复及切流RPO/RTO、定时器/告警/保留时间窗，以及大陆三网/微信、备案/版权/逐来源审核。
+- [ ] 更换或重建最终生产候选digest后重新安全扫描；真实域名/TLS/Cloudflare、媒体域名与备份权限、真实断网、生产量恢复及切流RPO/RTO、定时器/告警/保留时间窗，以及大陆三网/微信、备案/版权/逐来源审核。当前2c958b3a的后续复扫已完成，见下一节。
 
 此前运维/图片库代码已提交f6bc1da，本轮性能实现尚未提交、未推送、未部署生产；用户原暂存凭据及无关修改保留。生产Launch仍BLOCKED，物理2GiB及人工发布门槛维持未勾选。
 
@@ -546,6 +546,46 @@ Verdict：`APPROVED`；Review gate：`PASSED`；Coverage：`COMPLETE`；Freshnes
 当前性能交付Verdict `APPROVED`、Review gate `PASSED`、Coverage `COMPLETE`、Freshness `FRESH`。Standard Mode，三个分区及集成都使用 `CHILD_AGENT`，策略 `PARTITIONED_PLUS_INTEGRATION`；21+5+8互斥完整覆盖34项，无剩余P0/P1/P2。阻断修复1轮：漏发迭代纳入零容忍门禁，停止CLI超时仍kill/inspect确认；已定向复验并复审通过。压测校准失败与撤回试验不计审查修复轮。
 
 最终target identity `56280373dc81b07cf261ce97514d38b465e8dbcd3891394a183bbffd783bf45c`（`.local/performance-final-target.json`），docs分区 `44cc48e15f7f8544cf0e3074188c8e94eedda9ee6887a9e864b09e74561b6c56`。进度为独立context，不参与代码身份计算。独立集成核对31件验证产物、完整summary/资源样本/窗口与7次校准记录，身份及数值一致；原有.gitignore和暂存凭据blob保留，交付文本凭据泄露检查0，本轮全部压测容器已停止。上述批准仅覆盖当前性能交付，生产上线仍受前述未完成项阻断。
+
+## 2026-11-28 性能制品安全复扫与回归
+
+### 提交与固定制品
+
+先按授权提交上轮性能优化35项为 `c9e40b3e37e3f8ae8e36308241883a705a26845c`（`perf(public): optimize queries and isolate readiness probes`），原有暂存凭据、.gitignore及无关工作保持。新任务基线 `.local/security-rescan-baseline/manifest.json`。
+
+本轮直接复扫已通过120/900秒压测的 `sha256:2c958b3a0843762aeb66b6682f237da082ee4d96bea1db99d92c31dc59fd8b07`，没有重建、升级依赖或修改运行代码，继续使用同一性能制品。Docker构建上下文排除.git，Go build-info无VCS字段；以immutable image ID、tar/三个二进制SHA、性能冻结清单和提交建立可追溯关联。
+
+### 已完成和实际结果
+
+- [x] Trivy0.76.2使用新独立卷下载数据库；UpdatedAt `2026-11-28T07:04:51.381284779Z`，DownloadedAt `2026-11-28T08:06:54.387006624Z`。按既有发布门槛HIGH/CRITICAL扫描OS及三个Go产物，原始报告ImageID与固定制品一致。
+- [x] 原始扫描仍exit1：52条OS HIGH、0 CRITICAL、13个不同CVE，与上次集合相同。逐项联网核实官方触发条件及当前镜像组件/执行路径，当前受限部署无剩余适用HIGH/CRITICAL；系统包自身仍受影响，未添加ignore/VEX或隐藏记录。
+- [x] 应用源码、显式上游Litestream命令包、提取的Linux server/ops/litestream共5项govulncheck均0 finding；JSON已解析全部finding并保存SBOM，工具root确认为`github.com/benbjohnson/litestream/cmd/litestream`。两个Go模块verify通过，pnpm audit各严重度0，锁文件不变。
+- [x] 同digest组件调查：服务ELF无libssl/libacl/系统libsqlite3链接，Litestream静态；fstab无授权条目、homed/homework和Archive::Tar缺失，infocmp存在但无调用路径。app mattn1.14.53、tool modernc1.63.0，嵌入SQLite3.54.1最低门槛count1通过。
+
+| 回归 | 实际结果 |
+| --- | --- |
+| 上线安全 | `TestLaunch` race/count1通过：109个匿名/缺CSRF路由场景、公开XSS/SQL注入/跳转/路径遍历/私有字段及跨源错误泄漏 |
+| 相关模块 | auth/download/security/media/database/ops/catalog/web共8包race/count1通过；包含实际DNS/IPv6拨号地址、来源停用/指纹、上传、恢复、四索引及readiness；vet退出0 |
+| 最终镜像真实R2 | 新run `84a4da0e-ea2f-49f4-b685-1d94a43697d7`，96.54秒PASS；503808bytes小样本快照、媒体读回、坏签名/哈希拒绝、事件失败仍本地下架、历史封禁重放、双复制者拒绝、崩溃后空新Linux卷恢复、会话撤销/租约重置 |
+| 恢复结果与权限 | 8个确认标记丢0、观测RPO0秒（仅本样本）；恢复导出/独立校验14.581秒，含服务启动/HTTP共16.670秒，不含人工切流。readyz/公开页200、下载503；实际app/复制者UID四项10001、CapEff/CapBnd0、NNP1、只读根true |
+| 保留边界 | 明确pause fallback，network_partition_tested=false；真实断网未验收。用户已允许测试读写复用同凭据，不声称独立只读权限通过。测试仅新UUID前缀，不删远端对象 |
+
+13项详细依据、安装包版本及官方链接见[新台账](reports/security-rescan-dispositions.json)，扫描/运行与原始产物哈希见[结构化证据](reports/security-rescan-evidence.json)，完整结论见[复扫报告](reports/security-rescan-2026-11-28.md)。该判定仅覆盖当前digest、UID10001/cap_drop ALL/NNP/只读根、固定命令及挂载；增加root nsenter、授权fstab、宿主FD/socket/device或系统库/ACL/terminfo/Perl入口必须重评。OpenSSL3.5.9仍未修复两项QUIC公告，不能把计划12月1日发布的修复当作已安装；nsenter预开FD风险也不能只靠cap0/NNP排除。
+
+### 失败记录、决定与剩余范围
+
+1. 首次扫描器/tmp256MiB不足，DB解包中止且无report，失效exit1未计漏洞结果；改独立卷TMPDIR后完整扫描生成report，原始漏洞exit1另行保留。首次回归命令误含不存在的internal/outbound，已改为实际8包并以count1重跑通过。
+2. 工具模块初次`./...`源码扫描仅覆盖包装根/stdlib，未算生产工具覆盖；补扫显式上游命令包并核对SBOM及完整传递依赖。源码扫描在Windows，最终Linux产物另逐一binary扫描，内嵌C SQLite另按官方公告与实际版本验证。
+3. 没有新增适用告警；这52条记录均无FixedVersion，按具体部署完成不适用评估。未为扫描清零改变依赖或制品，既有性能数值保持。当前2c958b3a的安全复扫待办可关闭；重建/换digest必须重新扫描。
+4. 物理2vCPU/2GiB VPS、真实域名/TLS/Cloudflare、真实断网、生产量恢复切流、生产定时器/告警/保留时间窗、三网微信及备案/来源条款等仍未完成，生产Launch继续BLOCKED。
+
+本轮新安全记录尚未提交，未推送、未部署生产；相关测试容器已确认停止，保留卷和UUID远端对象。用户原暂存凭据及无关修改仍保持。
+
+### 验收记录审查
+
+本轮无新增运行实现或可执行契约变更，新增代码审查为 `Review not required`；上轮性能实现已完成原独立审查并按授权提交。7项安全验收记录另经 `CHILD_AGENT / FULL_SCOPE` 独立审查，Verdict `APPROVED`、gate `PASSED`、Coverage `COMPLETE`、Freshness `FRESH`，无剩余P0/P1/P2，阻断修复0轮。
+
+目标identity `e5c0e7a54ebdb00d5affec7372ee32abe788f92d92994b6dab591ca95159caa9`（`.local/security-rescan-target.json`）；进度作为独立context。核对44项context、21件原始产物、52包记录逐字段、5项Go扫描与显式工具root/114模块、当前镜像实际服务权限及恢复数据字节哈希，全部一致。导出tar留在远端扫描卷，审查核对其执行脚本与哈希记录，未独立重读整份tar；三个本地二进制和恢复数据已直接重算。交付文本凭据泄漏检查0，原暂存凭据blob/.gitignore保持；当前digest安全复扫项关闭，生产Launch仍BLOCKED。
 
 ## 2026-11-28 公共前台按 OpenUse 参考页重做
 

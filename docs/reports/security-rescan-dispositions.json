@@ -1,0 +1,1066 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-28",
+  "image": "sha256:2c958b3a0843762aeb66b6682f237da082ee4d96bea1db99d92c31dc59fd8b07",
+  "source_commit": "c9e40b3e37e3f8ae8e36308241883a705a26845c",
+  "scope": "application deployment assessment only; installed distro packages remain affected; not a Trivy ignore/VEX suppression file",
+  "supported_configuration_conditions": [
+    "Only the recorded image digest with current deployments/compose.yml",
+    "UID/GID10001, read-only root, cap_drop ALL, no-new-privileges",
+    "Only data and Litestream config mounts; no host PID/cgroup namespaces/devices/homed sockets",
+    "Fixed server/ops/Litestream command paths; no arbitrary shell/SQL/archive/terminfo/ACL interface",
+    "No privileged operator nsenter or custom fstab mount workflow in supported service scope; reassess if changed"
+  ],
+  "raw_high_package_records": 52,
+  "raw_critical_package_records": 0,
+  "distinct_cves": 13,
+  "dispositions": [
+    {
+      "id": "CVE-2025-69720",
+      "assessment": "not_affected_under_supported_configuration",
+      "system_package_fixed": false,
+      "rationale": "infocmp分析恶意terminfo字符串；工具存在，但服务不调用，也无对应输入路径。",
+      "raw_package_records": [
+        {
+          "VulnerabilityID": "CVE-2025-69720",
+          "PkgName": "libtinfo6",
+          "PkgID": "libtinfo6@6.5+20250216-2",
+          "InstalledVersion": "6.5+20250216-2",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "ncurses: ncurses: Buffer overflow vulnerability may lead to arbitrary code execution.",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2025-69720",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2025-69720",
+          "PkgName": "ncurses-base",
+          "PkgID": "ncurses-base@6.5+20250216-2",
+          "InstalledVersion": "6.5+20250216-2",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "ncurses: ncurses: Buffer overflow vulnerability may lead to arbitrary code execution.",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2025-69720",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2025-69720",
+          "PkgName": "ncurses-bin",
+          "PkgID": "ncurses-bin@6.5+20250216-2",
+          "InstalledVersion": "6.5+20250216-2",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "ncurses: ncurses: Buffer overflow vulnerability may lead to arbitrary code execution.",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2025-69720",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        }
+      ],
+      "official_reference": "https://security-tracker.debian.org/tracker/CVE-2025-69720",
+      "additional_official_references": [],
+      "evidence": [
+        "current-digest runtime component audit",
+        "current-digest extracted binary build-info/ldd",
+        "current-digest actual replicator/restored-server sandbox checks",
+        "fixed subprocess call inventory; current Compose/systemd units"
+      ]
+    },
+    {
+      "id": "CVE-2026-107494",
+      "assessment": "not_affected_under_supported_configuration",
+      "system_package_fixed": false,
+      "rationale": "OpenSSL QUIC重复连接ID帧导致队列增长；无libssl链接及OpenSSL QUIC调用路径。3.5.9仍受影响，官方计划2026-12-01发布修复，不能记为已修。",
+      "raw_package_records": [
+        {
+          "VulnerabilityID": "CVE-2026-107494",
+          "PkgName": "libssl3t64",
+          "PkgID": "libssl3t64@3.5.9-1~deb13u1",
+          "InstalledVersion": "3.5.9-1~deb13u1",
+          "FixedVersion": null,
+          "Status": "fix_deferred",
+          "Severity": "HIGH",
+          "Title": "openssl: OpenSSL: Denial of Service via unbounded QUIC frame queueing",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-107494",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2026-107494",
+          "PkgName": "openssl",
+          "PkgID": "openssl@3.5.9-1~deb13u1",
+          "InstalledVersion": "3.5.9-1~deb13u1",
+          "FixedVersion": null,
+          "Status": "fix_deferred",
+          "Severity": "HIGH",
+          "Title": "openssl: OpenSSL: Denial of Service via unbounded QUIC frame queueing",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-107494",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2026-107494",
+          "PkgName": "openssl-provider-legacy",
+          "PkgID": "openssl-provider-legacy@3.5.9-1~deb13u1",
+          "InstalledVersion": "3.5.9-1~deb13u1",
+          "FixedVersion": null,
+          "Status": "fix_deferred",
+          "Severity": "HIGH",
+          "Title": "openssl: OpenSSL: Denial of Service via unbounded QUIC frame queueing",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-107494",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        }
+      ],
+      "official_reference": "https://openssl-library.org/news/secadv/20261124.txt",
+      "additional_official_references": [],
+      "evidence": [
+        "current-digest runtime component audit",
+        "current-digest extracted binary build-info/ldd",
+        "current-digest actual replicator/restored-server sandbox checks",
+        "fixed subprocess call inventory; current Compose/systemd units"
+      ]
+    },
+    {
+      "id": "CVE-2026-119373",
+      "assessment": "not_affected_under_supported_configuration",
+      "system_package_fixed": false,
+      "rationale": "系统SQLite FTS5/detail=none、负rowid及prefix MATCH组合越界；未加载系统库，应用与工具内嵌SQLite均为已修复3.54.1。",
+      "raw_package_records": [
+        {
+          "VulnerabilityID": "CVE-2026-119373",
+          "PkgName": "libsqlite3-0",
+          "PkgID": "libsqlite3-0@3.46.1-7+deb13u2",
+          "InstalledVersion": "3.46.1-7+deb13u2",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "sqlite: sqlite: Denial of service via heap-based buffer overflow in FTS5",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-119373",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        }
+      ],
+      "official_reference": "https://security-tracker.debian.org/tracker/CVE-2026-119373",
+      "additional_official_references": [
+        "https://sqlite.org/cves.html"
+      ],
+      "evidence": [
+        "current-digest runtime component audit",
+        "current-digest extracted binary build-info/ldd",
+        "current-digest actual replicator/restored-server sandbox checks",
+        "fixed subprocess call inventory; current Compose/systemd units"
+      ]
+    },
+    {
+      "id": "CVE-2026-119374",
+      "assessment": "not_affected_under_supported_configuration",
+      "system_package_fixed": false,
+      "rationale": "系统SQLite损坏FTS索引在secure-delete路径越界；未加载系统库，内嵌3.54.1超过官方修复下限3.54.0。",
+      "raw_package_records": [
+        {
+          "VulnerabilityID": "CVE-2026-119374",
+          "PkgName": "libsqlite3-0",
+          "PkgID": "libsqlite3-0@3.46.1-7+deb13u2",
+          "InstalledVersion": "3.46.1-7+deb13u2",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "sqlite: sqlite: Arbitrary code execution via corrupted FTS5 index",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-119374",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        }
+      ],
+      "official_reference": "https://security-tracker.debian.org/tracker/CVE-2026-119374",
+      "additional_official_references": [
+        "https://sqlite.org/cves.html"
+      ],
+      "evidence": [
+        "current-digest runtime component audit",
+        "current-digest extracted binary build-info/ldd",
+        "current-digest actual replicator/restored-server sandbox checks",
+        "fixed subprocess call inventory; current Compose/systemd units"
+      ]
+    },
+    {
+      "id": "CVE-2026-119379",
+      "assessment": "not_affected_under_supported_configuration",
+      "system_package_fixed": false,
+      "rationale": "系统SQLite session处理恶意changeset越界；实际内嵌3.54.1已修复，系统包告警保留。",
+      "raw_package_records": [
+        {
+          "VulnerabilityID": "CVE-2026-119379",
+          "PkgName": "libsqlite3-0",
+          "PkgID": "libsqlite3-0@3.46.1-7+deb13u2",
+          "InstalledVersion": "3.46.1-7+deb13u2",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "sqlite: sqlite: Arbitrary code execution via crafted session changesets",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-119379",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        }
+      ],
+      "official_reference": "https://security-tracker.debian.org/tracker/CVE-2026-119379",
+      "additional_official_references": [
+        "https://sqlite.org/cves.html"
+      ],
+      "evidence": [
+        "current-digest runtime component audit",
+        "current-digest extracted binary build-info/ldd",
+        "current-digest actual replicator/restored-server sandbox checks",
+        "fixed subprocess call inventory; current Compose/systemd units"
+      ]
+    },
+    {
+      "id": "CVE-2026-124709",
+      "assessment": "not_affected_under_supported_configuration",
+      "system_package_fixed": false,
+      "rationale": "OpenSSL QUIC拒绝流与RESET_STREAM交错导致长期保留状态；当前服务使用Go网络/TLS实现，无OpenSSL QUIC路径。",
+      "raw_package_records": [
+        {
+          "VulnerabilityID": "CVE-2026-124709",
+          "PkgName": "libssl3t64",
+          "PkgID": "libssl3t64@3.5.9-1~deb13u1",
+          "InstalledVersion": "3.5.9-1~deb13u1",
+          "FixedVersion": null,
+          "Status": "fix_deferred",
+          "Severity": "HIGH",
+          "Title": "openssl: openssl: Denial of Service via memory leak in QUIC stream handling",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-124709",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2026-124709",
+          "PkgName": "openssl",
+          "PkgID": "openssl@3.5.9-1~deb13u1",
+          "InstalledVersion": "3.5.9-1~deb13u1",
+          "FixedVersion": null,
+          "Status": "fix_deferred",
+          "Severity": "HIGH",
+          "Title": "openssl: openssl: Denial of Service via memory leak in QUIC stream handling",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-124709",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2026-124709",
+          "PkgName": "openssl-provider-legacy",
+          "PkgID": "openssl-provider-legacy@3.5.9-1~deb13u1",
+          "InstalledVersion": "3.5.9-1~deb13u1",
+          "FixedVersion": null,
+          "Status": "fix_deferred",
+          "Severity": "HIGH",
+          "Title": "openssl: openssl: Denial of Service via memory leak in QUIC stream handling",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-124709",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        }
+      ],
+      "official_reference": "https://openssl-library.org/news/secadv/20261117.txt",
+      "additional_official_references": [],
+      "evidence": [
+        "current-digest runtime component audit",
+        "current-digest extracted binary build-info/ldd",
+        "current-digest actual replicator/restored-server sandbox checks",
+        "fixed subprocess call inventory; current Compose/systemd units"
+      ]
+    },
+    {
+      "id": "CVE-2026-16742",
+      "assessment": "not_affected_under_supported_configuration",
+      "system_package_fixed": false,
+      "rationale": "homed管理用户通过未校验身份记录提权；镜像无homed/homework组件及相关管理用户，没有挂载宿主相关套接字。",
+      "raw_package_records": [
+        {
+          "VulnerabilityID": "CVE-2026-16742",
+          "PkgName": "libsystemd0",
+          "PkgID": "libsystemd0@257.13-1~deb13u1",
+          "InstalledVersion": "257.13-1~deb13u1",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "systemd: systemd-homed: Local privilege escalation via missing home-record signature verification",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-16742",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2026-16742",
+          "PkgName": "libudev1",
+          "PkgID": "libudev1@257.13-1~deb13u1",
+          "InstalledVersion": "257.13-1~deb13u1",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "systemd: systemd-homed: Local privilege escalation via missing home-record signature verification",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-16742",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        }
+      ],
+      "official_reference": "https://github.com/systemd/systemd/security/advisories/GHSA-jm29-p7hh-vjhv",
+      "additional_official_references": [],
+      "evidence": [
+        "current-digest runtime component audit",
+        "current-digest extracted binary build-info/ldd",
+        "current-digest actual replicator/restored-server sandbox checks",
+        "fixed subprocess call inventory; current Compose/systemd units"
+      ]
+    },
+    {
+      "id": "CVE-2026-54369",
+      "assessment": "not_affected_under_supported_configuration",
+      "system_package_fixed": false,
+      "rationale": "特权调用者通过旧pathname ACL API操作可替换路径；无libacl链接或ACL API/工具调用，升级2.4本身也不改变旧API语义。",
+      "raw_package_records": [
+        {
+          "VulnerabilityID": "CVE-2026-54369",
+          "PkgName": "libacl1",
+          "PkgID": "libacl1@2.3.2-2+b1",
+          "InstalledVersion": "2.3.2-2+b1",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "acl: Symlink traversal privilege escalation via libacl functions",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-54369",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        }
+      ],
+      "official_reference": "https://security-tracker.debian.org/tracker/CVE-2026-54369",
+      "additional_official_references": [],
+      "evidence": [
+        "current-digest runtime component audit",
+        "current-digest extracted binary build-info/ldd",
+        "current-digest actual replicator/restored-server sandbox checks",
+        "fixed subprocess call inventory; current Compose/systemd units"
+      ]
+    },
+    {
+      "id": "CVE-2026-76642",
+      "assessment": "not_affected_under_supported_configuration",
+      "system_package_fixed": false,
+      "rationale": "特权mount helper失败后仍执行X-mount后置操作；当前fstab无授权条目，无mount调用，服务NNP1且cap0。",
+      "raw_package_records": [
+        {
+          "VulnerabilityID": "CVE-2026-76642",
+          "PkgName": "bsdutils",
+          "PkgID": "bsdutils@1:2.41.5-0+deb13u1",
+          "InstalledVersion": "1:2.41.5-0+deb13u1",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-76642",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2026-76642",
+          "PkgName": "libblkid1",
+          "PkgID": "libblkid1@2.41.5-0+deb13u1",
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-76642",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2026-76642",
+          "PkgName": "liblastlog2-2",
+          "PkgID": "liblastlog2-2@2.41.5-0+deb13u1",
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-76642",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2026-76642",
+          "PkgName": "libmount1",
+          "PkgID": "libmount1@2.41.5-0+deb13u1",
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-76642",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2026-76642",
+          "PkgName": "libsmartcols1",
+          "PkgID": "libsmartcols1@2.41.5-0+deb13u1",
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-76642",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2026-76642",
+          "PkgName": "libuuid1",
+          "PkgID": "libuuid1@2.41.5-0+deb13u1",
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-76642",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2026-76642",
+          "PkgName": "login",
+          "PkgID": "login@1:4.16.0-2+really2.41.5-0+deb13u1",
+          "InstalledVersion": "1:4.16.0-2+really2.41.5-0+deb13u1",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-76642",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2026-76642",
+          "PkgName": "mount",
+          "PkgID": "mount@2.41.5-0+deb13u1",
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-76642",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2026-76642",
+          "PkgName": "util-linux",
+          "PkgID": "util-linux@2.41.5-0+deb13u1",
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-76642",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        }
+      ],
+      "official_reference": "https://github.com/util-linux/util-linux/security/advisories/GHSA-m25x-3hj9-m26f",
+      "additional_official_references": [],
+      "evidence": [
+        "current-digest runtime component audit",
+        "current-digest extracted binary build-info/ldd",
+        "current-digest actual replicator/restored-server sandbox checks",
+        "fixed subprocess call inventory; current Compose/systemd units"
+      ]
+    },
+    {
+      "id": "CVE-2026-78408",
+      "assessment": "not_affected_under_supported_configuration",
+      "system_package_fixed": false,
+      "rationale": "特权nsenter --join-cgroup预开FD跨降权继承；服务及定时器无此流程、无相关宿主挂载。cap0/NNP单独不能排除继承FD风险，新增root运维流程须重评。",
+      "raw_package_records": [
+        {
+          "VulnerabilityID": "CVE-2026-78408",
+          "PkgName": "bsdutils",
+          "PkgID": "bsdutils@1:2.41.5-0+deb13u1",
+          "InstalledVersion": "1:2.41.5-0+deb13u1",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78408",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2026-78408",
+          "PkgName": "libblkid1",
+          "PkgID": "libblkid1@2.41.5-0+deb13u1",
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78408",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2026-78408",
+          "PkgName": "liblastlog2-2",
+          "PkgID": "liblastlog2-2@2.41.5-0+deb13u1",
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78408",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2026-78408",
+          "PkgName": "libmount1",
+          "PkgID": "libmount1@2.41.5-0+deb13u1",
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78408",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2026-78408",
+          "PkgName": "libsmartcols1",
+          "PkgID": "libsmartcols1@2.41.5-0+deb13u1",
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78408",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2026-78408",
+          "PkgName": "libuuid1",
+          "PkgID": "libuuid1@2.41.5-0+deb13u1",
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78408",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2026-78408",
+          "PkgName": "login",
+          "PkgID": "login@1:4.16.0-2+really2.41.5-0+deb13u1",
+          "InstalledVersion": "1:4.16.0-2+really2.41.5-0+deb13u1",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78408",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2026-78408",
+          "PkgName": "mount",
+          "PkgID": "mount@2.41.5-0+deb13u1",
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78408",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2026-78408",
+          "PkgName": "util-linux",
+          "PkgID": "util-linux@2.41.5-0+deb13u1",
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78408",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        }
+      ],
+      "official_reference": "https://github.com/util-linux/util-linux/security/advisories/GHSA-55fx-f4gg-cfhj",
+      "additional_official_references": [],
+      "evidence": [
+        "current-digest runtime component audit",
+        "current-digest extracted binary build-info/ldd",
+        "current-digest actual replicator/restored-server sandbox checks",
+        "fixed subprocess call inventory; current Compose/systemd units"
+      ]
+    },
+    {
+      "id": "CVE-2026-78409",
+      "assessment": "not_affected_under_supported_configuration",
+      "system_package_fixed": false,
+      "rationale": "X-mount.subdir路径逃逸需要授权特权挂载流程；当前无该流程，不仅依赖版本范围差异作豁免。",
+      "raw_package_records": [
+        {
+          "VulnerabilityID": "CVE-2026-78409",
+          "PkgName": "bsdutils",
+          "PkgID": "bsdutils@1:2.41.5-0+deb13u1",
+          "InstalledVersion": "1:2.41.5-0+deb13u1",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78409",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2026-78409",
+          "PkgName": "libblkid1",
+          "PkgID": "libblkid1@2.41.5-0+deb13u1",
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78409",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2026-78409",
+          "PkgName": "liblastlog2-2",
+          "PkgID": "liblastlog2-2@2.41.5-0+deb13u1",
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78409",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2026-78409",
+          "PkgName": "libmount1",
+          "PkgID": "libmount1@2.41.5-0+deb13u1",
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78409",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2026-78409",
+          "PkgName": "libsmartcols1",
+          "PkgID": "libsmartcols1@2.41.5-0+deb13u1",
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78409",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2026-78409",
+          "PkgName": "libuuid1",
+          "PkgID": "libuuid1@2.41.5-0+deb13u1",
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78409",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2026-78409",
+          "PkgName": "login",
+          "PkgID": "login@1:4.16.0-2+really2.41.5-0+deb13u1",
+          "InstalledVersion": "1:4.16.0-2+really2.41.5-0+deb13u1",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78409",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2026-78409",
+          "PkgName": "mount",
+          "PkgID": "mount@2.41.5-0+deb13u1",
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78409",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2026-78409",
+          "PkgName": "util-linux",
+          "PkgID": "util-linux@2.41.5-0+deb13u1",
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78409",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        }
+      ],
+      "official_reference": "https://github.com/util-linux/util-linux/security/advisories/GHSA-8f2p-47x3-43mv",
+      "additional_official_references": [],
+      "evidence": [
+        "current-digest runtime component audit",
+        "current-digest extracted binary build-info/ldd",
+        "current-digest actual replicator/restored-server sandbox checks",
+        "fixed subprocess call inventory; current Compose/systemd units"
+      ]
+    },
+    {
+      "id": "CVE-2026-78410",
+      "assessment": "not_affected_under_supported_configuration",
+      "system_package_fixed": false,
+      "rationale": "fstab授权bind源可被替换，owner/group/mode作用到错误inode；当前fstab仅注释且无特权挂载或调用路径。",
+      "raw_package_records": [
+        {
+          "VulnerabilityID": "CVE-2026-78410",
+          "PkgName": "bsdutils",
+          "PkgID": "bsdutils@1:2.41.5-0+deb13u1",
+          "InstalledVersion": "1:2.41.5-0+deb13u1",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2026-78410",
+          "PkgName": "libblkid1",
+          "PkgID": "libblkid1@2.41.5-0+deb13u1",
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2026-78410",
+          "PkgName": "liblastlog2-2",
+          "PkgID": "liblastlog2-2@2.41.5-0+deb13u1",
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2026-78410",
+          "PkgName": "libmount1",
+          "PkgID": "libmount1@2.41.5-0+deb13u1",
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2026-78410",
+          "PkgName": "libsmartcols1",
+          "PkgID": "libsmartcols1@2.41.5-0+deb13u1",
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2026-78410",
+          "PkgName": "libuuid1",
+          "PkgID": "libuuid1@2.41.5-0+deb13u1",
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2026-78410",
+          "PkgName": "login",
+          "PkgID": "login@1:4.16.0-2+really2.41.5-0+deb13u1",
+          "InstalledVersion": "1:4.16.0-2+really2.41.5-0+deb13u1",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2026-78410",
+          "PkgName": "mount",
+          "PkgID": "mount@2.41.5-0+deb13u1",
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2026-78410",
+          "PkgName": "util-linux",
+          "PkgID": "util-linux@2.41.5-0+deb13u1",
+          "InstalledVersion": "2.41.5-0+deb13u1",
+          "FixedVersion": null,
+          "Status": "affected",
+          "Severity": "HIGH",
+          "Title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        }
+      ],
+      "official_reference": "https://github.com/util-linux/util-linux/security/advisories/GHSA-rh77-686x-2f2m",
+      "additional_official_references": [],
+      "evidence": [
+        "current-digest runtime component audit",
+        "current-digest extracted binary build-info/ldd",
+        "current-digest actual replicator/restored-server sandbox checks",
+        "fixed subprocess call inventory; current Compose/systemd units"
+      ]
+    },
+    {
+      "id": "CVE-2026-9538",
+      "assessment": "not_affected_under_supported_configuration",
+      "system_package_fixed": false,
+      "rationale": "Perl Archive::Tar读恶意尺寸字段耗尽内存；镜像缺少该模块，服务不调用Perl。",
+      "raw_package_records": [
+        {
+          "VulnerabilityID": "CVE-2026-9538",
+          "PkgName": "perl-base",
+          "PkgID": "perl-base@5.40.1-6+deb13u1",
+          "InstalledVersion": "5.40.1-6+deb13u1",
+          "FixedVersion": null,
+          "Status": "fix_deferred",
+          "Severity": "HIGH",
+          "Title": "perl-Archive-Tar: perl-Archive-Tar: Denial of Service via crafted tar header with large entry size",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-9538",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        }
+      ],
+      "official_reference": "https://security-tracker.debian.org/tracker/CVE-2026-9538",
+      "additional_official_references": [],
+      "evidence": [
+        "current-digest runtime component audit",
+        "current-digest extracted binary build-info/ldd",
+        "current-digest actual replicator/restored-server sandbox checks",
+        "fixed subprocess call inventory; current Compose/systemd units"
+      ]
+    }
+  ],
+  "remaining_applicable_high_critical_ids": []
+}
