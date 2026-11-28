@@ -2,7 +2,7 @@
 
 ## 运行前提
 
-生产目标是 Linux 单机、本地磁盘、单应用写入者及单 Litestream 复制者。Windows 本地开发需 Go 1.27.1 和可用的 GCC/G++；容器构建包含工具链。数据库迁移仅由 ops 执行，服务不会自动建库或迁移。
+生产目标是 Linux 单机、本地磁盘、单应用写入者及单 Litestream 复制者。Windows 本地开发需 Go 1.27.4 和可用的 GCC/G++；容器构建包含工具链。数据库迁移仅由 ops 执行，服务不会自动建库或迁移。
 
 ```powershell
 go test -tags sqlite_fts5 ./...
@@ -16,6 +16,8 @@ docker build -f deployments/Dockerfile -t opensource-hub:p0 .
 GoJieba 本地默认读取模块缓存中的固定版本词典；打包运行时设置 `JIEBA_DICT_DIR`。镜像包含五份 `*.utf8` 词典，运行用户为 `10001:10001`，根文件系统只读，只有数据卷和受限 `/tmp` 可写。P0 仅开放 `/healthz` 和 `/readyz`，业务接口留待后续阶段。
 
 SQLite 数据卷必须是 Linux 本地文件系统。此次 Docker Desktop 实测中，将 Windows 主机目录 bind 到 Linux 容器首次创建 WAL 时触发 SIGBUS；同一镜像改用 Docker 本地命名卷后 init、启动、export 和 restore-check 通过。Windows 开发使用原生服务，或为 Linux 容器选择 Docker 命名卷；不要照搬下文生产 Linux 的目录 bind 示例到跨系统共享文件路径。
+
+当前生产候选须使用现有Dockerfile的独立tool module安全重编及受限Compose，核对[最新安全处置记录](reports/security-refresh-2026-11-28.md)中的digest。CLI同为0.5.18的上游预编译包未包含本项目锁定的依赖升级。
 
 ## 首次部署
 

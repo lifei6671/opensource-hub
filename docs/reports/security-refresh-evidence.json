@@ -1,0 +1,886 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-28",
+  "image": "sha256:8f9aab2c4477a58acfa2d3613602395005dd5c1a620ffd323b8c88a927498fad",
+  "manifest": "sha256:41022c4bfea3a3aef7793ec00c46d38897edb1bc98497e40f6f83e61c750ee67",
+  "app_base": "Debian13.8",
+  "go": "1.27.4",
+  "govulncheck": {
+    "app_source": {
+      "config": {
+        "protocol_version": "v1.0.0",
+        "scanner_name": "govulncheck",
+        "scanner_version": "v1.10.0",
+        "db": "https://vuln.go.dev",
+        "db_last_modified": "2026-11-24T15:56:00Z",
+        "go_version": "go1.27.4",
+        "scan_level": "symbol",
+        "scan_mode": "source"
+      },
+      "finding_records": 0,
+      "advisories": []
+    },
+    "tool_source": {
+      "config": {
+        "protocol_version": "v1.0.0",
+        "scanner_name": "govulncheck",
+        "scanner_version": "v1.10.0",
+        "db": "https://vuln.go.dev",
+        "db_last_modified": "2026-11-24T15:56:00Z",
+        "go_version": "go1.27.4",
+        "scan_level": "symbol",
+        "scan_mode": "source"
+      },
+      "finding_records": 0,
+      "advisories": []
+    },
+    "server": {
+      "config": {
+        "protocol_version": "v1.0.0",
+        "scanner_name": "govulncheck",
+        "scanner_version": "v1.10.0",
+        "db": "https://vuln.go.dev",
+        "db_last_modified": "2026-11-24T15:56:00Z",
+        "scan_level": "symbol",
+        "scan_mode": "binary"
+      },
+      "finding_records": 0,
+      "advisories": []
+    },
+    "ops": {
+      "config": {
+        "protocol_version": "v1.0.0",
+        "scanner_name": "govulncheck",
+        "scanner_version": "v1.10.0",
+        "db": "https://vuln.go.dev",
+        "db_last_modified": "2026-11-24T15:56:00Z",
+        "scan_level": "symbol",
+        "scan_mode": "binary"
+      },
+      "finding_records": 0,
+      "advisories": []
+    },
+    "litestream": {
+      "config": {
+        "protocol_version": "v1.0.0",
+        "scanner_name": "govulncheck",
+        "scanner_version": "v1.10.0",
+        "db": "https://vuln.go.dev",
+        "db_last_modified": "2026-11-24T15:56:00Z",
+        "scan_level": "symbol",
+        "scan_mode": "binary"
+      },
+      "finding_records": 0,
+      "advisories": []
+    }
+  },
+  "binaries": {
+    "server": {
+      "sha256": "dabb69650489aad44774b135e831c70c943eb66bcce9e64013ce6d5cd4750c14",
+      "go_build_info": "F:\\wx_lifeilin\\github.com\\lifei6671\\opensource-hub\\.local\\security-refresh-image-scan-final\\server: go1.27.4\n\tpath\tgithub.com/lifei6671/opensource-hub/cmd/server\n\tmod\tgithub.com/lifei6671/opensource-hub\t(devel)\t\n\tdep\tgithub.com/aws/aws-sdk-go-v2\tv1.48.1\th1:j6ro6IvbxUe8BCulc/6uWMrhmx6+i5HNIc1GZEJRT9k=\n\tdep\tgithub.com/aws/aws-sdk-go-v2/aws/protocol/eventstream\tv1.7.28\th1:/LppjvqoI0KYB6gDrG/b77okSNPrVJI7CJtK5ITYoZ0=\n\tdep\tgithub.com/aws/aws-sdk-go-v2/credentials\tv1.21.4\th1:FWXJfHDIHV4r5GfgOqvkr+4EddYMT9ZRzIemxwoiPzg=\n\tdep\tgithub.com/aws/aws-sdk-go-v2/internal/configsources\tv1.5.13\th1:ZFqKPVQYSIYOXVoG/YRGXYNPqcGslzu/N2J3kev/Djc=\n\tdep\tgithub.com/aws/aws-sdk-go-v2/internal/endpoints/v2\tv2.8.13\th1:0pHWAgLjLZWSc9GtdpMVFT7bvpUcm9xZYcaJ9bmyLGo=\n\tdep\tgithub.com/aws/aws-sdk-go-v2/internal/v4a\tv1.5.13\th1:a6vUTTG7Vsf0LTCuy/GPJsLhz3L6YcS1WkwR5Nxyz8g=\n\tdep\tgithub.com/aws/aws-sdk-go-v2/service/internal/accept-encoding\tv1.13.26\th1:PgkTkbD4VhN7KX1fQXiNMsSZqPnEfXmi+UuISMDEuy8=\n\tdep\tgithub.com/aws/aws-sdk-go-v2/service/internal/checksum\tv1.11.14\th1:xZolVZk8AKg8m9Axl7IZreaUEOrFmomgaXjWzpiAiWM=\n\tdep\tgithub.com/aws/aws-sdk-go-v2/service/internal/presigned-url\tv1.14.13\th1:D67JeihKdQFL5Zks8rFmf0V0sOZO+iAOjQUW03O3R2E=\n\tdep\tgithub.com/aws/aws-sdk-go-v2/service/internal/s3shared\tv1.20.13\th1:MJaFheEZeJDd2qGObzRjsCdDTvRzApb6EqwZ5yBHzwE=\n\tdep\tgithub.com/aws/aws-sdk-go-v2/service/s3\tv1.116.1\th1:qFQ1JjNGG8fdKBFNdQ641PXCaPdDulXlIpk3kntgqb0=\n\tdep\tgithub.com/aws/smithy-go\tv1.28.10\th1:SfPnj8fGCVAI/P5YC4/1JjuMsucbPp2dROnSTYNo2PE=\n\tdep\tgithub.com/aymerick/douceur\tv0.2.0\th1:Mv+mAeH1Q+n9Fr+oyamOlAkUNPWPlA8PPGR0QAaYuPk=\n\tdep\tgithub.com/doyensec/safeurl\tv0.2.5\th1:kKu0JNQy0tJ8jkDyB5h6Aml9vWWniq+mpoa12EGLcOQ=\n\tdep\tgithub.com/gabriel-vasile/mimetype\tv1.4.12\th1:e9hWvmLYvtp846tLHam2o++qitpguFiYCKbn0w9jyqw=\n\tdep\tgithub.com/gin-contrib/sse\tv1.1.0\th1:n0w2GMuUpWDVp7qSpvze6fAu9iRxJY4Hmj6AmBOU05w=\n\tdep\tgithub.com/gin-gonic/gin\tv1.12.0\th1:b3YAbrZtnf8N//yjKeU2+MQsh2mY5htkZidOM7O0wG8=\n\tdep\tgithub.com/go-playground/locales\tv0.14.1\th1:EWaQ/wswjilfKLTECiXz7Rh+3BjFhfDFKv/oXslEjJA=\n\tdep\tgithub.com/go-playground/universal-translator\tv0.18.1\th1:Bcnm0ZwsGyWbCzImXv+pAJnYK9S473LQFuzCbDbfSFY=\n\tdep\tgithub.com/go-playground/validator/v10\tv10.30.1\th1:f3zDSN/zOma+w6+1Wswgd9fLkdwy06ntQJp0BBvFG0w=\n\tdep\tgithub.com/goccy/go-yaml\tv1.19.2\th1:PmFC1S6h8ljIz6gMRBopkjP1TVT7xuwrButHID66PoM=\n\tdep\tgithub.com/gofrs/flock\tv0.13.2\th1:9o62TArG4T0f8L46kSf8sLtNUGvJEfiCK9md7/ilko0=\n\tdep\tgithub.com/google/uuid\tv1.6.0\th1:NIvaJDMOsjHA8n1jAhLSgzrAzy1Hgr+hNrb57e+94F0=\n\tdep\tgithub.com/gorilla/css\tv1.0.1\th1:ntNaBIghp6JmvWnxbZKANoLyuXTPZ4cAMlo6RyhlbO8=\n\tdep\tgithub.com/jinzhu/inflection\tv1.0.0\th1:K317FqzuhWc8YvSVlFMCCUb36O/S9MCKRDI7QkRKD/E=\n\tdep\tgithub.com/jinzhu/now\tv1.1.5\th1:/o9tlHleP7gOFmsnYNz3RGnqzefHA47wQpKrrdTIwXQ=\n\tdep\tgithub.com/leodido/go-urn\tv1.4.0\th1:WT9HwE9SGECu3lg4d/dIA+jxlljEa1/ffXKmRjqdmIQ=\n\tdep\tgithub.com/mattn/go-isatty\tv0.0.24\th1:tGZZoVgT/KiqK1c8ocVLeDS8BSWMRd47J3Lbz7vsReI=\n\tdep\tgithub.com/mattn/go-sqlite3\tv1.14.53\th1:mnTM0owzUMrKuLo+0w51NUiB0ir2Fo7kFXlPt/l3BGs=\n\tdep\tgithub.com/mfridman/interpolate\tv0.2.0\th1:HM9ID8p6CUxoMJX+fECOtGQ2Mu7TW/GIMPyu48nnvUg=\n\tdep\tgithub.com/microcosm-cc/bluemonday\tv1.0.27\th1:MpEUotklkwCSLeH+Qdx1VJgNqLlpY2KXwXFM08ygZfk=\n\tdep\tgithub.com/pelletier/go-toml/v2\tv2.2.4\th1:mye9XuhQ6gvn5h28+VilKrrPoQVanw5PMw/TB0t5Ec4=\n\tdep\tgithub.com/pressly/goose/v3\tv3.30.2\th1:BybLz+oUOSFZcyEa5J8Mn8CCafx9/9pG7ga9bAHCgM4=\n\tdep\tgithub.com/quic-go/qpack\tv0.6.0\th1:g7W+BMYynC1LbYLSqRt8PBg5Tgwxn214ZZR34VIOjz8=\n\tdep\tgithub.com/quic-go/quic-go\tv0.59.1\th1:0Gmua0HW1Tv7ANR7hUYwRyD0MG5OJfgvYSZasGZzBic=\n\tdep\tgithub.com/yanyiwu/gojieba\tv1.4.7\th1:2YkXELcYLTE0SJetq6xv4MjpEikWga6VpFn4jIFFQ/k=\n\tdep\tgithub.com/yuin/goldmark\tv1.8.7\th1:XT/tNqCIbabh0ln675w4x3dv04kQBKi8NwYqi9IJaxI=\n\tdep\tgo.mongodb.org/mongo-driver/v2\tv2.5.0\th1:yXUhImUjjAInNcpTcAlPHiT7bIXhshCTL3jVBkF3xaE=\n\tdep\tgo.uber.org/multierr\tv1.11.0\th1:blXXJkSxSSfBVBlC76pxqeO+LN3aDfLQo+309xJstO0=\n\tdep\tgo.uber.org/zap\tv1.28.0\th1:IZzaP1Fv73/T/pBMLk4VutPl36uNC+OSUh3JLG3FIjo=\n\tdep\tgolang.org/x/crypto\tv0.59.0\th1:xS2jhqYbzNrpvkWP2YTDf4TJwBy3ykR03i8vFDxEc7c=\n\tdep\tgolang.org/x/image\tv0.48.0\th1:1AvuPcuoOTJpA7s4VZ5umrb90T3So0rkB/bSGmxkxik=\n\tdep\tgolang.org/x/net\tv0.63.0\th1:HCoTmNh9EpD1PpK8gBNFY4gcTY4N+KQEO8ylfIKqFJ0=\n\tdep\tgolang.org/x/sync\tv0.25.0\th1:dJnifr0nMV8/SBnBvdo4eSGGnrc3O4FFx6IqvtLcmRs=\n\tdep\tgolang.org/x/sys\tv0.50.0\th1:dkKZEFTEKaLr1sjhs0WiKqoi8Jj5nHbS3Njmx1UoMJs=\n\tdep\tgolang.org/x/text\tv0.44.0\th1:YItdp/mQNGnsmrgpcdA5yQ3bnRxCfo/Tj/iByGW9GGo=\n\tdep\tgolang.org/x/time\tv0.16.0\th1:vMb6ptszcQMkcwiRTAuNNU50gom6++Q/6gY2hDM6VDE=\n\tdep\tgoogle.golang.org/protobuf\tv1.36.12\th1:pJOKDDOyeXErUroCihFAd5LQuwXBSpVnKGrj5o/fwxc=\n\tdep\tgorm.io/driver/sqlite\tv1.6.0\th1:WHRRrIiulaPiPFmDcod6prc4l2VGVWHz80KspNsxSfQ=\n\tdep\tgorm.io/gorm\tv1.31.2\th1:3o8FXNo9v9S858gil+3LlZA1LkCOzgb4g5BL64FgaCo=\n\tbuild\t-buildmode=exe\n\tbuild\t-compiler=gc\n\tbuild\t-tags=sqlite_fts5,nomsgpack\n\tbuild\t-trimpath=true\n\tbuild\tCGO_ENABLED=1\n\tbuild\tGOARCH=amd64\n\tbuild\tGOOS=linux\n\tbuild\tGOAMD64=v1\n"
+    },
+    "ops": {
+      "sha256": "a85e5e3e59c51f5e192c2e05f2047ff9d01ece7e32c63ca889ef20f1eb4e17cb",
+      "go_build_info": "F:\\wx_lifeilin\\github.com\\lifei6671\\opensource-hub\\.local\\security-refresh-image-scan-final\\ops: go1.27.4\n\tpath\tgithub.com/lifei6671/opensource-hub/cmd/ops\n\tmod\tgithub.com/lifei6671/opensource-hub\t(devel)\t\n\tdep\tgithub.com/aws/aws-sdk-go-v2\tv1.48.1\th1:j6ro6IvbxUe8BCulc/6uWMrhmx6+i5HNIc1GZEJRT9k=\n\tdep\tgithub.com/aws/aws-sdk-go-v2/aws/protocol/eventstream\tv1.7.28\th1:/LppjvqoI0KYB6gDrG/b77okSNPrVJI7CJtK5ITYoZ0=\n\tdep\tgithub.com/aws/aws-sdk-go-v2/credentials\tv1.21.4\th1:FWXJfHDIHV4r5GfgOqvkr+4EddYMT9ZRzIemxwoiPzg=\n\tdep\tgithub.com/aws/aws-sdk-go-v2/internal/configsources\tv1.5.13\th1:ZFqKPVQYSIYOXVoG/YRGXYNPqcGslzu/N2J3kev/Djc=\n\tdep\tgithub.com/aws/aws-sdk-go-v2/internal/endpoints/v2\tv2.8.13\th1:0pHWAgLjLZWSc9GtdpMVFT7bvpUcm9xZYcaJ9bmyLGo=\n\tdep\tgithub.com/aws/aws-sdk-go-v2/internal/v4a\tv1.5.13\th1:a6vUTTG7Vsf0LTCuy/GPJsLhz3L6YcS1WkwR5Nxyz8g=\n\tdep\tgithub.com/aws/aws-sdk-go-v2/service/internal/accept-encoding\tv1.13.26\th1:PgkTkbD4VhN7KX1fQXiNMsSZqPnEfXmi+UuISMDEuy8=\n\tdep\tgithub.com/aws/aws-sdk-go-v2/service/internal/checksum\tv1.11.14\th1:xZolVZk8AKg8m9Axl7IZreaUEOrFmomgaXjWzpiAiWM=\n\tdep\tgithub.com/aws/aws-sdk-go-v2/service/internal/presigned-url\tv1.14.13\th1:D67JeihKdQFL5Zks8rFmf0V0sOZO+iAOjQUW03O3R2E=\n\tdep\tgithub.com/aws/aws-sdk-go-v2/service/internal/s3shared\tv1.20.13\th1:MJaFheEZeJDd2qGObzRjsCdDTvRzApb6EqwZ5yBHzwE=\n\tdep\tgithub.com/aws/aws-sdk-go-v2/service/s3\tv1.116.1\th1:qFQ1JjNGG8fdKBFNdQ641PXCaPdDulXlIpk3kntgqb0=\n\tdep\tgithub.com/aws/smithy-go\tv1.28.10\th1:SfPnj8fGCVAI/P5YC4/1JjuMsucbPp2dROnSTYNo2PE=\n\tdep\tgithub.com/goccy/go-yaml\tv1.19.2\th1:PmFC1S6h8ljIz6gMRBopkjP1TVT7xuwrButHID66PoM=\n\tdep\tgithub.com/gofrs/flock\tv0.13.2\th1:9o62TArG4T0f8L46kSf8sLtNUGvJEfiCK9md7/ilko0=\n\tdep\tgithub.com/google/uuid\tv1.6.0\th1:NIvaJDMOsjHA8n1jAhLSgzrAzy1Hgr+hNrb57e+94F0=\n\tdep\tgithub.com/jinzhu/inflection\tv1.0.0\th1:K317FqzuhWc8YvSVlFMCCUb36O/S9MCKRDI7QkRKD/E=\n\tdep\tgithub.com/jinzhu/now\tv1.1.5\th1:/o9tlHleP7gOFmsnYNz3RGnqzefHA47wQpKrrdTIwXQ=\n\tdep\tgithub.com/mattn/go-sqlite3\tv1.14.53\th1:mnTM0owzUMrKuLo+0w51NUiB0ir2Fo7kFXlPt/l3BGs=\n\tdep\tgithub.com/mfridman/interpolate\tv0.2.0\th1:HM9ID8p6CUxoMJX+fECOtGQ2Mu7TW/GIMPyu48nnvUg=\n\tdep\tgithub.com/pressly/goose/v3\tv3.30.2\th1:BybLz+oUOSFZcyEa5J8Mn8CCafx9/9pG7ga9bAHCgM4=\n\tdep\tgithub.com/yanyiwu/gojieba\tv1.4.7\th1:2YkXELcYLTE0SJetq6xv4MjpEikWga6VpFn4jIFFQ/k=\n\tdep\tgo.uber.org/multierr\tv1.11.0\th1:blXXJkSxSSfBVBlC76pxqeO+LN3aDfLQo+309xJstO0=\n\tdep\tgolang.org/x/crypto\tv0.59.0\th1:xS2jhqYbzNrpvkWP2YTDf4TJwBy3ykR03i8vFDxEc7c=\n\tdep\tgolang.org/x/sync\tv0.25.0\th1:dJnifr0nMV8/SBnBvdo4eSGGnrc3O4FFx6IqvtLcmRs=\n\tdep\tgolang.org/x/sys\tv0.50.0\th1:dkKZEFTEKaLr1sjhs0WiKqoi8Jj5nHbS3Njmx1UoMJs=\n\tdep\tgolang.org/x/text\tv0.44.0\th1:YItdp/mQNGnsmrgpcdA5yQ3bnRxCfo/Tj/iByGW9GGo=\n\tdep\tgorm.io/driver/sqlite\tv1.6.0\th1:WHRRrIiulaPiPFmDcod6prc4l2VGVWHz80KspNsxSfQ=\n\tdep\tgorm.io/gorm\tv1.31.2\th1:3o8FXNo9v9S858gil+3LlZA1LkCOzgb4g5BL64FgaCo=\n\tbuild\t-buildmode=exe\n\tbuild\t-compiler=gc\n\tbuild\t-tags=sqlite_fts5,nomsgpack\n\tbuild\t-trimpath=true\n\tbuild\tCGO_ENABLED=1\n\tbuild\tGOARCH=amd64\n\tbuild\tGOOS=linux\n\tbuild\tGOAMD64=v1\n"
+    },
+    "litestream": {
+      "sha256": "82bfd2cc1dc079c39a0853318c236ffe52d6da3b2d9c6906ade087c77983856d",
+      "go_build_info": "F:\\wx_lifeilin\\github.com\\lifei6671\\opensource-hub\\.local\\security-refresh-image-scan-final\\litestream: go1.27.4\n\tpath\tgithub.com/benbjohnson/litestream/cmd/litestream\n\tmod\tgithub.com/benbjohnson/litestream\tv0.5.18\th1:kelmbbFQvlgrm8dRrpt9bqvDrJ69OgWQca8hSflNF2U=\n\tdep\tcel.dev/expr\tv0.25.2\th1:K6j46C81hXtZQfuX60cVWQFBJahKSE2gfRbNuvr5bFs=\n\tdep\tcloud.google.com/go\tv0.121.6\th1:waZiuajrI28iAf40cWgycWNgaXPO06dupuS+sgibK6c=\n\tdep\tcloud.google.com/go/auth\tv0.18.2\th1:+Nbt5Ev0xEqxlNjd6c+yYUeosQ5TtEUaNcN/3FozlaM=\n\tdep\tcloud.google.com/go/auth/oauth2adapt\tv0.2.8\th1:keo8NaayQZ6wimpNSmW5OPc283g65QNIiLpZnkHRbnc=\n\tdep\tcloud.google.com/go/compute/metadata\tv0.9.0\th1:pDUj4QMoPejqq20dK0Pg2N4yG9zIkYGdBtwLoEkH9Zs=\n\tdep\tcloud.google.com/go/iam\tv1.5.3\th1:+vMINPiDF2ognBJ97ABAYYwRgsaqxPbQDlMnbHMjolc=\n\tdep\tcloud.google.com/go/monitoring\tv1.24.3\th1:dde+gMNc0UhPZD1Azu6at2e79bfdztVDS5lvhOdsgaE=\n\tdep\tcloud.google.com/go/storage\tv1.56.0\th1:iixmq2Fse2tqxMbWhLWC9HfBj1qdxqAmiK8/eqtsLxI=\n\tdep\tgithub.com/Azure/azure-sdk-for-go/sdk/azcore\tv1.18.2\th1:Hr5FTipp7SL07o2FvoVOX9HRiRH3CR3Mj8pxqCcdD5A=\n\tdep\tgithub.com/Azure/azure-sdk-for-go/sdk/azidentity\tv1.11.0\th1:MhRfI58HblXzCtWEZCO0feHs8LweePB3s90r7WaR1KU=\n\tdep\tgithub.com/Azure/azure-sdk-for-go/sdk/internal\tv1.11.2\th1:9iefClla7iYpfYWdzPCRDozdmndjTm8DXdpCzPajMgA=\n\tdep\tgithub.com/Azure/azure-sdk-for-go/sdk/storage/azblob\tv1.6.2\th1:FwladfywkNirM+FZYLBR2kBz5C8Tg0fw5w5Y7meRXWI=\n\tdep\tgithub.com/AzureAD/microsoft-authentication-library-for-go\tv1.4.2\th1:oygO0locgZJe7PpYPXT5A29ZkwJaPqcva7BVeemZOZs=\n\tdep\tgithub.com/GoogleCloudPlatform/opentelemetry-operations-go/detectors/gcp\tv1.33.0\th1:l7+6kwRMJNwdCvYdDl7Eax+wzEYHSnNY7zrrfbhDdTA=\n\tdep\tgithub.com/GoogleCloudPlatform/opentelemetry-operations-go/exporter/metric\tv0.53.0\th1:owcC2UnmsZycprQ5RfRgjydWhuoxg71LUfyiQdijZuM=\n\tdep\tgithub.com/GoogleCloudPlatform/opentelemetry-operations-go/internal/resourcemapping\tv0.53.0\th1:Ron4zCA/yk6U7WOBXhTJcDpsUBG9npumK6xw2auFltQ=\n\tdep\tgithub.com/MadAppGang/httplog\tv1.3.0\th1:1XU54TO8kiqTeO+7oZLKAM3RP/cJ7SadzslRcKspVHo=\n\tdep\tgithub.com/TylerBrock/colorjson\tv0.0.0-20200706003622-8a50f05110d2\th1:ZBbLwSJqkHBuFDA6DUhhse0IGJ7T5bemHyNILUjvOq4=\n\tdep\tgithub.com/aliyun/alibabacloud-oss-go-sdk-v2\tv1.3.0\th1:wQlqotpyjYPjJz+Noh5bRu7Snmydk8SKC5Z6u1CR20Y=\n\tdep\tgithub.com/aws/aws-sdk-go-v2\tv1.41.5\th1:dj5kopbwUsVUVFgO4Fi5BIT3t4WyqIDjGKCangnV/yY=\n\tdep\tgithub.com/aws/aws-sdk-go-v2/aws/protocol/eventstream\tv1.7.8\th1:eBMB84YGghSocM7PsjmmPffTa+1FBUeNvGvFou6V/4o=\n\tdep\tgithub.com/aws/aws-sdk-go-v2/config\tv1.32.6\th1:hFLBGUKjmLAekvi1evLi5hVvFQtSo3GYwi+Bx4lpJf8=\n\tdep\tgithub.com/aws/aws-sdk-go-v2/credentials\tv1.19.6\th1:F9vWao2TwjV2MyiyVS+duza0NIRtAslgLUM0vTA1ZaE=\n\tdep\tgithub.com/aws/aws-sdk-go-v2/feature/ec2/imds\tv1.18.16\th1:80+uETIWS1BqjnN9uJ0dBUaETh+P1XwFy5vwHwK5r9k=\n\tdep\tgithub.com/aws/aws-sdk-go-v2/feature/s3/manager\tv1.20.18\th1:9vWXHtaepwoAl/UuKzxwgOoJDXPCC3hvgNMfcmdS2Tk=\n\tdep\tgithub.com/aws/aws-sdk-go-v2/internal/configsources\tv1.4.21\th1:Rgg6wvjjtX8bNHcvi9OnXWwcE0a2vGpbwmtICOsvcf4=\n\tdep\tgithub.com/aws/aws-sdk-go-v2/internal/endpoints/v2\tv2.7.21\th1:PEgGVtPoB6NTpPrBgqSE5hE/o47Ij9qk/SEZFbUOe9A=\n\tdep\tgithub.com/aws/aws-sdk-go-v2/internal/ini\tv1.8.4\th1:WKuaxf++XKWlHWu9ECbMlha8WOEGm0OUEZqm4K/Gcfk=\n\tdep\tgithub.com/aws/aws-sdk-go-v2/internal/v4a\tv1.4.22\th1:rWyie/PxDRIdhNf4DzRk0lvjVOqFJuNnO8WwaIRVxzQ=\n\tdep\tgithub.com/aws/aws-sdk-go-v2/service/internal/accept-encoding\tv1.13.7\th1:5EniKhLZe4xzL7a+fU3C2tfUN4nWIqlLesfrjkuPFTY=\n\tdep\tgithub.com/aws/aws-sdk-go-v2/service/internal/checksum\tv1.9.13\th1:JRaIgADQS/U6uXDqlPiefP32yXTda7Kqfx+LgspooZM=\n\tdep\tgithub.com/aws/aws-sdk-go-v2/service/internal/presigned-url\tv1.13.21\th1:c31//R3xgIJMSC8S6hEVq+38DcvUlgFY0FM6mSI5oto=\n\tdep\tgithub.com/aws/aws-sdk-go-v2/service/internal/s3shared\tv1.19.21\th1:ZlvrNcHSFFWURB8avufQq9gFsheUgjVD9536obIknfM=\n\tdep\tgithub.com/aws/aws-sdk-go-v2/service/s3\tv1.97.3\th1:HwxWTbTrIHm5qY+CAEur0s/figc3qwvLWsNkF4RPToo=\n\tdep\tgithub.com/aws/aws-sdk-go-v2/service/signin\tv1.0.4\th1:HpI7aMmJ+mm1wkSHIA2t5EaFFv5EFYXePW30p1EIrbQ=\n\tdep\tgithub.com/aws/aws-sdk-go-v2/service/sso\tv1.30.8\th1:aM/Q24rIlS3bRAhTyFurowU8A0SMyGDtEOY/l/s/1Uw=\n\tdep\tgithub.com/aws/aws-sdk-go-v2/service/ssooidc\tv1.35.12\th1:AHDr0DaHIAo8c9t1emrzAlVDFp+iMMKnPdYy6XO4MCE=\n\tdep\tgithub.com/aws/aws-sdk-go-v2/service/sts\tv1.41.5\th1:SciGFVNZ4mHdm7gpD1dgZYnCuVdX1s+lFTg4+4DOy70=\n\tdep\tgithub.com/aws/smithy-go\tv1.24.2\th1:FzA3bu/nt/vDvmnkg+R8Xl46gmzEDam6mZ1hzmwXFng=\n\tdep\tgithub.com/beorn7/perks\tv1.0.1\th1:VlbKKnNfV8bJzeqoa4cOKqO6bYr3WgKZxO8Z16+hsOM=\n\tdep\tgithub.com/cespare/xxhash/v2\tv2.3.0\th1:UL815xU9SqsFlibzuggzjXhog7bL6oX9BbNZnL2UFvs=\n\tdep\tgithub.com/cncf/xds/go\tv0.0.0-20260202195803-dba9d589def2\th1:aBangftG7EVZoUb69Os8IaYg++6uMOdKK83QtkkvJik=\n\tdep\tgithub.com/dustin/go-humanize\tv1.1.0\th1:dbKTrvD0klcbBV/h4AWJdMuZogJACoMlvWIWZ5b2xWg=\n\tdep\tgithub.com/envoyproxy/go-control-plane/envoy\tv1.37.0\th1:u3riX6BoYRfF4Dr7dwSOroNfdSbEPe9Yyl09/B6wBrQ=\n\tdep\tgithub.com/envoyproxy/protoc-gen-validate\tv1.3.3\th1:MVQghNeW+LZcmXe7SY1V36Z+WFMDjpqGAGacLe2T0ds=\n\tdep\tgithub.com/fatih/color\tv1.13.0\th1:8LOYc1KYPPmyKMuN8QV2DNRWNbLo6LZ0iLs8+mlH53w=\n\tdep\tgithub.com/felixge/httpsnoop\tv1.0.4\th1:NFTV2Zj1bL4mc9sqWACXbQFVBBg2W3GPvqp8/ESS2Wg=\n\tdep\tgithub.com/fsnotify/fsnotify\tv1.7.0\th1:8JEhPFa5W2WU7YfeZzPNqzMP6Lwt7L2715Ggo0nosvA=\n\tdep\tgithub.com/go-jose/go-jose/v4\tv4.1.9\th1:pKfeQkig1NmgK4hJrZYXLEYURXfoJB61Larw0uIW4gY=\n\tdep\tgithub.com/go-logr/logr\tv1.4.4\th1:tG4xh9yMsRCAiodLVTxyrkzSZ9+o0L1Kg/+cPVcbP/8=\n\tdep\tgithub.com/go-logr/stdr\tv1.2.2\th1:hSWxHoqTgW2S2qGc0LTAI563KZ5YKYRhT3MFKZMbjag=\n\tdep\tgithub.com/golang-jwt/jwt/v5\tv5.3.0\th1:pv4AsKCKKZuqlgs5sUmn4x8UlGa0kEVt/puTpKx9vvo=\n\tdep\tgithub.com/google/jsonschema-go\tv0.4.2\th1:tmrUohrwoLZZS/P3x7ex0WAVknEkBZM46iALbcqoRA8=\n\tdep\tgithub.com/google/s2a-go\tv0.1.9\th1:LGD7gtMgezd8a/Xak7mEWL0PjoTQFvpRudN895yqKW0=\n\tdep\tgithub.com/google/uuid\tv1.6.0\th1:NIvaJDMOsjHA8n1jAhLSgzrAzy1Hgr+hNrb57e+94F0=\n\tdep\tgithub.com/googleapis/enterprise-certificate-proxy\tv0.3.11\th1:vAe81Msw+8tKUxi2Dqh/NZMz7475yUvmRIkXr4oN2ao=\n\tdep\tgithub.com/googleapis/gax-go/v2\tv2.17.0\th1:RksgfBpxqff0EZkDWYuz9q/uWsTVz+kf43LsZ1J6SMc=\n\tdep\tgithub.com/klauspost/compress\tv1.20.5\th1:rJj5VjH4xQxbnLphg6eqUcDxRFCw1jpMdDY9qXlrwSs=\n\tdep\tgithub.com/kr/fs\tv0.1.0\th1:Jskdu9ieNAYnjxsi0LbQp1ulIKZV1LAFgK1tWhpZgl8=\n\tdep\tgithub.com/kylelemons/godebug\tv1.1.0\th1:RPNrshWIDI6G2gRW9EHilWtl7Z6Sb1BR0xunSBf0SNc=\n\tdep\tgithub.com/lmittmann/tint\tv1.1.3\th1:Hv4EaHWXQr+GTFnOU4VKf8UvAtZgn0VuKT+G0wFlO3I=\n\tdep\tgithub.com/mark3labs/mcp-go\tv1.6.0\th1:Nzj5dbKV2c++oRbyPyhHC1iNwk36uvTeFO6HXnPft6o=\n\tdep\tgithub.com/mattn/go-colorable\tv0.1.13\th1:fFA4WZxdEF4tXPZVKMLwD8oUnCTTo08duU7wxecdEvA=\n\tdep\tgithub.com/mattn/go-isatty\tv0.0.24\th1:tGZZoVgT/KiqK1c8ocVLeDS8BSWMRd47J3Lbz7vsReI=\n\tdep\tgithub.com/mattn/go-shellwords\tv1.0.12\th1:M2zGm7EW6UQJvDeQxo4T51eKPurbeFbe8WtebGE2xrk=\n\tdep\tgithub.com/matttproud/golang_protobuf_extensions/v2\tv2.0.0\th1:jWpvCLoY8Z/e3VKvlsiIGKtc+UG6U5vzxaoagmhXfyg=\n\tdep\tgithub.com/nats-io/nats.go\tv1.44.0\th1:ECKVrDLdh/kDPV1g0gAQ+2+m2KprqZK5O/eJAyAnH2M=\n\tdep\tgithub.com/nats-io/nkeys\tv0.4.11\th1:q44qGV008kYd9W1b1nEBkNzvnWxtRSQ7A8BoqRrcfa0=\n\tdep\tgithub.com/nats-io/nuid\tv1.0.1\th1:5iA8DT8V7q8WK2EScv2padNa/rTESc1KdnPw4TC2paw=\n\tdep\tgithub.com/pierrec/lz4/v4\tv4.1.34\th1:5cPY8+z/ffHDpF6Pvv5FffjtZOJJQEiG75267Ol3QtU=\n\tdep\tgithub.com/pkg/browser\tv0.0.0-20240102092130-5ac0b6a4141c\th1:+mdjkGKdHQG3305AYmdv1U2eRNDiU2ErMBj1gwrq8eQ=\n\tdep\tgithub.com/pkg/sftp\tv1.13.6\th1:JFZT4XbOU7l77xGSpOdW+pwIMqP044IyjXX6FGyEKFo=\n\tdep\tgithub.com/prometheus/client_golang\tv1.17.0\th1:rl2sfwZMtSthVU752MqfjQozy7blglC+1SOtjMAMh+Q=\n\tdep\tgithub.com/prometheus/client_model\tv0.6.2\th1:oBsgwpGs7iVziMvrGhE53c/GrLUsZdHnqNwqPLxwZyk=\n\tdep\tgithub.com/prometheus/common\tv0.45.0\th1:2BGz0eBc2hdMDLnO/8n0jeB3oPrt2D08CekT0lneoxM=\n\tdep\tgithub.com/prometheus/procfs\tv0.12.0\th1:jluTpSng7V9hY0O2R9DzzJHYb2xULk9VTR1V1R/k6Bo=\n\tdep\tgithub.com/remyoudompheng/bigfft\tv0.0.0-20230129092748-24d4a6f8daec\th1:W09IVJc94icq4NjY3clb7Lk8O1qJ8BdBEF8z0ibU0rE=\n\tdep\tgithub.com/santhosh-tekuri/jsonschema/v6\tv6.0.2\th1:KRzFb2m7YtdldCEkzs6KqmJw4nqEVZGK7IN2kJkjTuQ=\n\tdep\tgithub.com/spf13/cast\tv1.7.1\th1:cuNEagBQEHWN1FnbGEjCXL2szYEXqfJPbP2HNUaca9Y=\n\tdep\tgithub.com/spiffe/go-spiffe/v2\tv2.7.0\th1:uXe1MflJoHw58wAUvxVlcM7WpKtijWG7I1UidcGh6g4=\n\tdep\tgithub.com/studio-b12/gowebdav\tv0.11.0\th1:qbQzq4USxY28ZYsGJUfO5jR+xkFtcnwWgitp4Zp1irU=\n\tdep\tgithub.com/superfly/ltx\tv0.5.2\th1:XVzytSsIlpUaOd2I7M40lDhUQIzGIdqkLBNg5M5Ax48=\n\tdep\tgithub.com/yosida95/uritemplate/v3\tv3.0.2\th1:Ed3Oyj9yrmi9087+NczuL5BwkIc4wvTb5zIM+UJPGz4=\n\tdep\tgo.opentelemetry.io/auto/sdk\tv1.2.1\th1:jXsnJ4Lmnqd11kwkBV2LgLoFMZKizbCi5fNZ/ipaZ64=\n\tdep\tgo.opentelemetry.io/contrib/detectors/gcp\tv1.44.0\th1:NmLfL734pJhM0JKaYd2Y28+nY9dPRWYAAbxhRCrKXPw=\n\tdep\tgo.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc\tv0.61.0\th1:q4XOmH/0opmeuJtPsbFNivyl7bCt7yRBbeEm2sC/XtQ=\n\tdep\tgo.opentelemetry.io/contrib/instrumentation/net/http/otelhttp\tv0.61.0\th1:F7Jx+6hwnZ41NSFTO5q4LYDtJRXBf2PD0rNBkeB/lus=\n\tdep\tgo.opentelemetry.io/otel\tv1.47.0\th1:j7ALJ/zgkS7Z6aeJW09p8VC9804bC+PpeTfCD4XPnOM=\n\tdep\tgo.opentelemetry.io/otel/log\tv1.47.0\th1:cOTS1CcLbSQeZKanGJ+0JpF/+t4PELi3O3bbl2lqCcI=\n\tdep\tgo.opentelemetry.io/otel/metric\tv1.47.0\th1:4PptaldXx3Eat1XjMZ68pPJEs5wrhlemctZE9a3UdWY=\n\tdep\tgo.opentelemetry.io/otel/sdk\tv1.47.0\th1:zWXEr4j2lFefG87TU6Yg8a7ngfohIKFZHKp0Hf5hC6I=\n\tdep\tgo.opentelemetry.io/otel/sdk/metric\tv1.47.0\th1:lfISg2j93VT6yqdk9OfUaZmw/GfcZqCCV3jdXtsPnKw=\n\tdep\tgo.opentelemetry.io/otel/trace\tv1.47.0\th1:JOjX/Oci8K94QHddo+bbfya/Ai/nf6/dt9ZfrFNWSrM=\n\tdep\tgolang.org/x/crypto\tv0.59.0\th1:xS2jhqYbzNrpvkWP2YTDf4TJwBy3ykR03i8vFDxEc7c=\n\tdep\tgolang.org/x/crypto/x509roots/fallback\tv0.0.0-20260209214922-2f26647a795e\th1:G2pNJMnWEb60ip90TMo++m9fpt+d3YIZa0er3buPKRo=\n\tdep\tgolang.org/x/net\tv0.63.0\th1:HCoTmNh9EpD1PpK8gBNFY4gcTY4N+KQEO8ylfIKqFJ0=\n\tdep\tgolang.org/x/oauth2\tv0.36.0\th1:peZ/1z27fi9hUOFCAZaHyrpWG5lwe0RJEEEeH0ThlIs=\n\tdep\tgolang.org/x/sync\tv0.25.0\th1:dJnifr0nMV8/SBnBvdo4eSGGnrc3O4FFx6IqvtLcmRs=\n\tdep\tgolang.org/x/sys\tv0.50.0\th1:dkKZEFTEKaLr1sjhs0WiKqoi8Jj5nHbS3Njmx1UoMJs=\n\tdep\tgolang.org/x/text\tv0.44.0\th1:YItdp/mQNGnsmrgpcdA5yQ3bnRxCfo/Tj/iByGW9GGo=\n\tdep\tgolang.org/x/time\tv0.14.0\th1:MRx4UaLrDotUKUdCIqzPC48t1Y9hANFKIRpNx+Te8PI=\n\tdep\tgoogle.golang.org/api\tv0.264.0\th1:+Fo3DQXBK8gLdf8rFZ3uLu39JpOnhvzJrLMQSoSYZJM=\n\tdep\tgoogle.golang.org/genproto\tv0.0.0-20260128011058-8636f8732409\th1:VQZ/yAbAtjkHgH80teYd2em3xtIkkHd7ZhqfH2N9CsM=\n\tdep\tgoogle.golang.org/genproto/googleapis/api\tv0.0.0-20260526163538-3dc84a4a5aaa\th1:Kjn0N0tCrDgiAFW+lGO4JZ3ck44CehvJQMAwj9QF0G8=\n\tdep\tgoogle.golang.org/genproto/googleapis/rpc\tv0.0.0-20260526163538-3dc84a4a5aaa\th1:mZHHdPZl0dbGHCflZgAq/Q468DWVFcU2whhB2KAo8fk=\n\tdep\tgoogle.golang.org/grpc\tv1.83.2\th1:EManeRomTObA0BU7I8vXgg/78uE5MJ9M8B39EX2WscU=\n\tdep\tgoogle.golang.org/protobuf\tv1.36.11\th1:fV6ZwhNocDyBLK0dj+fg8ektcVegBBuEolpbTQyBNVE=\n\tdep\tgopkg.in/yaml.v2\tv2.4.0\th1:D8xgwECY7CYvx+Y2n4sBz93Jn9JRvxdiyyo8CTfuKaY=\n\tdep\tmodernc.org/libc\tv1.80.1\th1:ejn7HtTV3GknNKbklqWQ1nvUrfX8mTxs1D+xp/JQwy4=\n\tdep\tmodernc.org/mathutil\tv1.7.1\th1:GCZVGXdaN8gTqB1Mf/usp1Y/hSqgI2vAGGP4jZMCxOU=\n\tdep\tmodernc.org/memory\tv1.12.1\th1:nFMiWrpStgZczNl6XI9GnIk/rWhYIyHGUaR04pGbp9g=\n\tdep\tmodernc.org/sqlite\tv1.63.0\th1:ClxazqRFNfr7XPHTVLbyzTVz2PjWPz+BfJNu2e8JDMs=\n\tbuild\t-buildmode=exe\n\tbuild\t-compiler=gc\n\tbuild\t-ldflags=\"-s -w -X main.Version=0.5.18\"\n\tbuild\t-tags=osusergo,netgo,sqlite_omit_load_extension\n\tbuild\tCGO_ENABLED=1\n\tbuild\tCGO_CFLAGS=\n\tbuild\tCGO_CPPFLAGS=\n\tbuild\tCGO_CXXFLAGS=\n\tbuild\tCGO_LDFLAGS=\n\tbuild\tGOARCH=amd64\n\tbuild\tGOOS=linux\n\tbuild\tGOAMD64=v1\n"
+    }
+  },
+  "trivy": {
+    "version": {
+      "Version": "0.76.2"
+    },
+    "created_at": "2026-11-28T05:04:34.485120353Z",
+    "scanners": [
+      "vuln"
+    ],
+    "severities": [
+      "HIGH",
+      "CRITICAL"
+    ],
+    "raw_exit_code": 1,
+    "targets": [
+      {
+        "target": "/scan/image.tar (debian 13.8)",
+        "record_count": 52,
+        "severity_counts": {
+          "HIGH": 52
+        },
+        "vulnerabilities": [
+          {
+            "VulnerabilityID": "CVE-2026-76642",
+            "PkgName": "bsdutils",
+            "InstalledVersion": "1:2.41.5-0+deb13u1",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-76642"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-78408",
+            "PkgName": "bsdutils",
+            "InstalledVersion": "1:2.41.5-0+deb13u1",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78408"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-78409",
+            "PkgName": "bsdutils",
+            "InstalledVersion": "1:2.41.5-0+deb13u1",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78409"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-78410",
+            "PkgName": "bsdutils",
+            "InstalledVersion": "1:2.41.5-0+deb13u1",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-54369",
+            "PkgName": "libacl1",
+            "InstalledVersion": "2.3.2-2+b1",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-54369"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-76642",
+            "PkgName": "libblkid1",
+            "InstalledVersion": "2.41.5-0+deb13u1",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-76642"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-78408",
+            "PkgName": "libblkid1",
+            "InstalledVersion": "2.41.5-0+deb13u1",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78408"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-78409",
+            "PkgName": "libblkid1",
+            "InstalledVersion": "2.41.5-0+deb13u1",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78409"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-78410",
+            "PkgName": "libblkid1",
+            "InstalledVersion": "2.41.5-0+deb13u1",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-76642",
+            "PkgName": "liblastlog2-2",
+            "InstalledVersion": "2.41.5-0+deb13u1",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-76642"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-78408",
+            "PkgName": "liblastlog2-2",
+            "InstalledVersion": "2.41.5-0+deb13u1",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78408"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-78409",
+            "PkgName": "liblastlog2-2",
+            "InstalledVersion": "2.41.5-0+deb13u1",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78409"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-78410",
+            "PkgName": "liblastlog2-2",
+            "InstalledVersion": "2.41.5-0+deb13u1",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-76642",
+            "PkgName": "libmount1",
+            "InstalledVersion": "2.41.5-0+deb13u1",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-76642"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-78408",
+            "PkgName": "libmount1",
+            "InstalledVersion": "2.41.5-0+deb13u1",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78408"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-78409",
+            "PkgName": "libmount1",
+            "InstalledVersion": "2.41.5-0+deb13u1",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78409"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-78410",
+            "PkgName": "libmount1",
+            "InstalledVersion": "2.41.5-0+deb13u1",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-76642",
+            "PkgName": "libsmartcols1",
+            "InstalledVersion": "2.41.5-0+deb13u1",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-76642"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-78408",
+            "PkgName": "libsmartcols1",
+            "InstalledVersion": "2.41.5-0+deb13u1",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78408"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-78409",
+            "PkgName": "libsmartcols1",
+            "InstalledVersion": "2.41.5-0+deb13u1",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78409"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-78410",
+            "PkgName": "libsmartcols1",
+            "InstalledVersion": "2.41.5-0+deb13u1",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-119373",
+            "PkgName": "libsqlite3-0",
+            "InstalledVersion": "3.46.1-7+deb13u2",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-119373"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-119374",
+            "PkgName": "libsqlite3-0",
+            "InstalledVersion": "3.46.1-7+deb13u2",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-119374"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-119379",
+            "PkgName": "libsqlite3-0",
+            "InstalledVersion": "3.46.1-7+deb13u2",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-119379"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-107494",
+            "PkgName": "libssl3t64",
+            "InstalledVersion": "3.5.9-1~deb13u1",
+            "FixedVersion": null,
+            "Status": "fix_deferred",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-107494"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-124709",
+            "PkgName": "libssl3t64",
+            "InstalledVersion": "3.5.9-1~deb13u1",
+            "FixedVersion": null,
+            "Status": "fix_deferred",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-124709"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-16742",
+            "PkgName": "libsystemd0",
+            "InstalledVersion": "257.13-1~deb13u1",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-16742"
+          },
+          {
+            "VulnerabilityID": "CVE-2025-69720",
+            "PkgName": "libtinfo6",
+            "InstalledVersion": "6.5+20250216-2",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2025-69720"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-16742",
+            "PkgName": "libudev1",
+            "InstalledVersion": "257.13-1~deb13u1",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-16742"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-76642",
+            "PkgName": "libuuid1",
+            "InstalledVersion": "2.41.5-0+deb13u1",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-76642"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-78408",
+            "PkgName": "libuuid1",
+            "InstalledVersion": "2.41.5-0+deb13u1",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78408"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-78409",
+            "PkgName": "libuuid1",
+            "InstalledVersion": "2.41.5-0+deb13u1",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78409"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-78410",
+            "PkgName": "libuuid1",
+            "InstalledVersion": "2.41.5-0+deb13u1",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-76642",
+            "PkgName": "login",
+            "InstalledVersion": "1:4.16.0-2+really2.41.5-0+deb13u1",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-76642"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-78408",
+            "PkgName": "login",
+            "InstalledVersion": "1:4.16.0-2+really2.41.5-0+deb13u1",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78408"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-78409",
+            "PkgName": "login",
+            "InstalledVersion": "1:4.16.0-2+really2.41.5-0+deb13u1",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78409"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-78410",
+            "PkgName": "login",
+            "InstalledVersion": "1:4.16.0-2+really2.41.5-0+deb13u1",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-76642",
+            "PkgName": "mount",
+            "InstalledVersion": "2.41.5-0+deb13u1",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-76642"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-78408",
+            "PkgName": "mount",
+            "InstalledVersion": "2.41.5-0+deb13u1",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78408"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-78409",
+            "PkgName": "mount",
+            "InstalledVersion": "2.41.5-0+deb13u1",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78409"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-78410",
+            "PkgName": "mount",
+            "InstalledVersion": "2.41.5-0+deb13u1",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410"
+          },
+          {
+            "VulnerabilityID": "CVE-2025-69720",
+            "PkgName": "ncurses-base",
+            "InstalledVersion": "6.5+20250216-2",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2025-69720"
+          },
+          {
+            "VulnerabilityID": "CVE-2025-69720",
+            "PkgName": "ncurses-bin",
+            "InstalledVersion": "6.5+20250216-2",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2025-69720"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-107494",
+            "PkgName": "openssl",
+            "InstalledVersion": "3.5.9-1~deb13u1",
+            "FixedVersion": null,
+            "Status": "fix_deferred",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-107494"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-124709",
+            "PkgName": "openssl",
+            "InstalledVersion": "3.5.9-1~deb13u1",
+            "FixedVersion": null,
+            "Status": "fix_deferred",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-124709"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-107494",
+            "PkgName": "openssl-provider-legacy",
+            "InstalledVersion": "3.5.9-1~deb13u1",
+            "FixedVersion": null,
+            "Status": "fix_deferred",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-107494"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-124709",
+            "PkgName": "openssl-provider-legacy",
+            "InstalledVersion": "3.5.9-1~deb13u1",
+            "FixedVersion": null,
+            "Status": "fix_deferred",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-124709"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-9538",
+            "PkgName": "perl-base",
+            "InstalledVersion": "5.40.1-6+deb13u1",
+            "FixedVersion": null,
+            "Status": "fix_deferred",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-9538"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-76642",
+            "PkgName": "util-linux",
+            "InstalledVersion": "2.41.5-0+deb13u1",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-76642"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-78408",
+            "PkgName": "util-linux",
+            "InstalledVersion": "2.41.5-0+deb13u1",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78408"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-78409",
+            "PkgName": "util-linux",
+            "InstalledVersion": "2.41.5-0+deb13u1",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78409"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-78410",
+            "PkgName": "util-linux",
+            "InstalledVersion": "2.41.5-0+deb13u1",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410"
+          }
+        ]
+      },
+      {
+        "target": "usr/local/bin/litestream",
+        "record_count": 0,
+        "severity_counts": {},
+        "vulnerabilities": []
+      },
+      {
+        "target": "usr/local/bin/ops",
+        "record_count": 0,
+        "severity_counts": {},
+        "vulnerabilities": []
+      },
+      {
+        "target": "usr/local/bin/server",
+        "record_count": 0,
+        "severity_counts": {},
+        "vulnerabilities": []
+      }
+    ]
+  },
+  "runtime_audit": {
+    "image": "sha256:8f9aab2c4477a58acfa2d3613602395005dd5c1a620ffd323b8c88a927498fad",
+    "commands": [
+      {
+        "argv": [
+          "cat",
+          "/etc/debian_version"
+        ],
+        "exit_code": 0,
+        "stdout": "13.8\n",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "dpkg-query",
+          "-W",
+          "-f=${Package}\t${Version}\t${db:Status-Status}\n"
+        ],
+        "exit_code": 0,
+        "stdout": "apt\t3.0.4\tinstalled\nbase-files\t13.8+deb13u8\tinstalled\nbase-passwd\t3.6.7\tinstalled\nbash\t5.2.37-2+b10\tinstalled\nbsdutils\t1:2.41.5-0+deb13u1\tinstalled\nca-certificates\t20250419+deb13u1\tinstalled\ncoreutils\t9.7-3\tinstalled\ndash\t0.5.12-12\tinstalled\ndebconf\t1.5.91\tinstalled\ndebian-archive-keyring\t2025.1\tinstalled\ndebianutils\t5.23.2\tinstalled\ndiffutils\t1:3.10-4\tinstalled\ndpkg\t1.22.22\tinstalled\nfindutils\t4.10.0-3\tinstalled\ngcc-14-base\t14.2.0-19\tinstalled\ngrep\t3.11-4\tinstalled\ngzip\t1.13-1+deb13u1\tinstalled\nhostname\t3.25\tinstalled\ninit-system-helpers\t1.69~deb13u1\tinstalled\nlibacl1\t2.3.2-2+b1\tinstalled\nlibapt-pkg7.0\t3.0.4\tinstalled\nlibattr1\t1:2.5.2-3\tinstalled\nlibaudit-common\t1:4.0.2-2+deb13u1\tinstalled\nlibaudit1\t1:4.0.2-2+deb13u1\tinstalled\nlibblkid1\t2.41.5-0+deb13u1\tinstalled\nlibbsd0\t0.12.2-2\tinstalled\nlibbz2-1.0\t1.0.8-6\tinstalled\nlibc-bin\t2.41-12+deb13u5\tinstalled\nlibc6\t2.41-12+deb13u5\tinstalled\nlibcap-ng0\t0.8.5-4+b1\tinstalled\nlibcap2\t1:2.75-10+deb13u1+b3\tinstalled\nlibcrypt1\t1:4.4.38-1\tinstalled\nlibdb5.3t64\t5.3.28+dfsg2-9\tinstalled\nlibdebconfclient0\t0.280\tinstalled\nlibgcc-s1\t14.2.0-19\tinstalled\nlibgmp10\t2:6.3.0+dfsg-3\tinstalled\nlibhogweed6t64\t3.10.1-1\tinstalled\nliblastlog2-2\t2.41.5-0+deb13u1\tinstalled\nliblz4-1\t1.10.0-4\tinstalled\nliblzma5\t5.8.1-1+deb13u2\tinstalled\nlibmd0\t1.1.0-2+b1\tinstalled\nlibmount1\t2.41.5-0+deb13u1\tinstalled\nlibnettle8t64\t3.10.1-1\tinstalled\nlibpam-modules\t1.7.0-5\tinstalled\nlibpam-modules-bin\t1.7.0-5\tinstalled\nlibpam-runtime\t1.7.0-5\tinstalled\nlibpam0g\t1.7.0-5\tinstalled\nlibpcre2-8-0\t10.46-1~deb13u3\tinstalled\nlibseccomp2\t2.6.0-2\tinstalled\nlibselinux1\t3.8.1-1\tinstalled\nlibsemanage-common\t3.8.1-1\tinstalled\nlibsemanage2\t3.8.1-1\tinstalled\nlibsepol2\t3.8.1-1\tinstalled\nlibsmartcols1\t2.41.5-0+deb13u1\tinstalled\nlibsqlite3-0\t3.46.1-7+deb13u2\tinstalled\nlibssl3t64\t3.5.9-1~deb13u1\tinstalled\nlibstdc++6\t14.2.0-19\tinstalled\nlibsystemd0\t257.13-1~deb13u1\tinstalled\nlibtinfo6\t6.5+20250216-2\tinstalled\nlibudev1\t257.13-1~deb13u1\tinstalled\nlibuuid1\t2.41.5-0+deb13u1\tinstalled\nlibxxhash0\t0.8.3-2\tinstalled\nlibzstd1\t1.5.7+dfsg-1+deb13u1\tinstalled\nlogin\t1:4.16.0-2+really2.41.5-0+deb13u1\tinstalled\nlogin.defs\t1:4.17.4-2+deb13u1\tinstalled\nmawk\t1.3.4.20250131-1\tinstalled\nmount\t2.41.5-0+deb13u1\tinstalled\nncurses-base\t6.5+20250216-2\tinstalled\nncurses-bin\t6.5+20250216-2\tinstalled\nopenssl\t3.5.9-1~deb13u1\tinstalled\nopenssl-provider-legacy\t3.5.9-1~deb13u1\tinstalled\npasswd\t1:4.17.4-2+deb13u1\tinstalled\nperl-base\t5.40.1-6+deb13u1\tinstalled\nsed\t4.9-2+deb13u1\tinstalled\nsqv\t1.3.0-3+b2\tinstalled\nsysvinit-utils\t3.14-4\tinstalled\ntar\t1.35+dfsg-3.1\tinstalled\ntzdata\t2026f-0+deb13u1\tinstalled\nutil-linux\t2.41.5-0+deb13u1\tinstalled\nzlib1g\t1:1.3.dfsg+really1.3.1-1+deb13u1\tinstalled\n",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "cat",
+          "/proc/1/status"
+        ],
+        "exit_code": 0,
+        "stdout": "Name:\tsleep\nUmask:\t0022\nState:\tS (sleeping)\nTgid:\t1\nNgid:\t0\nPid:\t1\nPPid:\t0\nTracerPid:\t0\nUid:\t10001\t10001\t10001\t10001\nGid:\t10001\t10001\t10001\t10001\nFDSize:\t64\nGroups:\t \nNStgid:\t1\nNSpid:\t1\nNSpgid:\t1\nNSsid:\t1\nKthread:\t0\nVmPeak:\t    2588 kB\nVmSize:\t    2588 kB\nVmLck:\t       0 kB\nVmPin:\t       0 kB\nVmHWM:\t    1684 kB\nVmRSS:\t    1684 kB\nRssAnon:\t      96 kB\nRssFile:\t    1588 kB\nRssShmem:\t       0 kB\nVmData:\t     224 kB\nVmStk:\t     132 kB\nVmExe:\t      20 kB\nVmLib:\t    1588 kB\nVmPTE:\t      40 kB\nVmSwap:\t       0 kB\nHugetlbPages:\t       0 kB\nCoreDumping:\t0\nTHP_enabled:\t1\nuntag_mask:\t0xffffffffffffffff\nThreads:\t1\nSigQ:\t0/127828\nSigPnd:\t0000000000000000\nShdPnd:\t0000000000000000\nSigBlk:\t0000000000000000\nSigIgn:\t0000000000000000\nSigCgt:\t0000000000000000\nCapInh:\t0000000000000000\nCapPrm:\t0000000000000000\nCapEff:\t0000000000000000\nCapBnd:\t0000000000000000\nCapAmb:\t0000000000000000\nNoNewPrivs:\t1\nSeccomp:\t2\nSeccomp_filters:\t1\nSpeculation_Store_Bypass:\tthread vulnerable\nSpeculationIndirectBranch:\tconditional enabled\nCpus_allowed:\tffffffff\nCpus_allowed_list:\t0-31\nMems_allowed:\t00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000001\nMems_allowed_list:\t0\nvoluntary_ctxt_switches:\t2\nnonvoluntary_ctxt_switches:\t1\n",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "cat",
+          "/etc/fstab"
+        ],
+        "exit_code": 0,
+        "stdout": "# UNCONFIGURED FSTAB FOR BASE SYSTEM\n",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "cat",
+          "/etc/passwd"
+        ],
+        "exit_code": 0,
+        "stdout": "root:x:0:0:root:/root:/bin/bash\ndaemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin\nbin:x:2:2:bin:/bin:/usr/sbin/nologin\nsys:x:3:3:sys:/dev:/usr/sbin/nologin\nsync:x:4:65534:sync:/bin:/bin/sync\ngames:x:5:60:games:/usr/games:/usr/sbin/nologin\nman:x:6:12:man:/var/cache/man:/usr/sbin/nologin\nlp:x:7:7:lp:/var/spool/lpd:/usr/sbin/nologin\nmail:x:8:8:mail:/var/mail:/usr/sbin/nologin\nnews:x:9:9:news:/var/spool/news:/usr/sbin/nologin\nuucp:x:10:10:uucp:/var/spool/uucp:/usr/sbin/nologin\nproxy:x:13:13:proxy:/bin:/usr/sbin/nologin\nwww-data:x:33:33:www-data:/var/www:/usr/sbin/nologin\nbackup:x:34:34:backup:/var/backups:/usr/sbin/nologin\nlist:x:38:38:Mailing List Manager:/var/list:/usr/sbin/nologin\nirc:x:39:39:ircd:/run/ircd:/usr/sbin/nologin\n_apt:x:42:65534::/nonexistent:/usr/sbin/nologin\nnobody:x:65534:65534:nobody:/nonexistent:/usr/sbin/nologin\nhub:x:10001:10001::/home/hub:/bin/sh\n",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "litestream",
+          "version"
+        ],
+        "exit_code": 0,
+        "stdout": "0.5.18\n",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "ldd",
+          "/usr/local/bin/server"
+        ],
+        "exit_code": 0,
+        "stdout": "\tlinux-vdso.so.1 (0x0000756c1661f000)\n\tlibstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x0000756c163b0000)\n\tlibm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x0000756c162c0000)\n\tlibgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x0000756c16293000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x0000756c1609f000)\n\t/lib64/ld-linux-x86-64.so.2 (0x0000756c16621000)\n",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "ldd",
+          "/usr/local/bin/ops"
+        ],
+        "exit_code": 0,
+        "stdout": "\tlinux-vdso.so.1 (0x00007bc31716c000)\n\tlibstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x00007bc316efd000)\n\tlibm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007bc316e0d000)\n\tlibgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007bc316de0000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007bc316bec000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007bc31716e000)\n",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "ldd",
+          "/usr/local/bin/litestream"
+        ],
+        "exit_code": 1,
+        "stdout": "",
+        "stderr": "\tnot a dynamic executable\n"
+      },
+      {
+        "argv": [
+          "perl",
+          "-MArchive::Tar",
+          "-e",
+          "print $Archive::Tar::VERSION"
+        ],
+        "exit_code": 2,
+        "stdout": "",
+        "stderr": "Can't locate Archive/Tar.pm in @INC (you may need to install the Archive::Tar module) (@INC entries checked: /etc/perl /usr/local/lib/x86_64-linux-gnu/perl/5.40.1 /usr/local/share/perl/5.40.1 /usr/lib/x86_64-linux-gnu/perl5/5.40 /usr/share/perl5 /usr/lib/x86_64-linux-gnu/perl-base /usr/lib/x86_64-linux-gnu/perl/5.40 /usr/share/perl/5.40 /usr/local/lib/site_perl).\nBEGIN failed--compilation aborted.\n"
+      },
+      {
+        "argv": [
+          "sh",
+          "-c",
+          "command -v infocmp; command -v systemd-homed; command -v setfacl; command -v getfacl; command -v mount"
+        ],
+        "exit_code": 0,
+        "stdout": "/usr/bin/infocmp\n/usr/bin/mount\n",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "sh",
+          "-c",
+          "for p in /usr/lib/systemd/systemd-homed /usr/lib/systemd/systemd-homework /lib/systemd/systemd-homed /lib/systemd/systemd-homework; do if [ -e \"$p\" ]; then echo \"$p present\"; else echo \"$p absent\"; fi; done"
+        ],
+        "exit_code": 0,
+        "stdout": "/usr/lib/systemd/systemd-homed absent\n/usr/lib/systemd/systemd-homework absent\n/lib/systemd/systemd-homed absent\n/lib/systemd/systemd-homework absent\n",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "sh",
+          "-c",
+          "ls -l /usr/bin/mount /bin/mount; cat /proc/net/unix"
+        ],
+        "exit_code": 0,
+        "stdout": "-rwsr-xr-x 1 root root 72072 Jul 31 15:34 /bin/mount\n-rwsr-xr-x 1 root root 72072 Jul 31 15:34 /usr/bin/mount\nNum       RefCount Protocol Flags    Type St Inode Path\n",
+        "stderr": ""
+      }
+    ],
+    "runtime": {
+      "ReadonlyRootfs": true,
+      "CapDrop": [
+        "ALL"
+      ],
+      "SecurityOpt": [
+        "no-new-privileges=true"
+      ],
+      "Privileged": false,
+      "Devices": [],
+      "Binds": null,
+      "NetworkMode": "none",
+      "User": "10001:10001"
+    },
+    "mounts": []
+  },
+  "disaster_drill": {
+    "acknowledged_marker_times": [
+      "2026-11-28T05:06:15.399587Z",
+      "2026-11-28T05:06:16.4759834Z",
+      "2026-11-28T05:06:17.5631586Z",
+      "2026-11-28T05:06:18.6437686Z",
+      "2026-11-28T05:06:19.720148Z",
+      "2026-11-28T05:06:20.8210169Z",
+      "2026-11-28T05:06:21.9029698Z",
+      "2026-11-28T05:06:22.9815161Z"
+    ],
+    "acknowledged_markers": 8,
+    "completed_at": "2026-11-28T05:06:50.0833814Z",
+    "corrupt_snapshot_rejected": true,
+    "crash_at": "2026-11-28T05:06:22.9815161Z",
+    "downloads_enabled": false,
+    "failed_event_upload_kept_local_block": true,
+    "failed_remote_replay_closed_gate": true,
+    "historical_app_and_collection_blocks_replayed": true,
+    "historical_media_independent_read": true,
+    "historical_snapshot_restore_ms": 2297,
+    "image": "sha256:8f9aab2c4477a58acfa2d3613602395005dd5c1a620ffd323b8c88a927498fad",
+    "invalid_signature_init_refused": true,
+    "leases_reset": true,
+    "linux_recovery_ready_ms": 14560,
+    "linux_restore_export_verify_ms": 13041,
+    "lost_acknowledged_markers": 1,
+    "network_fault_not_tested_reason": "Kiri cannot detach first network; internal-first topology also has no external route; rerun network fault on target Linux Docker host",
+    "network_partition_tested": false,
+    "observed_rpo_seconds": 1.0785463,
+    "process_pause_commit_to_restorable_ms": 21278,
+    "process_pause_resumed": true,
+    "replica_volumes": [
+      "hub-drill-dfc866945338-data",
+      "hub-drill-dfc866945338-recovered"
+    ],
+    "replication_metrics": {
+      "status": "available",
+      "checked_at": "2026-11-28T05:05:53.7701566Z",
+      "replication_lag_seconds": null,
+      "values": {
+        "litestream_compaction_verify_error_count": 0,
+        "litestream_db_size": 487424,
+        "litestream_disk_full": 0,
+        "litestream_sync_count": 7,
+        "litestream_sync_error_count": 0,
+        "litestream_total_wal_bytes": 24720,
+        "litestream_txid": 1,
+        "litestream_wal_size": 24752
+      }
+    },
+    "replicator_security": {
+      "cap_bnd": "0000000000000000",
+      "cap_eff": "0000000000000000",
+      "no_new_privs": "1",
+      "read_only_root": "true",
+      "uid": "10001\t10001\t10001\t10001"
+    },
+    "restored_server_ready_and_download_503": true,
+    "restored_server_security": {
+      "cap_bnd": "0000000000000000",
+      "cap_eff": "0000000000000000",
+      "no_new_privs": "1",
+      "read_only_root": "true",
+      "uid": "10001\t10001\t10001\t10001"
+    },
+    "rpo_measurement": "at least 1s between each previous acknowledgment and next write; 0 means no acknowledged marker lost in this sample",
+    "rto_scope": "fresh Linux volume, remote restore, event replay, generation claim, export, independent integrity verification, server startup, readyz/public page and closed download HTTP checks; excludes DNS/TLS/manual traffic switch",
+    "run_id": "dfc86694-5338-48e5-9236-026393ebdaa4",
+    "second_replica_fenced": true,
+    "sessions_revoked": true,
+    "snapshot_bytes": 487424,
+    "snapshot_hash_verified": true,
+    "started_at": "2026-11-28T05:05:44.6090272Z",
+    "independent_counts": {
+      "audit_logs": 13,
+      "enable_markers": 8,
+      "blocked_apps": 1,
+      "blocked_collections": 1,
+      "sessions": 0,
+      "running_jobs": 0,
+      "integrity": "ok",
+      "foreign_keys": []
+    }
+  },
+  "legacy_read": {
+    "source": "old-dependency run-04 replica",
+    "native_tool_sqlite_module": "modernc.org/sqlite v1.63.0",
+    "new_binary_sha256": "764edc8aff179ec2b1566b73174e101013ba50083df663a8c00c56cf63e345f9",
+    "elapsed_seconds": 9.735596199998326,
+    "checks": {
+      "apps": 2,
+      "blocked_apps": 1,
+      "markers": 8,
+      "integrity": "ok",
+      "foreign_keys": []
+    },
+    "external_writes": false
+  },
+  "evidence_sha256": {
+    ".local/security-refresh-app-race.txt": "8a1202c9c7d239b124ccfa2bd041b57cd0b577402567549e5c8da757815b9028",
+    ".local/security-refresh-app-vet.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    ".local/security-refresh-debian-pull.txt": "341636cc3fe756903689f7ae86cf852bc65347637f00c7f90814c8a10a333455",
+    ".local/security-refresh-docker-build.txt": "b37b9c6a3160dcb56781deb4be097e5ec19ff89578b6f4e95b5884feb2534a6f",
+    ".local/security-refresh-docker-final.txt": "679970cdb3a6e530ae38872ef2929d426a1023b7a17884491926b6e1cd0046e0",
+    ".local/security-refresh-docker-nonroot.txt": "383203fec1caac4c9a5cc9aaec2da71f8bcdfcebcbbd09e26729b8817891e447",
+    ".local/security-refresh-docker-trixie.txt": "4f3692c9742213246e2b84ef25fdafc8cfb87897d7a38402a71b73ba83a18b5b",
+    ".local/security-refresh-drill-01.txt": "0f95271ef7fc9d3cf41fc996c25720d1687340e15d8e1c0fa61ff1c63c27b9b8",
+    ".local/security-refresh-drill-02.txt": "68e8566b28dee71d991fda100173fb803b47bd14a13ad3272038462c6025adec",
+    ".local/security-refresh-exec-paths.txt": "d92ca94d8a1cbe1fcbb798818e18fb10746362bbf335d835342cebebc9e839a9",
+    ".local/security-refresh-go-trixie-pull.txt": "e8295db2972f6a9672b27edef33bcf0d6a3bb5ee8f2a17267e1c892a5280b69a",
+    ".local/security-refresh-harness-compile.txt": "c65a6873d9525ef76df4a6bb5676a2401e06ff140f6e85da21d50a9643f696e3",
+    ".local/security-refresh-minimum-negative.txt": "0db7a02222fe22fbff58cbced8d95734501c31fd4099ee3d6e8d4e559bf98b35",
+    ".local/security-refresh-sqlite-minimum.txt": "8061679dc73b3bdf23c34579e2cfa7f21e2e504e1d1f134163fea63fe16b7810",
+    ".local/security-refresh-upstream-test-deps.txt": "56a39e551f638cea871d47732f7a9c5920669c1fd10e23b056916518ae68a40d",
+    ".local/security-refresh-image-scan-final/report.json": "f6d99accf88bd5d2359695a2d2f96a6bb79ff77d5fa3a3c4807da87da5837316",
+    ".local/security-refresh-runtime-audit-final/report.json": "e12ecb43744fa96f28d5b1a7e971e0bee19ac0c05c53414f5b2823acf6feef88",
+    ".local/security-refresh-old-chain-final/report.json": "ea30daa2db4ac087d47d5574368a4a9633155de31c39c7a6fca5ef407df56ce1",
+    ".local/security-refresh-drill/run-02/report.json": "9127d0b2a3da28c14bd4def0b8a9cc87ce2ce9aa5320279c1f3a329b694853aa",
+    ".local/security-refresh-drill/run-02/replication-metrics.txt": "676d43d2286d456756220de75afec643b3b7e7e9d60d7d91887234ca22b47feb",
+    ".local/security-refresh-drill/run-02/replica.log": "5bded700e0366151305cf445cb59e39d3ed589a71ba9a8f68c2cf0f2c6427382",
+    ".local/security-refresh-app-source-vulns.json": "09b7b5354dced6590d8ee7929fab0a04186a66f6d7fcb51a89907108fe99151b",
+    ".local/security-refresh-final-litestream-vulns.json": "9d792ca1db5a263624b193c749dffa75f8872f78a4665d98451bc1ea618fe899",
+    ".local/security-refresh-final-native-vulns.json": "047b8f24a636aa7a37b4b5a827437c9b83eab576945ae73bc117023fd3f1fffa",
+    ".local/security-refresh-final-ops-vulns.json": "eab4198cded9403ce7c45c6f5064a70b1f67c5549c603aa7efa039a9f14844f0",
+    ".local/security-refresh-final-server-vulns.json": "930c3641b2e00018833cb865c0566d9a05fab8799b453b893ea3b86e8cb75cbf",
+    ".local/security-refresh-final-tool-source-vulns.json": "f43f126d98470655e1ad412271be4b4508a63b8989ab04bd82768f5152cf1889",
+    ".local/security-refresh-litestream-vulns.json": "0f9f3fc0fbe5b15736133d38e97e40a47751fba1d8630dab79dc5d9edad4dba0",
+    ".local/security-refresh-native-vulns.json": "42fe538b01bfbdc27fabf4af2ab408ddbac5d7ecf473c00f4bd72e217b8fc28a",
+    ".local/security-refresh-ops-vulns.json": "eab4198cded9403ce7c45c6f5064a70b1f67c5549c603aa7efa039a9f14844f0",
+    ".local/security-refresh-server-vulns.json": "930c3641b2e00018833cb865c0566d9a05fab8799b453b893ea3b86e8cb75cbf",
+    ".local/security-refresh-tool-source-vulns.json": "86d8b07a9567c6451462eec2476b4e888f2e1e2deeab2d2ec820963910b51cce"
+  },
+  "security_scope_assessment": "All targeted Go advisories fixed; remaining OS HIGH records have scoped not-affected dispositions; raw scan is not zero",
+  "production_launch_status": "BLOCKED: existing performance, true network fault, target-host and human launch gates",
+  "module_lock_sha256": {
+    "go.mod": "03b0a7d7b4f095d46cbbac56c09405753bb62f941365e96b3e4811e89805f68f",
+    "go.sum": "e3ef61ac98aae412e59ab5a0d216d3e3674c793d0b9fa2cefdf51046453f866f",
+    "tools/litestream/go.mod": "afd0adb09d1c260e75ba7c2b37797b51cde0d9b1909be6de7d799ef96e0ecfeb",
+    "tools/litestream/go.sum": "938f5126f9afefe1b8c7b75ea9c29bfa2c0e5edbf486f06f8b53a6ff181c82e1"
+  }
+}

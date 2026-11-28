@@ -4,7 +4,7 @@
 
 ## 构建与测试
 
-Go 1.27.1、CGO/GCC/G++；后台使用 Node 24.19.0、pnpm 12.5.1、React 19、Vite 8、TypeScript 7、Tailwind 4、shadcn radix-nova，颜色来自 Radix Colors。精确传递依赖由锁文件固定。
+Go 1.27.4、CGO/GCC/G++；后台使用 Node 24.19.0、pnpm 12.5.1、React 19、Vite 8、TypeScript 7、Tailwind 4、shadcn radix-nova，颜色来自 Radix Colors。精确传递依赖由锁文件固定。
 
 ```powershell
 pnpm --dir web/admin install --frozen-lockfile

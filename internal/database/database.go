@@ -124,7 +124,11 @@ func (d *DB) CheckVersion(ctx context.Context) error {
 }
 
 func (d *DB) Integrity(ctx context.Context) error {
-	rows, err := d.Read.QueryContext(ctx, "PRAGMA integrity_check")
+	// Use the serialized writer connection: with the pinned SQLite version an
+	// already-open reader can retain FTS5 state across another connection's
+	// index rebuild and falsely report a checksum mismatch. Keep the full FTS,
+	// table/index and foreign-key checks; never repair or ignore a failed check.
+	rows, err := d.Write.QueryContext(ctx, "PRAGMA integrity_check")
 	if err != nil {
 		return err
 	}
@@ -144,7 +148,7 @@ func (d *DB) Integrity(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	rows, err = d.Read.QueryContext(ctx, "PRAGMA foreign_key_check")
+	rows, err = d.Write.QueryContext(ctx, "PRAGMA foreign_key_check")
 	if err != nil {
 		return err
 	}

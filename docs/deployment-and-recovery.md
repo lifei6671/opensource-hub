@@ -176,3 +176,10 @@ R2 费用取决于存储、A/B 类请求和增量压缩/列表操作；图片以
 - https://gh-proxy.com/ （第三方候选下载来源，实际接入须核对条款及可用性）
 
 P2 后台只读指标按锁定版本核验：[0.5.18 db.go](https://github.com/benbjohnson/litestream/blob/v0.5.18/db.go)、[replica.go](https://github.com/benbjohnson/litestream/blob/v0.5.18/replica.go)。`/debug/sync-status` 的本地 TXID 不代表远端确认，后台不调用有副作用的同步 IPC。独立快照上传和 `restore-check --record-status` 的结果按实例/复制代际写入0600回执；失败保留最后成功，换代失效。生产定时器、告警及完整灾备演练仍属于 P2 上线专项，具体操作见 [P2 运营手册](p2-operations-runbook.md)。
+
+P2上线核验将应用及Litestream构建工具链更新到Go1.27.4，固定Litestream0.5.18模块源码重编，保留原配置/API和CGO构建参数；不再直接拷贝上游Go1.26.10预编译二进制。应用go.mod升级不会修补Litestream自己的传递依赖，完整镜像扫描和剩余风险见 [上线验收报告](reports/p2-launch-2026-11-28.md)。运行层更新Debian安全包，发布绑定本次验收镜像digest，不能以可移动tag或跨日期APT构建宣称逐字节复现。
+
+真实历史恢复暴露了锁定SQLite版本中已打开reader在另一连接重建FTS后完整性校验误报的问题。恢复流程继续执行完整`integrity_check`及`foreign_key_check`，使用既有串行writer连接，校验失败仍拒绝安装；没有跳过FTS或用自动重建隐藏坏库。回归验证合法更新通过、真实FTS content/index不一致拒绝。RPO取真实写入确认与独立远端恢复结果，RTO必须包含恢复校验和服务启动；测试环境结果不代替生产切流或持续远端lag，具体边界见 [上线验收手册](p2-launch-runbook.md)。
+
+
+第三方安全刷新后，生产候选为 `p2-security`：两个Go构建阶段统一Debian13/trixie、运行层Debian13.8；Litestream保持官方0.5.18源码/API，由 `tools/litestream` 独立tool module锁定已升级依赖，包含modernc1.63/SQLite3.54.1。CLI版本0.5.18不足以区分上游预编译与本次安全重编，应核对本次digest、三个二进制build-info和扫描。不能用带@version的go install绕过tool依赖覆盖。app/litestream/ops均移除ALL capabilities、开启no-new-privileges、UID10001及只读根，生产按当前Compose执行并保留数据卷权限。逐项OS不适用结论绑定这些条件，修改挂载/特权/执行工具后须重评。[安全处置记录](reports/security-refresh-2026-11-28.md)和台账保存实际证据与限制；性能及其他人工门槛仍开放。

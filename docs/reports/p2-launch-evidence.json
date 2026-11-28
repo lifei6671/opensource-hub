@@ -1,0 +1,689 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-28",
+  "launch_status": "BLOCKED",
+  "operations_commit": "11bca710df7f682d21c9a18cb585de1dc20e6804",
+  "runtime_image": "sha256:cb828f0f63cff1920e8ef3a9797769c4f7c705a2f3005b72c6637906a1cea070",
+  "runtime_manifest": "sha256:733680fa5f44a12db87cbc465bcae5723dad44c8adf3f9da33d7a062e90c2b2d",
+  "binaries": {
+    "server": {
+      "sha256": "9acc5aed1097d78b334421f2cc1738f44ee0c8d279012183d796676b54aeb1e5"
+    },
+    "ops": {
+      "sha256": "8fbed431070d0a4055e5e7b9e8fb3ebae288e44d47b869fa4c1592d55a7de0ff"
+    },
+    "litestream": {
+      "sha256": "1fdf26a61684ac026e82f1a1657b1a147f71ad84e1b716993bf51b5853c16d3b"
+    }
+  },
+  "govulncheck": {
+    "source": {
+      "configuration": {
+        "protocol_version": "v1.0.0",
+        "scanner_name": "govulncheck",
+        "scanner_version": "v1.10.0",
+        "db": "https://vuln.go.dev",
+        "db_last_modified": "2026-11-24T15:56:00Z",
+        "go_version": "go1.27.4",
+        "scan_level": "symbol",
+        "scan_mode": "source"
+      },
+      "finding_records": 0,
+      "distinct_advisories": []
+    },
+    "server": {
+      "configuration": {
+        "protocol_version": "v1.0.0",
+        "scanner_name": "govulncheck",
+        "scanner_version": "v1.10.0",
+        "db": "https://vuln.go.dev",
+        "db_last_modified": "2026-11-24T15:56:00Z",
+        "scan_level": "symbol",
+        "scan_mode": "binary"
+      },
+      "finding_records": 0,
+      "distinct_advisories": []
+    },
+    "ops": {
+      "configuration": {
+        "protocol_version": "v1.0.0",
+        "scanner_name": "govulncheck",
+        "scanner_version": "v1.10.0",
+        "db": "https://vuln.go.dev",
+        "db_last_modified": "2026-11-24T15:56:00Z",
+        "scan_level": "symbol",
+        "scan_mode": "binary"
+      },
+      "finding_records": 0,
+      "distinct_advisories": []
+    },
+    "litestream": {
+      "configuration": {
+        "protocol_version": "v1.0.0",
+        "scanner_name": "govulncheck",
+        "scanner_version": "v1.10.0",
+        "db": "https://vuln.go.dev",
+        "db_last_modified": "2026-11-24T15:56:00Z",
+        "scan_level": "symbol",
+        "scan_mode": "binary"
+      },
+      "finding_records": 63,
+      "distinct_advisories": [
+        "GO-2026-5932",
+        "GO-2026-6860",
+        "GO-2026-6865",
+        "GO-2026-6866",
+        "GO-2026-6911",
+        "GO-2026-6974",
+        "GO-2026-6975"
+      ]
+    }
+  },
+  "trivy": {
+    "version": {
+      "Version": "0.76.2"
+    },
+    "created_at": "2026-11-28T04:25:16.356276398Z",
+    "exit_code": 1,
+    "severity_filter": [
+      "HIGH",
+      "CRITICAL"
+    ],
+    "targets": [
+      {
+        "target": "/scan/image.tar (debian 12.15)",
+        "record_count": 34,
+        "severity_counts": {
+          "HIGH": 33,
+          "CRITICAL": 1
+        },
+        "vulnerabilities": [
+          {
+            "VulnerabilityID": "CVE-2026-53613",
+            "PkgName": "bsdutils",
+            "InstalledVersion": "1:2.38.1-5+deb12u3",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-53613"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-53615",
+            "PkgName": "bsdutils",
+            "InstalledVersion": "1:2.38.1-5+deb12u3",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-53615"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-78410",
+            "PkgName": "bsdutils",
+            "InstalledVersion": "1:2.38.1-5+deb12u3",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-41992",
+            "PkgName": "gzip",
+            "InstalledVersion": "1.12-1",
+            "FixedVersion": null,
+            "Status": "fix_deferred",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-41992"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-54369",
+            "PkgName": "libacl1",
+            "InstalledVersion": "2.3.1-3",
+            "FixedVersion": null,
+            "Status": "fix_deferred",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-54369"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-53613",
+            "PkgName": "libblkid1",
+            "InstalledVersion": "2.38.1-5+deb12u3",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-53613"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-53615",
+            "PkgName": "libblkid1",
+            "InstalledVersion": "2.38.1-5+deb12u3",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-53615"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-78410",
+            "PkgName": "libblkid1",
+            "InstalledVersion": "2.38.1-5+deb12u3",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-53613",
+            "PkgName": "libmount1",
+            "InstalledVersion": "2.38.1-5+deb12u3",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-53613"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-53615",
+            "PkgName": "libmount1",
+            "InstalledVersion": "2.38.1-5+deb12u3",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-53615"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-78410",
+            "PkgName": "libmount1",
+            "InstalledVersion": "2.38.1-5+deb12u3",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-53613",
+            "PkgName": "libsmartcols1",
+            "InstalledVersion": "2.38.1-5+deb12u3",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-53613"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-53615",
+            "PkgName": "libsmartcols1",
+            "InstalledVersion": "2.38.1-5+deb12u3",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-53615"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-78410",
+            "PkgName": "libsmartcols1",
+            "InstalledVersion": "2.38.1-5+deb12u3",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-16742",
+            "PkgName": "libsystemd0",
+            "InstalledVersion": "252.39-1~deb12u2",
+            "FixedVersion": null,
+            "Status": "fix_deferred",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-16742"
+          },
+          {
+            "VulnerabilityID": "CVE-2025-69720",
+            "PkgName": "libtinfo6",
+            "InstalledVersion": "6.4-4",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2025-69720"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-16742",
+            "PkgName": "libudev1",
+            "InstalledVersion": "252.39-1~deb12u2",
+            "FixedVersion": null,
+            "Status": "fix_deferred",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-16742"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-53613",
+            "PkgName": "libuuid1",
+            "InstalledVersion": "2.38.1-5+deb12u3",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-53613"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-53615",
+            "PkgName": "libuuid1",
+            "InstalledVersion": "2.38.1-5+deb12u3",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-53615"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-78410",
+            "PkgName": "libuuid1",
+            "InstalledVersion": "2.38.1-5+deb12u3",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-53613",
+            "PkgName": "mount",
+            "InstalledVersion": "2.38.1-5+deb12u3",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-53613"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-53615",
+            "PkgName": "mount",
+            "InstalledVersion": "2.38.1-5+deb12u3",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-53615"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-78410",
+            "PkgName": "mount",
+            "InstalledVersion": "2.38.1-5+deb12u3",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410"
+          },
+          {
+            "VulnerabilityID": "CVE-2025-69720",
+            "PkgName": "ncurses-base",
+            "InstalledVersion": "6.4-4",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2025-69720"
+          },
+          {
+            "VulnerabilityID": "CVE-2025-69720",
+            "PkgName": "ncurses-bin",
+            "InstalledVersion": "6.4-4",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2025-69720"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-9538",
+            "PkgName": "perl-base",
+            "InstalledVersion": "5.36.0-7+deb12u4",
+            "FixedVersion": null,
+            "Status": "fix_deferred",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-9538"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-53613",
+            "PkgName": "util-linux",
+            "InstalledVersion": "2.38.1-5+deb12u3",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-53613"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-53615",
+            "PkgName": "util-linux",
+            "InstalledVersion": "2.38.1-5+deb12u3",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-53615"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-78410",
+            "PkgName": "util-linux",
+            "InstalledVersion": "2.38.1-5+deb12u3",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-53613",
+            "PkgName": "util-linux-extra",
+            "InstalledVersion": "2.38.1-5+deb12u3",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-53613"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-53615",
+            "PkgName": "util-linux-extra",
+            "InstalledVersion": "2.38.1-5+deb12u3",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-53615"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-78410",
+            "PkgName": "util-linux-extra",
+            "InstalledVersion": "2.38.1-5+deb12u3",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78410"
+          },
+          {
+            "VulnerabilityID": "CVE-2023-45853",
+            "PkgName": "zlib1g",
+            "InstalledVersion": "1:1.2.13.dfsg-1",
+            "FixedVersion": null,
+            "Status": "will_not_fix",
+            "Severity": "CRITICAL",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2023-45853"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-85091",
+            "PkgName": "zlib1g",
+            "InstalledVersion": "1:1.2.13.dfsg-1",
+            "FixedVersion": null,
+            "Status": "affected",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-85091"
+          }
+        ]
+      },
+      {
+        "target": "usr/local/bin/litestream",
+        "record_count": 2,
+        "severity_counts": {
+          "HIGH": 2
+        },
+        "vulnerabilities": [
+          {
+            "VulnerabilityID": "CVE-2026-116587",
+            "PkgName": "github.com/go-jose/go-jose/v4",
+            "InstalledVersion": "v4.1.4",
+            "FixedVersion": "4.1.6",
+            "Status": "fixed",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-116587"
+          },
+          {
+            "VulnerabilityID": "CVE-2026-78661",
+            "PkgName": "golang.org/x/net",
+            "InstalledVersion": "v0.60.0",
+            "FixedVersion": "0.62.0",
+            "Status": "fixed",
+            "Severity": "HIGH",
+            "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-78661"
+          }
+        ]
+      },
+      {
+        "target": "usr/local/bin/ops",
+        "record_count": 0,
+        "severity_counts": {},
+        "vulnerabilities": []
+      },
+      {
+        "target": "usr/local/bin/server",
+        "record_count": 0,
+        "severity_counts": {},
+        "vulnerabilities": []
+      }
+    ]
+  },
+  "evidence_sha256": {
+    ".local/p2-launch-docker-build.txt": "3738bf1339d3f82f2e395401824f262f102b4b8f0b35f917a122cd5f7b01acfd",
+    ".local/p2-launch-docker-fallback.txt": "36c27a78d12cc73fd2f0d5f8280f46f64a16be54bc52479be077762bc437b8ff",
+    ".local/p2-launch-docker-final.txt": "05019a45fbda31daa3729efaa49b49eec13f335f35a2d9815b52feca58aa2d84",
+    ".local/p2-launch-docker-fts-final.txt": "6192b6ef60d5cb04b8f547bb27aeac491e727d701157dee25c143ac49f86a4d4",
+    ".local/p2-launch-drill-01.txt": "38e3ca77f1bb7624ce1e47e99908c89870a77422a575cae73a529deeb80ef2cb",
+    ".local/p2-launch-drill-02.txt": "c77d41cad7d77695d8b48a647850e8b489727344be551bad8ab13e2a88cc00a7",
+    ".local/p2-launch-drill-03.txt": "5636bed3f25cfdefd0579fe9ec7b1c3808415177a988dbeaa3e56ec246572477",
+    ".local/p2-launch-drill-04.txt": "40a3edbd1dc4426238acc5a99c495d1bd7d4099c04b9a91c893a4d587dd49496",
+    ".local/p2-launch-fts-repair.txt": "4ca9a3236efba344f3f6d4a9710063fc2ba32be28795ea77c976b994fba3256f",
+    ".local/p2-launch-full-race-final.txt": "2a9886d8122ef95e6ea90ecae48ece71ec4b1a638595508c20a26f11c563d5b9",
+    ".local/p2-launch-full-race.txt": "ec5bc04fa980f6898968370aa51b98e82943543c3e93a3057fadbb54ed4cd219",
+    ".local/p2-launch-harness-final-compile.txt": "2f8bd9c4c301f03d6cefa9fa615ee21cd5164bcce71c802507959903ca5e053b",
+    ".local/p2-launch-k6-negative.txt": "19c1eb2f096152aa76f67f288ce4e53c73f355ca73aab05e81d7d0d3b8f7f2b3",
+    ".local/p2-launch-runtime-versions.txt": "f8a602a649cdaf3cff35abc63b719802461f9e4530a7136d9ce6a77af7711a2b",
+    ".local/p2-launch-security-race.txt": "172dddf5e76481a527d147b888a9277c4a940f001457d9c40a461423d9d98baa",
+    ".local/p2-launch-security-tests.txt": "603b7077230edf925bc4f4e164afbf885441b9fe6b569be5586a8088c832f5f4",
+    ".local/p2-launch-vet-final.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    ".local/p2-launch-vet.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    ".local/p2-launch-govulncheck-release.json": "17e84c2f558679a623a7a2e86087363e7ca8afe480febc641d44284f48ed3885",
+    ".local/p2-launch-litestream-vulns-release.json": "65ef6c7e97751bb3c6ee78585f9310a2c46f07919d5f02fcd524b12c902422b7",
+    ".local/p2-launch-ops-vulns-release.json": "eab4198cded9403ce7c45c6f5064a70b1f67c5549c603aa7efa039a9f14844f0",
+    ".local/p2-launch-server-vulns-release.json": "8856ab89da21b2ffd92fb1190f6f732f1eae74c83d4a57a93afd09b3af392ba1",
+    ".local/p2-launch-load/run-01/report.json": "38ece0bc2e9bc5704765907a4348e8ea685b70a10bd86f7c3a1d06d32202a097",
+    ".local/p2-launch-load/run-01/measured-summary.json": "feadf57c885253fc6fe0b1d3a7c44285442805d50631d792ef47d0d71e93dfbc",
+    ".local/p2-launch-image-scan-release/report.json": "e7367d2f2cbf9f42ca4c52ea037f47aab1be15eb288a9695de7b119309f59835",
+    ".local/p2-launch-drill/run-04/report.json": "06957812106e5c1ac56ff966906d26557b78a1013ade74653489e731c4e5cf62",
+    ".local/p2-launch-drill/run-04/replica.log": "195d5e5febe18c7fbc1c9223eba1aec80978e6c885cef3bfe52d199d499217f7"
+  },
+  "load": {
+    "fixture": {
+      "apps": 5000,
+      "assets": 100000,
+      "binary_fetching": false,
+      "created_at": "2026-11-28T03:55:54.5988554Z",
+      "database_bytes": 77561856,
+      "downloads_enabled": true,
+      "fixture": "synthetic-5000-100000",
+      "indexed": 4500,
+      "public_apps": 4500,
+      "replica_prefix": "litestream/acceptance/262af894-1fb0-494a-8edd-bcb0247a195d",
+      "sync_enabled": false
+    },
+    "host": {
+      "NCPU": 2,
+      "MemTotal": 33520562176,
+      "OSType": "linux",
+      "Architecture": "x86_64",
+      "KernelVersion": "6.18.33.2-microsoft-standard-WSL2",
+      "OperatingSystem": "Kiri",
+      "ServerVersion": "27.5.1"
+    },
+    "image": "sha256:c0e3f89721803e36846ee4d022c94529319462a016df88c8ab4a9e2a4999fff9",
+    "k6": "grafana/k6:1.8.3@sha256:2cd9cd09e4119340a122aaf06f30cf3009c19db23b87954909fba0d3eda58e08",
+    "vus": 50,
+    "duration_seconds": 120,
+    "app_cpus": 2,
+    "app_memory_bytes": 1073741824,
+    "includes_litestream": false,
+    "includes_caddy_tls": false,
+    "warmup_exit_code": 0,
+    "measured_exit_code": 99,
+    "database_lock_errors": 0,
+    "after": {
+      "apps": 5000,
+      "assets": 100000,
+      "indexed": 4500,
+      "integrity": "ok",
+      "foreign_keys": [],
+      "site_stats": [
+        [
+          "download_click",
+          169
+        ],
+        [
+          "page_view",
+          1029
+        ]
+      ]
+    },
+    "metrics": {
+      "route_list": {
+        "avg": 3203.459641787671,
+        "med": 2776.5185030000002,
+        "p(95)": 6662.58063025,
+        "p(99)": 8289.840863800002,
+        "max": 8899.110544,
+        "count": 146
+      },
+      "route_home": {
+        "p(95)": 11478.919786,
+        "p(99)": 13672.040678600015,
+        "max": 20884.054046,
+        "count": 152,
+        "avg": 5537.161037809213,
+        "med": 5000.2011975000005
+      },
+      "route_search_chinese": {
+        "avg": 5800.890021938357,
+        "med": 5360.283471000001,
+        "p(95)": 10398.996441750001,
+        "p(99)": 12180.718735850005,
+        "max": 12511.202156,
+        "count": 146
+      },
+      "route_search_specific": {
+        "max": 12880.949439,
+        "count": 143,
+        "avg": 4346.369349405593,
+        "med": 3737.977138,
+        "p(95)": 9139.5518559,
+        "p(99)": 10211.355377520005
+      },
+      "http_req_failed": {
+        "rate": 0,
+        "passes": 0,
+        "fails": 1035
+      },
+      "checks": {
+        "rate": 1,
+        "passes": 3102,
+        "fails": 0
+      },
+      "route_download": {
+        "avg": 3635.419584204081,
+        "med": 2787.149802,
+        "p(95)": 9895.138763199995,
+        "p(99)": 11937.42525689999,
+        "max": 13829.071562,
+        "count": 147
+      },
+      "http_reqs": {
+        "count": 1035,
+        "rate": 8.49913502791453
+      },
+      "route_history": {
+        "max": 18162.991204,
+        "count": 150,
+        "avg": 7649.746432673338,
+        "med": 7558.403731,
+        "p(95)": 13800.148425749996,
+        "p(99)": 16783.94625823999
+      },
+      "route_detail": {
+        "med": 9954.8656515,
+        "p(95)": 20748.006374849963,
+        "p(99)": 23107.11759866999,
+        "max": 24508.782595,
+        "count": 150,
+        "avg": 10651.07446208667
+      }
+    },
+    "memory": {
+      "sample_count": 26,
+      "includes_warmup": true,
+      "current_min_bytes": 171155456,
+      "current_max_bytes": 291790848,
+      "current_first_bytes": 230858752,
+      "current_last_bytes": 190439424,
+      "peak_bytes": 299679744,
+      "not_process_rss": true,
+      "long_term_growth_verified": false
+    },
+    "wal_max_bytes": 201912,
+    "exit_code": 0,
+    "oom_killed": false,
+    "readiness_failed_under_load": true,
+    "runner_version_note": "run-01 predates added lock-error total gate and phase memory fields; measured k6 exit99 already proves failure; no claim of latest runner/image performance pass"
+  },
+  "disaster_drill": {
+    "acknowledged_marker_times": [
+      "2026-11-28T04:30:54.3078379Z",
+      "2026-11-28T04:30:55.3873324Z",
+      "2026-11-28T04:30:56.4760164Z",
+      "2026-11-28T04:30:57.5494342Z",
+      "2026-11-28T04:30:58.6235248Z",
+      "2026-11-28T04:30:59.698871Z",
+      "2026-11-28T04:31:00.7897207Z",
+      "2026-11-28T04:31:01.8655742Z"
+    ],
+    "acknowledged_markers": 8,
+    "completed_at": "2026-11-28T04:31:26.4969203Z",
+    "corrupt_snapshot_rejected": true,
+    "crash_at": "2026-11-28T04:31:01.8655742Z",
+    "downloads_enabled": false,
+    "failed_event_upload_kept_local_block": true,
+    "failed_remote_replay_closed_gate": true,
+    "historical_app_and_collection_blocks_replayed": true,
+    "historical_media_independent_read": true,
+    "historical_snapshot_restore_ms": 2340,
+    "image": "sha256:cb828f0f63cff1920e8ef3a9797769c4f7c705a2f3005b72c6637906a1cea070",
+    "invalid_signature_init_refused": true,
+    "leases_reset": true,
+    "linux_recovery_ready_ms": 13952,
+    "linux_restore_export_verify_ms": 12538,
+    "lost_acknowledged_markers": 1,
+    "network_fault_not_tested_reason": "Kiri cannot detach first network; internal-first topology also has no external route; rerun network fault on target Linux Docker host",
+    "network_partition_tested": false,
+    "observed_rpo_seconds": 1.0758535,
+    "process_pause_commit_to_restorable_ms": 18530,
+    "process_pause_resumed": true,
+    "replica_volumes": [
+      "hub-drill-1e978ac79e78-data",
+      "hub-drill-1e978ac79e78-recovered"
+    ],
+    "restored_server_ready_and_download_503": true,
+    "rpo_measurement": "at least 1s between each previous acknowledgment and next write; 0 means no acknowledged marker lost in this sample",
+    "rto_scope": "fresh Linux volume, remote restore, event replay, generation claim, export, independent integrity verification, server startup, readyz/public page and closed download HTTP checks; excludes DNS/TLS/manual traffic switch",
+    "run_id": "1e978ac7-9e78-483c-8b96-fbdb8ea9b12b",
+    "second_replica_fenced": true,
+    "sessions_revoked": true,
+    "snapshot_bytes": 487424,
+    "snapshot_hash_verified": true,
+    "started_at": "2026-11-28T04:30:26.1099165Z",
+    "independent_recovered_database": {
+      "audit_logs": 13,
+      "downloads_enable_markers": 8,
+      "security_block_audits": 4,
+      "integrity": "ok",
+      "foreign_keys": []
+    },
+    "marker_consistency": {
+      "expected_recovered_downloads_enable_markers": 8,
+      "matches": true,
+      "recovery_replay_adds_two_security_audits": true
+    },
+    "snapshot_dataset": "2 apps, 1 collection, 2 releases/assets/sources, 1 media reference; 487424-byte snapshot, not the load fixture",
+    "initial_goal_observed_rpo_under_5_seconds": true,
+    "initial_goal_scoped_rto_under_10_minutes": true,
+    "full_production_dr_passed": false,
+    "test_exit_code": 0,
+    "test_duration_seconds": 83.57,
+    "native_readonly_probe": {
+      "litestream_version": "0.5.18",
+      "go_version": "go1.26.10",
+      "scope": "Windows reader only; production Linux replication and restore use candidate Go1.27.4 binary",
+      "sha256": "d017f3d94c75a268409f548848903541b0e5a99b4b15f77a361134f92a1f6851"
+    }
+  }
+}

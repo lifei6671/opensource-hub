@@ -331,3 +331,112 @@ Target identity：`2d6bb36e9f83935fa1868bc7f3f490c8c706616b7963bde754e584c338340
 阻断修复2轮：域检查点解决历史合集UID和FTS关联参数次序；前端检查点解决来源跨文件迟到/失败结果和pending锁。非阻断契约/状态文案/字号/资源类型及POST多余revision也已修正并通过对应测试和独立增量审查，最终集成确认闭环。
 
 P2运营阶段完成，P2上线专项另行验收。本轮已提交P1公共前台 `9a344d7`；P2运营改动留在工作区，未另行提交、推送或部署。用户原有暂存R2凭据及无关工作区内容保持不变。隔离浏览器fixture和本轮测试容器已正常停止；保留命名卷及本地报告用于追溯。
+
+
+## 2026-11-28 P2 上线验收专项
+
+### 基线与交付范围
+
+按本轮授权先提交P2运营：`11bca710df7f682d21c9a18cb585de1dc20e6804`（`feat(operations): add editorial curation and operational controls`）。本阶段基线 `.local/p2-launch-baseline/manifest.json`，新增安全矩阵、合成压力夹具及k6运行器、真实R2/Docker灾备演练、结果报告及手册。保持schema4和业务/API契约；没有推送或生产部署。本轮上线专项代码保留工作区，未另行提交。
+
+详细实际数据、失败记录、版本和范围见 [上线验收报告](reports/p2-launch-2026-11-28.md)、[证据摘要](reports/p2-launch-evidence.json) 及 [复现手册](p2-launch-runbook.md)。总体结论 **BLOCKED：不能上线**，不能把本轮验收工具交付和生产验收通过混同。
+
+### 已完成及实际结果
+
+| 项目 | 实际结果 |
+| --- | --- |
+| 安全动态矩阵 | 新增3项、109个匿名/缺CSRF路由案例；跨站写入、SQL/XSS、路径/任意URL、私有内容、超大/未知输入及敏感正文不回显通过；全量race还覆盖已有SSRF/DNS/跳转、会话/限流、发布/下载/限制边界 |
+| 应用依赖修复 | Go1.27.4、quic-go0.59.1、x/crypto0.59.0；govulncheck1.10.0最终source/server/ops finding均0，pnpm audit0；JSON必须解析finding而不是仅看退出0 |
+| 镜像安全 | Litestream固定0.5.18源码以Go1.27.4重编，Debian补丁更新；实际CLI版本0.5.18，pam1.5.2-6+deb12u3、libzstd1.5.4+dfsg2-5+deb12u1。仍有Litestream 7个Go advisory（63条分层记录）、Trivy Litestream2 HIGH及OS34条包告警（33 HIGH/1 CRITICAL），**未放行**，不得宣称镜像漏洞清零 |
+| Go验证 | 修复后 `go test -race -tags sqlite_fts5 ./...` 和vet通过；database/ops/backup定向race4.024/4.583/3.808秒；最终harness默认skip的race编译通过。真实R2用例仅显式opt-in，不混入普通CI |
+| Linux构建 | 固定基础镜像、Linux全量Go测试、server/ops CGO构建通过；candidate `sha256:cb828f0f63cff1920e8ef3a9797769c4f7c705a2f3005b72c6637906a1cea070`，manifest `sha256:733680fa5f44a12db87cbc465bcae5723dad44c8adf3f9da33d7a062e90c2b2d`；最终镜像扫描及R2强杀/恢复使用同一candidate |
+| 压力测试 | 5000软件/100000资产/4500公开索引，app2CPU/1GiB，k6预热5VU20秒+50VU120秒；1035请求/8.50req/s、业务检查全通过，但首页p95 11478.92ms、详情20748.01ms、精确搜索9139.55ms、中文组合搜索10399.00ms，k6退出99，**未达标**，压力下readiness也失败 |
+| 数据/内存 | 锁错误0、OOM=false、正常退出0；最终数量未丢、integrity=ok/FK空。26次含预热cgroup current163.23–278.27MiB、peak285.80MiB，末181.62MiB；短时样本不能证明长期无增长。WAL峰201912bytes，退出清空。宿主2CPU/31.22GiB，不是目标2GiB全栈VPS |
+| 灾备失败记录 | 第1轮真实R2旧快照恢复暴露FTS校验误报，未安装库/开门；第2轮Kiri不能detach首网络；第3轮内部首网络无外部路由，baseline无法读回。均保留失败，不计通过 |
+| FTS恢复修复 | 最小本地复现已有reader在writer更新FTS后误报，writer与重开连接校验正常；完整Integrity/FK改用现有串行writer，未删除FTS检查。实际篡改FTS content仍拒绝，发布内容恢复后可搜索；定向race及Linux测试通过 |
+| 真实R2已执行场景 | 第4轮83.57秒通过：独立快照及旧图真实写读/哈希、坏签名拒绝空库、事件远端失败保留本地封禁、重试、历史软件/合集下架重放、坏事件读失败关闭、坏快照拒绝、同库双复制者锁、进程暂停恢复、SIGKILL及不同空Linux卷恢复 |
+| RPO/RTO | 2软件/1合集、487424bytes快照小样本，8个已确认标记丢1，观测RPO1.0758535秒；Linux restore/export/独立校验12.538秒，含启动及readyz/公开200/下载503共13.952秒。恢复后标记8条=暂停1+8-丢失1，13条审计含重放新增2条限制审计；会话撤销/租约清理/索引及图片引用正确，下载保持关闭。不是生产量或DNS/TLS/切流RTO |
+| 网络测试范围 | 当前Kiri无法完成真实断网重连；显式pause fallback仅记process_pause_resumed，network_partition_tested=false。进程暂停不等于网络故障，真实断网仍是人工阻断 |
+| 资源及工作区 | 所有本轮演练容器已确认停止，保留命名卷、测试UUID远端对象及本地报告；不下载软件二进制、不触碰生产。用户原有暂存凭据和无关改动保持不变，凭据未提交 |
+
+### 重要技术决定
+
+1. 优先修补已验证的应用工具链/依赖与可修补系统包；Litestream保持官方最新已验证0.5.18的API/配置，以新工具链重编。应用go.mod不影响Litestream自己的依赖，不盲目跨升级/抑制上游告警；需按实际调用及权限核验、修补或证明不适用后才能放行。官方版本及Debian依据已链接到报告。
+2. SQLite完整性校验继续检查FTS、表/索引和FK，使用现有单写连接避免锁定版本reader缓存误报。没有自动修库、忽略坏索引或修改恢复门禁；发现损坏仍拒绝安装。此现象为当前环境复现，未声称上游已有补丁。
+3. k6验收使用checks/threshold，使默认VU错误真正导致非零；实际负向302期望503退出99。压测runner新增锁错误总gate和阶段内存字段，首轮失败仍如实记录旧runner及旧candidate，没有追认最新脚本/镜像性能达标。
+4. 灾备报告将网络故障、进程暂停、崩溃丢失窗口与恢复就绪耗时分开。RPO不是本地TXID或对象时间；回放新增审计不能当作恢复的业务标记。默认网络故障注入失败就失败，只有显式启用且匹配Kiri限制才运行有标识的部分覆盖。
+5. APT随时间更新，发布按通过验收的镜像digest保存制品、扫描和版本清单，不承诺跨日期逐字节构建一致。宿主执行的灾备harness测试环境适配不改变镜像内业务二进制；最终Go业务修复已在上述candidate实际执行复制和恢复。
+
+### 未关闭事项及人工上线阻断
+
+- [ ] 开发定位并修复压力性能/readiness饥饿，在最新digest与目标2CPU/2GiB完整拓扑重新验证120秒及长时间内存趋势；不能放宽目标替代修复。
+- [ ] 审核并处置Litestream及OS剩余告警，结合S3实际调用/非root只读容器权限；不以源码扫描0代替镜像扫描，不接受已证实可利用漏洞带病上线。
+- [ ] 运维在支持故障注入的目标Linux主机执行真实复制进程断网、持续本地写入、自动重连及远端恢复；当前网络项未完成。
+- [ ] 运维配置生产VPS、真实域名/TLS/Cloudflare动态绕缓存/可信代理，确认9090内部可见、媒体自定义域名及私有备份桶、最小权限独立读凭据。
+- [ ] 部署并实际观察快照/restore-check定时器、告警送达及跨实际时间窗保留；在生产量和新主机完成含故障处理及切流的RPO/RTO，停旧写者及人工复核开门。
+- [ ] 运营完成大陆移动/联通/电信及微信内置浏览器、图片和逐可信来源实测，配置可达反馈地址，完成备案/版权/许可证及第三方代理条款评估和来源审批。
+
+上述阻断已同步delivery-plan，组合发布清单未勾选。本轮完成已授权的实验室验收实施与实际记录，P2上线阶段整体仍未完成。
+
+
+### 最终交付审查
+
+Verdict：`APPROVED`；Review gate：`PASSED`；Coverage：`COMPLETE`；Freshness：`FRESH`。Standard Mode，`CHILD_AGENT`，`PARTITIONED_PLUS_INTEGRATION`。Foundation7项、Recovery5项、Deployment8项，共20项互斥完整覆盖，最终独立集成核对同镜像/三二进制/扫描/实际恢复证据链及27项原始证据哈希，无新增未修复审查发现P0/P1/P2。该gate覆盖本轮验收工具、必要修复及记录交付；生产Launch仍为`BLOCKED`。
+
+Target identity：`af8a2ef62a7f4828247615dcfc09d25cd331fa5d02f05c6ca6d656ad6242b2f3`，清单 `.local/p2-launch-final-target.json`；按path排序的 `{path,sha256}` 数组canonical JSON（sort_keys及紧凑分隔）SHA256。分区identity：Foundation `d55cac16970c2c1c516ec30095a322215aede917669c05db4fd7f9a80b0b4307`，Recovery `a958d179006c8c9b9cbddee547508e5cebcd810086ed3995f3c7dc9c1ee8abcb`，Deployment `58a814a7d65d78350d46b4af640dfcae1024d40eae4c3d396fa0fd5267b2a81f`。进度为独立review context，不纳入代码身份；汇总 `.local/p2-launch-verification.md`。
+
+审查阻断修复2轮解决总gate漏锁错误、Docker取消后容器继续运行、RTO漏服务启动和k6默认VU抛错不使进程失败；另1次真实灾备发现的FTS校验问题已修复并完成定向/全量race、Linux构建、独立复审和实际恢复。Kiri网络故障注入能力限制明确保留为外部验收阻断，未用fallback伪装网络成功。代码、文档和证据最终哈希匹配；未再次提交、推送或部署上线专项。
+
+
+## 2026-11-28 第三方安全告警处置
+
+### 范围与技术决定
+
+本轮按用户授权升级涉及告警的最新正式Go依赖，核实每项系统告警适用性，重建镜像、重扫并回归。基线 `.local/security-refresh-baseline/manifest.json` 保存此前未提交的上线验收改动；沿用 `11bca71` HEAD，不混入提交、推送或生产部署。schema4、业务状态/API及Litestream0.5.18配置协议保持。
+
+- [x] 保持官方最新Litestream0.5.18源码，使用独立 `tools/litestream` tool module和完整go.sum锁定安全升级，按Go MVS构建，无fork/replace/exclude；不用`go install ...@version`绕过覆盖。CLI继续0.5.18以兼容既有精确门禁，build-info/二进制SHA及镜像digest区分安全重编。
+- [x] x/crypto0.59、x/net0.63、compress1.20.5、mcp-go1.6、OTel核心模块1.47、go-jose4.1.9升级至当前最新正式版；应用x/net由0.62升0.63并联动对应x/sys/sync/text版本。LZ4撤回版4.1.23升级4.1.34，避免上游已记录的部分Read后WriteTo丢数据。
+- [x] 额外核实静态内置SQLite：应用实际mattn为1.14.53/SQLite3.54.1；中间候选的Litestream modernc1.49.1仍为3.53.0，虽然Go扫描0，仍在CVE-2026-119373/119374/119379受影响范围。升级最新modernc1.63/SQLite3.54.1，未按“静态链接”直接豁免。
+- [x] 新增工具实际查询最低SQLite3.54.0的安全门槛，运行3.54.1/FTS5/SESSION1通过；独立旧1.49.1临时模块跑同测试明确报3.53.0而退出1。Go漏洞库不一定覆盖内嵌C组件，因此保留独立门槛。
+- [x] 双Go builder统一固定1.27.4-trixie，runtime固定Debian13.8-slim，更新发行版安全包；生产按验收digest使用。app/litestream/ops均cap_drop ALL、no-new-privileges、UID10001、只读根；测试harness和压力runner同步这些条件，Compose/env.example默认p2-security。
+- [x] 逐项台账覆盖首次10个及新镜像13个不同OS CVE，共18个不同ID。首次5项已由发行版包修复，最终13项按当前服务路径/组件及权限条件判定不适用；保留52条原始HIGH包记录，未添加忽略文件或使用ignore-unfixed制造扫描0。
+
+详细依据见 [安全处置报告](reports/security-refresh-2026-11-28.md)、[逐CVE台账](reports/security-refresh-dispositions.json)、[最终证据](reports/security-refresh-evidence.json)。旧上线报告数值保持为历史记录，并链接后续处置。
+
+### 实际验证
+
+| 检查 | 结果 |
+| --- | --- |
+| 应用验证 | Windows全量race/vet通过；新Linux镜像全量Go测试及server/ops CGO编译通过。根应用模块source与三个最终Linux二进制govulncheck finding均0 |
+| 工具验证 | 升级后的tool source finding0，完整CLI构建通过；非root上游root/file/s3/cmd短测试33.901/0.029/4.156/11.557秒通过，测试前后go mod verify通过；官方测试和源码未改 |
+| 失败记录 | 首轮上游权限用例因构建root能读取chmod000文件失败，改普通构建用户后通过；第二轮GCC12内部RTL/bbro崩溃，保留日志，转官方trixie builder并保持GoJieba源/优化参数后完整构建通过。中间0c72候选虽通过R2，但嵌入SQLite未修，因此未当最终制品 |
+| 最终制品 | image `sha256:8f9aab2c4477a58acfa2d3613602395005dd5c1a620ffd323b8c88a927498fad`，manifest `sha256:41022c4bfea3a3aef7793ec00c46d38897edb1bc98497e40f6f83e61c750ee67`，tag `opensource-hub:p2-security`。三binary build-info和SHA在证据JSON |
+| 原始镜像扫描 | Trivy0.76.2针对最终tar、vuln/HIGH+CRITICAL，退出1；OS52 HIGH、13个不同CVE，CRITICAL0；server/ops/litestream均0。与适用性判定并列记录，没有称原始扫描清零 |
+| OS实证 | 最终dpkg：util-linux2.41.5-0+deb13u1、gzip1.13-1+deb13u1、zlib1:1.3.dfsg+really1.3.1-1+deb13u1；三个ELF无libacl/libssl/系统libsqlite3链接，Litestream静态。fstab只有注释；homed/homework不存在；Archive::Tar加载明确module not found；infocmp存在但无执行/输入路径 |
+| 挂载/继承FD风险 | SUID mount仍存在，不能仅靠非root豁免；已依据实际NNP/CapBnd及空fstab/无调用路径排除当前特权挂载。nsenter --join-cgroup继承特权FD风险另按无nsenter/宿主cgroup操作流程判断，不以降权后的cap0单独排除 |
+| 旧备份链兼容 | 新modernc1.63原生只读探针使用独立reader读回旧依赖run-04链，9.736秒、2软件/1封禁/8标记、integrityok/FK空，无远端写入；Windows仅为测试探针 |
+| 新镜像真实R2 | 最新run-02，89.85秒PASS，最终8f9aab镜像完成复制、独立快照/媒体读回、坏签名/坏哈希拒绝、事件失败保留限制、历史重放、双复制者拒绝、pause恢复、SIGKILL和不同空Linux卷恢复。不能沿用旧候选证据，已重跑 |
+| 恢复数据/范围 | 487424bytes小样本，8确认标记丢1，观测RPO1.0785463秒；restore/export/独立验证13.041秒，含服务启动和HTTP检查14.560秒。独立audit13/enable标记8/封禁app及合集各1/会话0/运行租约0/integrityok/FK空；下载默认关闭，实际503 |
+| 实际权限和指标 | 新复制者与恢复server实际/proc状态UID四项10001、CapEff/CapBnd0、NNP1且rootfsRO。真实/metrics经过项目适配available、8允许标量、sync_error0、lag=null；没有用本地txid冒充远端lag |
+| 配套检查 | Compose测试域名config --no-env-resolution --quiet通过，新增压力runner参数Python AST通过；本轮未做性能复测，旧50并发未达标结论保留 |
+| 凭据与资源 | 用户原有暂存R2凭据/无关改动保持；凭据不进入提交、镜像或报告。全部本轮容器已停止，保留命名卷、UUID远端对象和诊断记录；不触碰生产，不下载软件二进制 |
+
+### 当前结论和仍需完成事项
+
+本轮涉及的Go依赖及内嵌SQLite已升级修复；最终13项OS原始告警完成当前受限Compose和固定调用路径下的不适用判定，原始记录仍保留。该判定绑定镜像digest、UID/caps/NNP/只读根和当前挂载/命令范围；新增root nsenter、fstab/宿主套接字、特权、本地工具或系统库调用必须重评，不能扩展成包级漏洞不存在。
+
+- [ ] 既有压力性能/readiness饥饿修复及最新digest目标2CPU/2GiB完整拓扑重测，长时内存趋势。
+- [ ] 真实网络中断重连：Kiri仍不支持首网络detach，显式pause fallback的network_partition_tested=false，不将进程暂停当网络通过。
+- [ ] 目标VPS、真实域名/TLS/Cloudflare、媒体自定义域名及私有备份桶/最小权限，生产定时器/告警/保留期、生产量与人工切流RPO/RTO。
+- [ ] 大陆三网/微信及备案、版权、许可证、第三方来源条款与逐来源人工审核。
+
+安全处置不代表P2生产上线完成；整体Launch仍BLOCKED。当前未提交、推送或部署本轮改动。
+
+
+### 本轮最终交付审查
+
+Verdict：`APPROVED`；Review gate：`PASSED`；Coverage：`COMPLETE`；Freshness：`FRESH`。Standard Mode，`CHILD_AGENT`，`PARTITIONED_PLUS_INTEGRATION`。Foundation11项、Recovery5项、Deployment5项共21项互斥覆盖，并完成跨分区集成；当前交付无剩余审查发现P0/P1/P2，最终冻结目标未产生审查修复轮次。
+
+Target identity：`ef809c6fff0a3564df13d47cb3a9f9c415974635a51103a5ec7751efdac2aa77`，清单 `.local/security-refresh-final-target.json`。以按path排序的 `{path,sha256}` 数组canonical JSON（sort_keys及紧凑分隔）SHA256计算。分区identity：Foundation `9856f2ad8a0620960e40999e518508452217b9b4bb5ec15dcdd99ad6e3567996`，Recovery `0d035512d3fac352611a04530c0e6ba97fa12c82d1d8e1c72df840b11391c501`，Deployment `65ed84b9521f475f6437e18ab99f07c5d8d14d46190cf33f112ff5c18545f42c`。进度作为独立review context，不纳入代码身份。
+
+独立终审确认：32份原始证据及4份锁文件哈希、三个最终二进制和实际R2/权限/指标均绑定同一8f9aab镜像；18项OS CVE=5已修+13有条件不适用，依据充分。当前安全处置项可在指定digest和受限Compose/固定执行路径内关闭；raw Trivy仍52 HIGH/exit1，不能扩展为系统包自身已无漏洞。生产Launch继续BLOCKED，旧压力失败、真实断网及人工上线门槛保留。实施中root权限用例、GCC12内部错误及内置SQLite发现均有真实失败/修正记录，无跳过有效测试、屏蔽告警或伪造通过。最终未提交、推送或部署。

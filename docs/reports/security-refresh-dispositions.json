@@ -1,0 +1,218 @@
+{
+  "schema_version": 1,
+  "scope": "internal disposition ledger; raw scanner reports are not suppressed; not a Trivy ignore file",
+  "image": "sha256:8f9aab2c4477a58acfa2d3613602395005dd5c1a620ffd323b8c88a927498fad",
+  "supported_configuration_conditions": [
+    "Only the recorded image digest with current deployments/compose.yml",
+    "UID/GID10001, read-only root, cap_drop ALL, no-new-privileges",
+    "Only data and Litestream config mounts; no host PID/cgroup namespaces/devices/homed sockets",
+    "Fixed server/ops/Litestream command paths; no arbitrary shell/SQL/archive/terminfo/ACL interface",
+    "No privileged operator nsenter or custom fstab mount workflow in supported service scope; reassess if changed"
+  ],
+  "os_dispositions": [
+    {
+      "id": "CVE-2023-45853",
+      "status": "fixed",
+      "rationale": "zlib1:1.3.dfsg+really1.3.1-1+deb13u1; absent from final scan",
+      "evidence": [
+        "runtime dpkg inventory",
+        "final scan"
+      ],
+      "official_reference": "https://security-tracker.debian.org/tracker/CVE-2023-45853"
+    },
+    {
+      "id": "CVE-2025-69720",
+      "status": "not_affected",
+      "rationale": "infocmp is installed but never invoked by these services; no external terminfo-to-infocmp -i input path",
+      "evidence": [
+        "command existence check",
+        "production exec call inventory",
+        "fixed application subprocesses"
+      ],
+      "official_reference": "https://security-tracker.debian.org/tracker/CVE-2025-69720"
+    },
+    {
+      "id": "CVE-2026-107494",
+      "status": "not_affected",
+      "rationale": "Affected OpenSSL QUIC code is not linked or invoked: services use Go TLS, no libssl dependency and no OpenSSL CLI/QUIC entry point. The distro library remains installed and scanner record remains present",
+      "evidence": [
+        "server/ops ldd and static litestream",
+        "production exec call inventory",
+        "OpenSSL official20261124/20261117 advisories"
+      ],
+      "official_reference": "https://security-tracker.debian.org/tracker/CVE-2026-107494"
+    },
+    {
+      "id": "CVE-2026-119373",
+      "status": "not_affected",
+      "rationale": "System libsqlite3-0 3.46.1 remains affected but is not linked/used by the services. App mattn1.14.53 and upgraded tool modernc1.63.0 embed SQLite3.54.1, beyond official fixed3.54.0. The intermediate tool used3.53.0 and was upgraded rather than waived",
+      "evidence": [
+        "ldd plus binary build-info",
+        "tools embedded SQLite security minimum positive/negative tests",
+        "app SQLite header and runtime snapshot manifest",
+        "SQLite official CVE table"
+      ],
+      "official_reference": "https://security-tracker.debian.org/tracker/CVE-2026-119373"
+    },
+    {
+      "id": "CVE-2026-119374",
+      "status": "not_affected",
+      "rationale": "System libsqlite3-0 3.46.1 remains affected but is not linked/used by the services. App mattn1.14.53 and upgraded tool modernc1.63.0 embed SQLite3.54.1, beyond official fixed3.54.0. The intermediate tool used3.53.0 and was upgraded rather than waived",
+      "evidence": [
+        "ldd plus binary build-info",
+        "tools embedded SQLite security minimum positive/negative tests",
+        "app SQLite header and runtime snapshot manifest",
+        "SQLite official CVE table"
+      ],
+      "official_reference": "https://security-tracker.debian.org/tracker/CVE-2026-119374"
+    },
+    {
+      "id": "CVE-2026-119379",
+      "status": "not_affected",
+      "rationale": "System libsqlite3-0 3.46.1 remains affected but is not linked/used by the services. App mattn1.14.53 and upgraded tool modernc1.63.0 embed SQLite3.54.1, beyond official fixed3.54.0. The intermediate tool used3.53.0 and was upgraded rather than waived",
+      "evidence": [
+        "ldd plus binary build-info",
+        "tools embedded SQLite security minimum positive/negative tests",
+        "app SQLite header and runtime snapshot manifest",
+        "SQLite official CVE table"
+      ],
+      "official_reference": "https://security-tracker.debian.org/tracker/CVE-2026-119379"
+    },
+    {
+      "id": "CVE-2026-124709",
+      "status": "not_affected",
+      "rationale": "Affected OpenSSL QUIC code is not linked or invoked: services use Go TLS, no libssl dependency and no OpenSSL CLI/QUIC entry point. The distro library remains installed and scanner record remains present",
+      "evidence": [
+        "server/ops ldd and static litestream",
+        "production exec call inventory",
+        "OpenSSL official20261124/20261117 advisories"
+      ],
+      "official_reference": "https://security-tracker.debian.org/tracker/CVE-2026-124709"
+    },
+    {
+      "id": "CVE-2026-16742",
+      "status": "not_affected",
+      "rationale": "systemd-homed/homework components and homed-managed account/service/socket are absent; libsystemd alone is not the affected authentication service",
+      "evidence": [
+        "component existence checks",
+        "image passwd inventory",
+        "compose mounts",
+        "audit unix socket list"
+      ],
+      "official_reference": "https://security-tracker.debian.org/tracker/CVE-2026-16742"
+    },
+    {
+      "id": "CVE-2026-41992",
+      "status": "fixed",
+      "rationale": "gzip1.13-1+deb13u1; Go compress/gzip is used by the app",
+      "evidence": [
+        "runtime dpkg inventory",
+        "final scan"
+      ],
+      "official_reference": "https://security-tracker.debian.org/tracker/CVE-2026-41992"
+    },
+    {
+      "id": "CVE-2026-53613",
+      "status": "fixed",
+      "rationale": "Debian util-linux 2.41.5-0+deb13u1 contains the fixed version; absent from final scan",
+      "evidence": [
+        "runtime dpkg inventory",
+        "final unfiltered HIGH/CRITICAL report"
+      ],
+      "official_reference": "https://security-tracker.debian.org/tracker/CVE-2026-53613"
+    },
+    {
+      "id": "CVE-2026-53615",
+      "status": "fixed",
+      "rationale": "Debian util-linux 2.41.5-0+deb13u1 contains the fixed version; absent from final scan",
+      "evidence": [
+        "runtime dpkg inventory",
+        "final unfiltered HIGH/CRITICAL report"
+      ],
+      "official_reference": "https://security-tracker.debian.org/tracker/CVE-2026-53615"
+    },
+    {
+      "id": "CVE-2026-54369",
+      "status": "not_affected",
+      "rationale": "No libacl linkage or ACL API/tool invocation in the three service binaries; no privileged path-based ACL operation. Upgrading to upstream2.4 alone would not change legacy API semantics",
+      "evidence": [
+        "server/ops ldd and static litestream",
+        "production exec call inventory",
+        "no setfacl/getfacl command installed"
+      ],
+      "official_reference": "https://security-tracker.debian.org/tracker/CVE-2026-54369"
+    },
+    {
+      "id": "CVE-2026-76642",
+      "status": "not_affected",
+      "rationale": "SUID mount remains installed, but no authorized fstab entries or mount execution path; actual service processes have NNP1 and CapEff/CapBnd0, so the required privileged mount/post-hook workflow is absent",
+      "evidence": [
+        "fstab has only UNCONFIGURED comment",
+        "actual replicator/restored-server security checks",
+        "compose capability/NNP policy",
+        "production exec call inventory"
+      ],
+      "official_reference": "https://security-tracker.debian.org/tracker/CVE-2026-76642"
+    },
+    {
+      "id": "CVE-2026-78408",
+      "status": "not_affected",
+      "rationale": "No nsenter --join-cgroup command or privileged preopened host cgroup FD workflow. Zero capabilities after privilege drop alone would not exclude this vulnerability. Such root operator workflows are outside supported service configuration",
+      "evidence": [
+        "production exec call inventory: fixed litestream commands only",
+        "compose has no host PID/cgroup socket/device mounts",
+        "upstream GHSA-55fx-f4gg-cfhj"
+      ],
+      "official_reference": "https://security-tracker.debian.org/tracker/CVE-2026-78408"
+    },
+    {
+      "id": "CVE-2026-78409",
+      "status": "not_affected",
+      "rationale": "SUID mount remains installed, but no authorized fstab entries or mount execution path; actual service processes have NNP1 and CapEff/CapBnd0, so the required privileged mount/post-hook workflow is absent",
+      "evidence": [
+        "fstab has only UNCONFIGURED comment",
+        "actual replicator/restored-server security checks",
+        "compose capability/NNP policy",
+        "production exec call inventory"
+      ],
+      "official_reference": "https://security-tracker.debian.org/tracker/CVE-2026-78409"
+    },
+    {
+      "id": "CVE-2026-78410",
+      "status": "not_affected",
+      "rationale": "SUID mount remains installed, but no authorized fstab entries or mount execution path; actual service processes have NNP1 and CapEff/CapBnd0, so the required privileged mount/post-hook workflow is absent",
+      "evidence": [
+        "fstab has only UNCONFIGURED comment",
+        "actual replicator/restored-server security checks",
+        "compose capability/NNP policy",
+        "production exec call inventory"
+      ],
+      "official_reference": "https://security-tracker.debian.org/tracker/CVE-2026-78410"
+    },
+    {
+      "id": "CVE-2026-85091",
+      "status": "fixed",
+      "rationale": "zlib1:1.3.dfsg+really1.3.1-1+deb13u1; absent from final scan",
+      "evidence": [
+        "runtime dpkg inventory",
+        "final scan"
+      ],
+      "official_reference": "https://security-tracker.debian.org/tracker/CVE-2026-85091"
+    },
+    {
+      "id": "CVE-2026-9538",
+      "status": "not_affected",
+      "rationale": "Perl Archive::Tar module is not installed and services do not invoke Perl",
+      "evidence": [
+        "perl -MArchive::Tar fails with module not found",
+        "production exec call inventory"
+      ],
+      "official_reference": "https://security-tracker.debian.org/tracker/CVE-2026-9538"
+    }
+  ],
+  "current_raw_high_package_records": 52,
+  "current_raw_critical_package_records": 0,
+  "current_raw_distinct_cves": 13,
+  "current_unresolved_ids_after_review": [],
+  "review_status": "Implementation assessment; independent delivery review is recorded in docs/progress.md"
+}
