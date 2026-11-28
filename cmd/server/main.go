@@ -23,6 +23,7 @@ import (
 	"github.com/lifei6671/opensource-hub/internal/scheduler"
 	"github.com/lifei6671/opensource-hub/internal/search"
 	"github.com/lifei6671/opensource-hub/internal/security"
+	"github.com/lifei6671/opensource-hub/internal/stats"
 	"github.com/lifei6671/opensource-hub/internal/taxonomy"
 	"github.com/lifei6671/opensource-hub/internal/upstream/github"
 	"github.com/lifei6671/opensource-hub/internal/web"
@@ -89,6 +90,7 @@ func run() error {
 		return err
 	}
 	handler.Releases = &release.Store{DB: db}
+	handler.Stats = &stats.Counter{DB: db}
 	events, err := objectstore.New(c.SecurityEvent)
 	if err != nil {
 		return fmt.Errorf("security event storage: %w", err)
@@ -117,6 +119,11 @@ func run() error {
 	syncDone := make(chan struct{})
 	defer func() { stopWorker(); <-syncDone }()
 	go func() { defer close(syncDone); handler.Sync.Run(workerCtx) }()
+	publicDone := make(chan struct{})
+	statsDone := make(chan struct{})
+	defer func() { stopWorker(); <-publicDone; <-statsDone }()
+	go func() { defer close(publicDone); handler.DownloadService().Run(workerCtx, log) }()
+	go func() { defer close(statsDone); handler.Stats.Run(workerCtx, log) }()
 	server := &http.Server{Addr: c.Address, Handler: web.Router(c, db, log, handler), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 1 << 20}
 	stopped := make(chan error, 1)
 	go func() { stopped <- server.ListenAndServe() }()

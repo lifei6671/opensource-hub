@@ -601,6 +601,136 @@ components:
       - revision
       - confirmed
       type: object
+    DownloadProvider:
+      additionalProperties: false
+      properties:
+        approval_state:
+          enum:
+          - pending
+          - approved
+          - rejected
+        authorization_note:
+          type: string
+        enabled:
+          type: boolean
+        health_status:
+          type: string
+        host:
+          type: string
+        id:
+          minimum: 1
+          type: integer
+        name:
+          type: string
+        priority:
+          maximum: 1000
+          minimum: -1000
+          type: integer
+        resource_uid:
+          type: string
+        revision:
+          minimum: 1
+          type: integer
+        type:
+          enum:
+          - official
+          - mirror
+          - github_proxy
+        url_template:
+          type: string
+      required:
+      - name
+      - resource_uid
+      - type
+      - host
+      - url_template
+      - approval_state
+      - authorization_note
+      - health_status
+      - id
+      - priority
+      - enabled
+      - revision
+      type: object
+    DownloadProviderInput:
+      additionalProperties: false
+      properties:
+        approval_state:
+          enum:
+          - pending
+          - approved
+          - rejected
+        authorization_note:
+          type: string
+        enabled:
+          type: boolean
+        host:
+          description: 小写公开DNS主机名，不带协议、凭证、端口、路径、查询；不允许IP或本地域
+          type: string
+        name:
+          type: string
+        priority:
+          maximum: 1000
+          minimum: -1000
+          type: integer
+        reason:
+          description: 最多2000 UTF-8字节；审核启用/限制变更必填
+          type: string
+        reviewed:
+          type: boolean
+        type:
+          enum:
+          - official
+          - mirror
+          - github_proxy
+        url_template:
+          description: github_proxy仅支持固定HTTPS前缀路径，结尾恰好一个{official_url}或{official_url_encoded}；后者编码整个官方地址一次。mirror/official为空。
+          type: string
+      required:
+      - name
+      - type
+      - host
+      type: object
+    DownloadProviderPatch:
+      additionalProperties: false
+      properties:
+        approval_state:
+          enum:
+          - pending
+          - approved
+          - rejected
+        authorization_note:
+          type: string
+        enabled:
+          type: boolean
+        host:
+          description: 小写公开DNS主机名，不带协议、凭证、端口、路径、查询；不允许IP或本地域
+          type: string
+        name:
+          type: string
+        priority:
+          maximum: 1000
+          minimum: -1000
+          type: integer
+        reason:
+          description: 最多2000 UTF-8字节；审核启用/限制变更必填
+          type: string
+        reviewed:
+          type: boolean
+        revision:
+          minimum: 1
+          type: integer
+        type:
+          enum:
+          - official
+          - mirror
+          - github_proxy
+        url_template:
+          description: github_proxy仅支持固定HTTPS前缀路径，结尾恰好一个{official_url}或{official_url_encoded}；后者编码整个官方地址一次。mirror/official为空。
+          type: string
+      required:
+      - revision
+      type: object
     Error:
       additionalProperties: false
       properties:
@@ -747,6 +877,46 @@ components:
       - last_error
       - request_count
       - not_modified_count
+      type: object
+    ManagedSource:
+      additionalProperties: false
+      properties:
+        approval_state:
+          enum:
+          - pending
+          - approved
+          - rejected
+        asset_fingerprint:
+          type: string
+        asset_id:
+          minimum: 1
+          type: integer
+        enabled:
+          type: boolean
+        id:
+          minimum: 1
+          type: integer
+        provider_id:
+          minimum: 1
+          type: integer
+        provider_revision:
+          minimum: 1
+          type: integer
+        revision:
+          minimum: 1
+          type: integer
+        url:
+          type: string
+      required:
+      - id
+      - asset_id
+      - provider_id
+      - url
+      - enabled
+      - approval_state
+      - asset_fingerprint
+      - provider_revision
+      - revision
       type: object
     Media:
       additionalProperties: false
@@ -982,6 +1152,68 @@ components:
       - articles
       - upstreams
       type: object
+    PublicAsset:
+      additionalProperties: false
+      properties:
+        architecture:
+          enum:
+          - x64
+          - arm64
+          - x86
+          - armv7
+          - universal
+          - unknown
+        filename:
+          type: string
+        format:
+          type: string
+        id:
+          minimum: 1
+          type: integer
+        package_type:
+          enum:
+          - installer
+          - portable
+          - archive
+          - source
+          - checksum
+          - signature
+          - debug
+          - other
+        platform:
+          enum:
+          - windows
+          - macos
+          - linux
+          - android
+          - ios
+          - web
+          - unknown
+        recommended:
+          type: boolean
+        sha256:
+          type:
+          - string
+          - "null"
+        size_bytes:
+          minimum: 0
+          type: integer
+        sources:
+          items:
+            $ref: "#/components/schemas/PublicSource"
+          type: array
+      required:
+      - id
+      - filename
+      - platform
+      - architecture
+      - format
+      - package_type
+      - size_bytes
+      - sha256
+      - recommended
+      - sources
+      type: object
     PublicCategory:
       additionalProperties: false
       properties:
@@ -1002,6 +1234,66 @@ components:
         sort_order:
           type: integer
       required: []
+      type: object
+    PublicRelease:
+      additionalProperties: false
+      properties:
+        changelog_html:
+          description: 已净化，优先人工中文说明
+          type: string
+        id:
+          minimum: 1
+          type: integer
+        prerelease:
+          type: boolean
+        published_at:
+          format: date-time
+          type:
+          - string
+          - "null"
+        tag_name:
+          type: string
+        title:
+          type: string
+      required:
+      - id
+      - tag_name
+      - title
+      - changelog_html
+      - prerelease
+      - published_at
+      type: object
+    PublicSource:
+      additionalProperties: false
+      properties:
+        health_status:
+          enum:
+          - unknown
+          - healthy
+          - degraded
+          - unavailable
+        href:
+          description: 本站内部/download/:asset_id/:source_id，仅302，不传输二进制
+          type: string
+        id:
+          minimum: 1
+          type: integer
+        name:
+          type: string
+        recommended:
+          type: boolean
+        type:
+          enum:
+          - official
+          - mirror
+          - github_proxy
+      required:
+      - id
+      - name
+      - type
+      - health_status
+      - recommended
+      - href
       type: object
     Queue:
       additionalProperties: false
@@ -1289,6 +1581,57 @@ components:
       - csrf_token
       - expires_at
       type: object
+    SourceInput:
+      additionalProperties: false
+      properties:
+        approval_state:
+          enum:
+          - pending
+          - approved
+          - rejected
+        enabled:
+          type: boolean
+        provider_id:
+          minimum: 1
+          type: integer
+        reason:
+          description: 最多2000 UTF-8字节
+          type: string
+        reviewed:
+          type: boolean
+        url:
+          description: 仅mirror按文件设置固定主机HTTPS地址；其他类型由收录资产及模板生成
+          type: string
+      required:
+      - provider_id
+      type: object
+    SourcePatch:
+      additionalProperties: false
+      properties:
+        approval_state:
+          enum:
+          - pending
+          - approved
+          - rejected
+        enabled:
+          type: boolean
+        provider_id:
+          minimum: 1
+          type: integer
+        reason:
+          description: 最多2000 UTF-8字节
+          type: string
+        reviewed:
+          type: boolean
+        revision:
+          minimum: 1
+          type: integer
+        url:
+          description: 仅mirror按文件设置固定主机HTTPS地址；其他类型由收录资产及模板生成
+          type: string
+      required:
+      - revision
+      type: object
     Tag:
       additionalProperties: false
       properties:
@@ -1428,9 +1771,9 @@ components:
       name: __Host-hub_session
       type: apiKey
 info:
-  description: 已实现契约。后台/admin/同源静态资源；下载、SSR和运营能力按后续阶段实现。后台已启用持久Release同步。响应均no-store；管理写操作还需X-CSRF-Token，登录例外。时间RFC3339 UTC，GitHub平台ID为字符串。
-  title: OpenSource Hub P1 内容及同步
-  version: 0.3.0
+  description: 当前已实现内容管理、版本同步、SSR公共页面、FTS搜索、公开版本及可信来源302跳转。动态HTML/API/下载均no-store；静态hash资源immutable。管理写入会话及CSRF认证。时间RFC3339 UTC，GitHub ID为字符串。完整运营控制台、主动网络健康检测、SEO/RSS及生产上线验收仍属P2。
+  title: OpenSource Hub P1 公共前台
+  version: 0.4.0
 openapi: 3.1.0
 paths:
   /api/admin/v1/apps:
@@ -2261,6 +2604,128 @@ paths:
       security:
       - adminSession: []
       summary: 人工标注安装包及调整公开/推荐状态
+  /api/admin/v1/assets/{id}/sources:
+    get:
+      description: ""
+      operationId: get__api_admin_v1_assets_id_sources
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          minimum: 1
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                additionalProperties: false
+                properties:
+                  data:
+                    items:
+                      $ref: "#/components/schemas/ManagedSource"
+                    type: array
+                required:
+                - data
+                type: object
+          description: 成功
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 参数无效
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 需要安全会话
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 资源不存在或不公开
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 内部错误
+      security:
+      - adminSession: []
+      summary: 读取文件来源审核状态
+    post:
+      description: 来源绑定当前文件指纹及提供者revision。镜像必须提供当前provider固定主机的HTTPS地址。无摘要的第三方文件必须逐项人工复核。
+      operationId: post__api_admin_v1_assets_id_sources
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          minimum: 1
+          type: integer
+      - $ref: "#/components/parameters/CSRF"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SourceInput"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ManagedSource"
+                required:
+                - data
+                type: object
+          description: 成功
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 参数无效
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 需要安全会话
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 安全校验或revision冲突
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 资源不存在或不公开
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 安全校验或revision冲突
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 内部错误
+      security:
+      - adminSession: []
+      summary: 配置文件来源
   /api/admin/v1/auth/login:
     post:
       description: 固定12小时会话；Secure HttpOnly SameSite=Lax Path=/，登录轮换旧会话。5次/IP/15分钟、全局30次/15分钟，Argon2并发2。生产须HTTPS。所有管理写入（含登录）校验同源，登录无需旧CSRF。
@@ -2473,6 +2938,186 @@ paths:
       security:
       - adminSession: []
       summary: 更新categories
+  /api/admin/v1/download-providers:
+    get:
+      description: ""
+      operationId: get__api_admin_v1_download_providers
+      parameters: []
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                additionalProperties: false
+                properties:
+                  data:
+                    items:
+                      $ref: "#/components/schemas/DownloadProvider"
+                    type: array
+                required:
+                - data
+                type: object
+          description: 成功
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 参数无效
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 需要安全会话
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 资源不存在或不公开
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 内部错误
+      security:
+      - adminSession: []
+      summary: 读取下载提供者配置
+    post:
+      description: 默认disabled/pending；可显式审核启用，但须reviewed、授权说明和原因。禁止创建第二个official保留提供者。字段不可null。
+      operationId: post__api_admin_v1_download_providers
+      parameters:
+      - $ref: "#/components/parameters/CSRF"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DownloadProviderInput"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: "#/components/schemas/DownloadProvider"
+                required:
+                - data
+                type: object
+          description: 成功
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 参数无效
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 需要安全会话
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 安全校验或revision冲突
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 资源不存在或不公开
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 安全校验或revision冲突
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 内部错误
+      security:
+      - adminSession: []
+      summary: 创建下载提供者
+  /api/admin/v1/download-providers/{id}:
+    patch:
+      description: 字段不可null，须revision。主机/模板/类型变更重置disabled/pending，需再次复核；停用/撤销审核写入独立限制事件。无配置变更时保持文件级停用意图。
+      operationId: patch__api_admin_v1_download_providers_id
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          minimum: 1
+          type: integer
+      - $ref: "#/components/parameters/CSRF"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DownloadProviderPatch"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: "#/components/schemas/DownloadProvider"
+                required:
+                - data
+                type: object
+          description: 成功
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 参数无效
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 需要安全会话
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 安全校验或revision冲突
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 资源不存在或不公开
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 安全校验或revision冲突
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 内部错误
+      security:
+      - adminSession: []
+      summary: 审核或停用下载提供者
   /api/admin/v1/jobs:
     get:
       description: 不返回租约令牌及阶段payload；预计耗时根据近30个成功版本任务平均实际请求数、当前请求速率及最早等待时间估算，不含未知追加分页和未来网络故障，不是完成承诺。
@@ -2906,6 +3551,76 @@ paths:
       security:
       - adminSession: []
       summary: 更新项目识别规则
+  /api/admin/v1/sources/{id}:
+    patch:
+      description: 字段不可null，须revision。启用/审核通过须reviewed+reason，限制变更记录稳定身份事件。修改镜像地址使旧审核失效。
+      operationId: patch__api_admin_v1_sources_id
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          minimum: 1
+          type: integer
+      - $ref: "#/components/parameters/CSRF"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SourcePatch"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ManagedSource"
+                required:
+                - data
+                type: object
+          description: 成功
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 参数无效
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 需要安全会话
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 安全校验或revision冲突
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 资源不存在或不公开
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 安全校验或revision冲突
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 内部错误
+      security:
+      - adminSession: []
+      summary: 审核或停用文件来源
   /api/admin/v1/tags:
     get:
       operationId: get_api_admin_v1_tags
@@ -3025,7 +3740,7 @@ paths:
       summary: 更新tags
   /api/v1/apps:
     get:
-      description: 公共查询只返回 published 且 approved；P1内容阶段 q 为转义 LIKE 名称/简介检索，GoJieba/BM25 排序在前台阶段接入。category/tag 为slug。
+      description: 仅published/approved；GoJieba+FTS5按10/8/6/5/4/1权重查询并补名称/别名LIKE，精确名称/别名优先；默认相关性，稳定ID次排序，q最多100字符。平台/分类/标签组合过滤；动态no-store。
       operationId: get_api_v1_apps
       parameters:
       - in: query
@@ -3063,7 +3778,9 @@ paths:
         name: sort
         schema:
           enum:
+          - relevance
           - newest
+          - updated
           - name
       responses:
         "200":
@@ -3126,6 +3843,232 @@ paths:
                 $ref: "#/components/schemas/Error"
           description: 400 输入、401 会话、403 CSRF/状态、404 不存在、409 revision/引用冲突、413 图片超限、429 限流、500 内部失败、503 上游/存储不可用
       summary: 公开软件详情
+  /api/v1/apps/{slug}/latest:
+    get:
+      description: 仅公开已审核软件、上游active/archived、版本published/active/sync_complete。别名301至当前slug并保留查询。动态响应no-store。无有效推荐时404，不自行把预发布版作为默认正式版。
+      operationId: get__api_v1_apps_slug_latest
+      parameters:
+      - in: path
+        name: slug
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: "#/components/schemas/PublicRelease"
+                required:
+                - data
+                type: object
+          description: 成功
+        "301":
+          description: 历史slug重定向
+          headers:
+            Location:
+              schema:
+                type: string
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 参数无效
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 资源不存在或不公开
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 内部错误
+      summary: 公开有效推荐版本
+  /api/v1/apps/{slug}/releases:
+    get:
+      description: 仅公开已审核软件、上游active/archived、版本published/active/sync_complete。别名301至当前slug并保留查询。动态响应no-store。
+      operationId: get__api_v1_apps_slug_releases
+      parameters:
+      - in: query
+        name: page
+        required: false
+        schema:
+          default: 1
+          maximum: 1000000
+          minimum: 1
+          type: integer
+      - in: query
+        name: page_size
+        required: false
+        schema:
+          default: 24
+          maximum: 100
+          minimum: 1
+          type: integer
+      - in: path
+        name: slug
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                additionalProperties: false
+                properties:
+                  data:
+                    items:
+                      $ref: "#/components/schemas/PublicRelease"
+                    type: array
+                  pagination:
+                    $ref: "#/components/schemas/Pagination"
+                required:
+                - data
+                - pagination
+                type: object
+          description: 成功
+        "301":
+          description: 历史slug重定向
+          headers:
+            Location:
+              schema:
+                type: string
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 参数无效
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 资源不存在或不公开
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 内部错误
+      summary: 公开历史版本
+  /api/v1/apps/{slug}/releases/{id}:
+    get:
+      description: 仅公开已审核软件、上游active/archived、版本published/active/sync_complete。别名301至当前slug并保留查询。动态响应no-store。分页作用于文件。文件必须published/active。来源仅返回当前审核/启用/指纹/提供者revision一致者，不泄漏内部任务及审核字段。无摘要返回null。
+      operationId: get__api_v1_apps_slug_releases_id
+      parameters:
+      - in: query
+        name: page
+        required: false
+        schema:
+          default: 1
+          maximum: 1000000
+          minimum: 1
+          type: integer
+      - in: query
+        name: page_size
+        required: false
+        schema:
+          default: 24
+          maximum: 100
+          minimum: 1
+          type: integer
+      - in: query
+        name: platform
+        required: false
+        schema:
+          enum:
+          - ""
+          - windows
+          - macos
+          - linux
+          - android
+          - ios
+          - web
+          - unknown
+      - in: query
+        name: architecture
+        required: false
+        schema:
+          enum:
+          - ""
+          - x64
+          - arm64
+          - x86
+          - armv7
+          - universal
+          - unknown
+      - in: path
+        name: id
+        required: true
+        schema:
+          minimum: 1
+          type: integer
+      - in: path
+        name: slug
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                additionalProperties: false
+                properties:
+                  data:
+                    additionalProperties: false
+                    properties:
+                      assets:
+                        items:
+                          $ref: "#/components/schemas/PublicAsset"
+                        type: array
+                      release:
+                        $ref: "#/components/schemas/PublicRelease"
+                    required:
+                    - release
+                    - assets
+                    type: object
+                  pagination:
+                    $ref: "#/components/schemas/Pagination"
+                required:
+                - data
+                - pagination
+                type: object
+          description: 成功
+        "301":
+          description: 历史slug重定向
+          headers:
+            Location:
+              schema:
+                type: string
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 参数无效
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 资源不存在或不公开
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: 内部错误
+      summary: 公开指定版本及安装包
   /api/v1/categories:
     get:
       operationId: get_api_v1_categories
@@ -3151,6 +4094,65 @@ paths:
                 $ref: "#/components/schemas/Error"
           description: 400 输入、401 会话、403 CSRF/状态、404 不存在、409 revision/引用冲突、413 图片超限、429 限流、500 内部失败、503 上游/存储不可用
       summary: 公开分类
+  /download/{asset_id}/{source_id}:
+    get:
+      description: 仅302，no-store/noindex，不访问上游或传输二进制。拒绝任何查询参数；实时检查恢复下载门禁、软件/版本/文件公开状态、上游状态、文件指纹、来源及提供者审核/启用/配置revision和固定目标。停用时不静默换源，HTML错误页提供详情返回链接。匿名计数为点击，不是完成下载。
+      operationId: get__download_asset_id_source_id
+      parameters:
+      - in: path
+        name: asset_id
+        required: true
+        schema:
+          minimum: 1
+          type: integer
+      - in: path
+        name: source_id
+        required: true
+        schema:
+          minimum: 1
+          type: integer
+      responses:
+        "302":
+          description: 跳转成功
+          headers:
+            Cache-Control:
+              schema:
+                const: no-store
+            Location:
+              schema:
+                format: uri
+                type: string
+        "400":
+          content:
+            text/html:
+              schema:
+                type: string
+          description: HTML错误页，未跳转
+        "403":
+          content:
+            text/html:
+              schema:
+                type: string
+          description: HTML错误页，未跳转
+        "404":
+          content:
+            text/html:
+              schema:
+                type: string
+          description: HTML错误页，未跳转
+        "500":
+          content:
+            text/html:
+              schema:
+                type: string
+          description: HTML错误页，未跳转
+        "503":
+          content:
+            text/html:
+              schema:
+                type: string
+          description: HTML错误页，未跳转
+      summary: 跳转至已收录且当前有效的可信来源
   /healthz:
     get:
       operationId: get_healthz

@@ -21,6 +21,7 @@ import (
 	"github.com/lifei6671/opensource-hub/internal/database"
 	"github.com/lifei6671/opensource-hub/internal/objectstore"
 	"github.com/lifei6671/opensource-hub/internal/ops"
+	"github.com/lifei6671/opensource-hub/internal/search"
 	"github.com/lifei6671/opensource-hub/internal/security"
 )
 
@@ -34,7 +35,7 @@ func main() {
 }
 func run() error {
 	if len(os.Args) < 2 {
-		return errors.New("usage: ops init|migrate|snapshot|export|restore-check|restore|replay-events|enable-downloads|replicate|healthcheck")
+		return errors.New("usage: ops init|migrate|snapshot|export|restore-check|restore|replay-events|enable-downloads|replicate|healthcheck|reindex")
 	}
 	command := os.Args[1]
 	f := flag.NewFlagSet(command, flag.ContinueOnError)
@@ -156,12 +157,12 @@ func run() error {
 		return replayEvents(ctx, c)
 	}
 	switch command {
-	case "migrate", "export", "snapshot", "enable-downloads":
+	case "migrate", "export", "snapshot", "enable-downloads", "reindex":
 	default:
 		return errors.New("unknown ops command")
 	}
 	var unlock func()
-	if command == "migrate" || command == "enable-downloads" {
+	if command == "migrate" || command == "enable-downloads" || command == "reindex" {
 		lock, err := ops.Lock(c.SQLitePath + ".writer.lock")
 		if err != nil {
 			return err
@@ -186,6 +187,21 @@ func run() error {
 		return err
 	}
 	switch command {
+	case "reindex":
+		tokenizer, err := search.New(c.DictionaryDir)
+		if err != nil {
+			return err
+		}
+		defer tokenizer.Close()
+		tx, err := db.Write.BeginTx(ctx, nil)
+		if err != nil {
+			return err
+		}
+		defer tx.Rollback()
+		if err = tokenizer.RebuildTx(ctx, tx); err != nil {
+			return err
+		}
+		return tx.Commit()
 	case "export", "snapshot":
 		path, err := backup.Export(ctx, db, *out, version)
 		if err != nil {

@@ -20,6 +20,7 @@ import (
 	"github.com/lifei6671/opensource-hub/internal/media"
 	"github.com/lifei6671/opensource-hub/internal/release"
 	"github.com/lifei6671/opensource-hub/internal/scheduler"
+	"github.com/lifei6671/opensource-hub/internal/stats"
 	"github.com/lifei6671/opensource-hub/internal/taxonomy"
 	"github.com/mattn/go-sqlite3"
 	"go.uber.org/zap"
@@ -35,6 +36,7 @@ type Handler struct {
 	Log      *zap.Logger
 	Sync     *scheduler.Service
 	Releases *release.Store
+	Stats    *stats.Counter
 }
 
 func (h *Handler) fail(c *gin.Context, err error) {
@@ -327,6 +329,7 @@ func (h *Handler) Register(r *gin.Engine) {
 	})
 	h.registerMetadata(protected)
 	h.registerSync(protected)
+	h.registerPublic(r)
 	protected.POST("/media/upload", h.upload)
 	r.GET("/api/v1/apps", func(c *gin.Context) { h.listApps(c, true) })
 	r.GET("/api/v1/apps/:slug", func(c *gin.Context) {

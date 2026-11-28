@@ -166,6 +166,9 @@ importers:
 
   .:
     dependencies:
+      '@alpinejs/csp':
+        specifier: 3.17.5
+        version: 3.17.5
       '@fontsource-variable/geist':
         specifier: ^5.3.0
         version: 5.3.0
@@ -226,6 +229,9 @@ importers:
         version: 8.4.0(@types/node@26.6.11)(jiti@2.7.0)
 
 packages:
+
+  '@alpinejs/csp@3.17.5':
+    resolution: {integrity: sha512-7e5lYgzJJL2eZ7esnx+E7wtxws+VDs9em9ztttZ+AQAYEng2bABHFp2SUga0wt84RyfL7hc6B+S/RGglXsPf6w==}
 
   '@babel/code-frame@7.29.7':
     resolution: {integrity: sha512-Aup7aUOfpbAUg2ROOJN6Iw5f9DMBlzu0mIkm/malLQFN/YQgO48wCj0Kxa3sEHJvPVFg7siR+qRInwXd2qhQKw==}
@@ -1618,6 +1624,12 @@ packages:
       oxc-transform-react:
         optional: true
 
+  '@vue/reactivity@3.5.46':
+    resolution: {integrity: sha512-+FHtYTvGxgFoX3oRs7soz6JHizGv50Q26WJN6PWtXuTLXRfkfUpDUTRuoTA/kiZVVt8NMeMpsPQLh9h++ReUjQ==}
+
+  '@vue/shared@3.5.46':
+    resolution: {integrity: sha512-P1WePbdzHrcIciWtmY2Im9EFhdakd3rZxYqvalOa3SfoxtF35Q8Uhmj1tKn6bWP4utcOpN8ao6BoJUItq0Uf+g==}
+
   ajv-formats@2.1.1:
     resolution: {integrity: sha512-Wx0Kx52hxE7C18hkMEggYlEifqWZtYaRgouJor+WMdPnQyEK13vgEWyVNup7SoeeoLMsr4kf5h6dOW11I15MUA==}
     peerDependencies:
@@ -2628,6 +2640,10 @@ packages:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
 
 snapshots:
+
+  '@alpinejs/csp@3.17.5':
+    dependencies:
+      '@vue/reactivity': 3.5.46
 
   '@babel/code-frame@7.29.7':
     dependencies:
@@ -3977,6 +3993,12 @@ snapshots:
     dependencies:
       '@rolldown/pluginutils': 1.1.1
       vite: 8.4.0(@types/node@26.6.11)(jiti@2.7.0)
+
+  '@vue/reactivity@3.5.46':
+    dependencies:
+      '@vue/shared': 3.5.46
+
+  '@vue/shared@3.5.46': {}
 
   ajv-formats@2.1.1(ajv@8.20.0):
     optionalDependencies:

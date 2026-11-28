@@ -56,6 +56,7 @@ func Router(c config.Config, db *database.DB, log *zap.Logger, services ...*admi
 	})
 	if len(services) > 0 {
 		services[0].Register(r)
+		registerSite(r, services[0])
 	}
 	registerAdmin(r)
 	return r

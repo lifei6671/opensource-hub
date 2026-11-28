@@ -98,6 +98,10 @@ Cache-Control: public,max-age=31536000,immutable；页面使用 srcset/sizes、l
 
 页面 Markdown 渲染采用 Goldmark 禁用原始 HTML，并对生成 HTML 使用 bluemonday 白名单净化；外链仅允许 http/https，外部链接添加适当 rel 属性。避免从上游正文直接引入远程脚本、图片跟踪和任意 HTML。使用模板自动转义，不对用户可控字符串直接使用 template.HTML。
 
+P1公共前台复用已选Tailwind/Vite构建，采用Alpine官方CSP包 `@alpinejs/csp 3.17.5`，交互逻辑外置，不放宽script-src到unsafe-eval。动态页面不启用应用缓存，统一no-store，直接查询当前发布状态；基础title/description/canonical与筛选noindex随SSR输出。完整SEO结构化数据、站点地图和RSS属P2。文件默认展示全部平台，浏览器系统识别只提供显式快捷筛选，避免猜测架构或隐藏可用文件。
+
+搜索查询和索引使用同一GoJieba词典，FTS词元逐项按字符串转义，查询语法不由用户控制。名称和别名LIKE补短词/精确匹配；`ops reindex`在维护writer锁内事务重建，换自定义词典后同时重建并重启。来源重建每批200个文件，普通GET不产生业务写入；固定官方提供者按稳定保留UID建立。初次新资产可按当前提供者审核及官方摘要建立第三方绑定，既有资产身份变化后的第三方绑定必须重新人工复核，普通重建不恢复停用或旧审核。具体接口及边界见 [公共前台手册](p1-public-runbook.md)。
+
 ## 7. API 契约
 
 公共只读 API /api/v1：

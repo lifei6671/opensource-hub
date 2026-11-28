@@ -94,7 +94,7 @@ Standard Mode，`CHILD_AGENT`，`PARTITIONED_PLUS_INTEGRATION`。基础/存储�
 
 - P1 内容：已完成登录及安全会话、CSRF、revision、收录编辑、图片处理、发布与公共过滤；验收记录见下文。
 - P1 同步：已完成GitHub幂等同步、共享预算、分页及完整扫描、租约续跑、分类及撤回；验收记录见下文。
-- P1 前台：SSR、搜索筛选、可信来源及实时下载状态。
+- P1 前台：已完成SSR公共页面、搜索筛选、历史版本、可信来源及实时下载门禁；验收记录见下文。
 - P2 运营及上线：合集、替代关系、统计、SEO/RSS、可观测性、性能、安全及网络验收。
 
 ## P1 内容管理（2026-11-27）
@@ -207,4 +207,63 @@ Target identity：`47729d8ed0ad5a441c0a5203b0228a40ef95a8c1bee7b96905b3d32ef7d18
 
 持久化阻断修复1轮：完整版本推荐与人工意图区分、下架旧状态及revision、分类枚举精确匹配、无效包取消推荐、已撤回记录人工编辑、仓库ID先于私有判断、完整核对期限及日志保留。另修复关联成功刷新同步状态、非法revision400及预算文案三项P2；受影响race、真实浏览器及最终Linux构建均已复验。无剩余P0/P1/P2。
 
-P1同步阶段完成。本轮先按用户要求提交了P0/P1内容代码 `320780f`，随后完成的同步阶段改动仍在工作区，未再次提交、推送或部署。用户原有暂存凭据及无关工作区改动保持不变。下一步为P1前台：公共SSR页面、搜索筛选、历史版本和可信来源跳转。
+P1同步阶段完成。P0/P1内容此前提交为 `320780f`；同步阶段交付后保留的工作区改动，已按后续用户授权在公共前台阶段起始提交为 `fa12b59`。未推送或部署。公共前台验收见下文。
+
+## P1 公共前台（2026-11-28）
+
+按用户要求先提交P1同步代码：`fa12b59e54c46f84aeb8705387bb2083acf73dc7`（`feat(sync): add resumable GitHub release synchronization`）。提交前核对已审45项内容哈希并纳入progress记录，使用独立索引保留原暂存凭据；未推送。本阶段基线 `.local/p1-public-baseline/manifest.json`。
+
+### 已完成事项
+
+- [x] Go html/template SSR：首页、目录、分类目录、最近更新、详情、历史版本、稳定版本详情及关于页；公共状态过滤与历史slug永久跳转。
+- [x] GoJieba与FTS5查询、10/8/6/5/4/1权重、精确名称及别名优先、LIKE短词补充、词元转义、平台/分类/标签组合、稳定分页及可分享URL。
+- [x] `ops reindex`维护锁与事务重建；与查询共用固定词典，自定义词典更新后重建并重启。
+- [x] 公共版本/文件/推荐API，文件平台及架构筛选；预发布标识、无版本或无文件时的官方使用入口、净化Markdown及图片失败回退。
+- [x] 官方独立来源、提供者与文件来源审核管理API、200文件/批候选绑定；固定HTTPS主机及模板、身份指纹和provider revision核对。
+- [x] 仅302可信跳转，每次校验发布/上游/文件/来源及库外恢复门禁，明确错误返回详情，不接受任意URL、不传输二进制。
+- [x] 同ID资产替换先撤销旧来源审核，第三方绑定保持pending/disabled，包含URL变化新建行；人工复核后可启用，重建不能解除停用。
+- [x] UTC匿名访问/点击聚合，最多512组，30秒刷新，退出尽力刷新；不保存IP/指纹，不将点击当作完成下载。
+- [x] Tailwind公共构建、Alpine官方CSP 3.17.5、Radix配色、明暗/系统主题；静态哈希资源和模板嵌入Go，生产无Node依赖。
+- [x] OpenAPI 0.4.0、README、公共前台手册及部署镜像配置更新；沿用schema3，无重建业务库。
+- [x] 单元/HTTP/业务回归、Windows全量测试/race/vet、前端build/lint及真实Edge有/无JavaScript流程通过。
+- [x] 最终Linux容器运行、运维命令及三个独立分区与最终集成审查通过。
+
+### 实际验证
+
+| 检查 | 结果 |
+| --- | --- |
+| Windows Go | `go test -tags sqlite_fts5 ./...`、`go test -race -tags sqlite_fts5 ./...`、vet通过；全量race admin29.832s、scheduler30.935s；真实R2/浏览器fixture默认显式跳过 |
+| 修复后定向回归 | API/OpenAPI/公开页race9.440s、download全量race2.093s、真实同步资产替换及人工重审race9.572s通过；无重复执行无关测试 |
+| 搜索 | 中文正文/标签、中文短词、英文原名、别名、精确匹配优先、百分号/下划线LIKE转义、FTS运算符/引号/注入字符串、组合筛选、隐藏内容隔离及索引重建通过 |
+| 页面/API隔离 | 草稿/隐藏/未审核软件，隐藏/未完成/撤回版本与文件均被隔离；旧slug跳转保留查询，跨软件/无效版本ID拒绝，Markdown脚本/危险链接/跟踪图不进入公开HTML |
+| 可信来源 | 固定主机、模板及一次编码、任意URL/查询/凭证/端口/IP拒绝、revision冲突、无摘要第三方待审核、指纹变化后失效、官方保留身份、提供者配置变化、停用后不能绕过、来源停用事件及恢复门禁通过 |
+| 停用交互 | 提供者停止后仍允许进一步停用单个文件来源；启用/通过审核必须提供者可用且人工复核，避免把安全收紧操作错误拒绝 |
+| 统计 | 并发100次访问仅聚合100，重复flush不重复累加，有界512组通过；允许崩溃/缓冲满/写失败的少量统计损失 |
+| 前端构建 | pnpm build含TypeScript、后台及公共资源；pnpm lint无错误，仅两个既有shadcn variant开发热更新警告。最终公共JS `main-B1qsPvUG.js`、CSS `main-C-HeTyAr.css` |
+| Edge真实流程 | HTTPS本机独立fixture，别名搜索→组合筛选→详情→历史/预发布→指定版本→官方302；实际停用后原链接403并提供详情返回，页面不再展示来源；jsErrors为空，HTML加载最终bundle |
+| 响应式/主题 | 375/390/768/1440无页面横向溢出，主表单控件最小44px；主题切换/持久化/跟随系统、Tab跳至正文、图标404回退、长文件名及缺摘要展示通过；截图 `output/playwright/p1-public-*.png` |
+| 关闭JavaScript | 新浏览器上下文禁用JS后实际完成首页→搜索→详情→历史，核心表单和链接依赖SSR，不依赖客户端接口拼页 |
+| Compose与差异 | 使用测试域名 `config --no-env-resolution --quiet`及diff检查通过，不展开真实密钥；原有暂存凭据及无关工作区改动保持不变 |
+| 最终Linux镜像 | 固定Node/pnpm双前端构建、Linux全量Go测试及server/ops双CGO编译通过，最终资源名与Windows一致；镜像 `sha256:2dc039ba4e7899df762e7795bbcb5de76bc7dbf2640ab9195eed63062bf09e28`，日志 `.local/p1-public-docker-final.txt` |
+| 实际容器与运维 | 独立Linux命名卷，沿用schema3并保留原草稿revision7；ops migrate、reindex、升级前导出restore-check及显式enable-downloads通过。最新镜像非root UID/GID10001、只读根文件系统、正常退出0；health/ready/首页/搜索/详情/版本/公共API200、匿名管理401；闭门503→人工开启→固定官方302/no-store，查询URL400、跨资源404。报告 `.local/p1-public-container/` |
+| 数据及退出刷新 | 最新运行后integrity_check=ok、无外键错误、公开FTS1条；两次独立运行各一次302点击合计2条计数，退出正常刷新；原revision保持。仅使用合成数据及占位存储配置，无真实R2或二进制网络请求 |
+| 恢复限制匹配 | 历史mirror限制尚未匹配→新来源创建→同事务限制落库，管理返回enabled=false及实际revision2，审计after亦一致；不会用匹配前局部状态伪装启用成功 |
+
+### 技术决定与范围
+
+1. 复用已有GoJieba、FTS5、Tailwind/Vite和Radix颜色，不引入搜索服务或页面缓存。动态HTML/API/download均no-store，后续请求直接应用停用状态；CSS/JS/字体为哈希静态资源。
+2. 采用官方 [Alpine CSP构建](https://alpinejs.dev/advanced/csp)（[MIT仓库](https://github.com/alpinejs/alpine)），版本锁定3.17.5，只承担外观和当前系统快捷筛选，不放宽unsafe-eval。依据 [SQLite官方FTS5文档](https://www.sqlite.org/fts5.html)使用rank/BM25和词元字符串转义。
+3. 下载只产生重定向，从不由服务器拉取文件或跟随下载站跳转。固定主机及收录地址边界与未来网络探测的DNS/连接层SSRF约束分开；主动健康探测及来源管理完整界面属P2，本阶段未知线路不宣称可用或默认推荐。
+4. 来源管理API具备审核、停用、前后审计和独立限制事件；官方提供者保留UID与类型/主机/模板双向锁定。新资产可按当前提供者审核及摘要绑定，资产替换不能沿用第三方审核。
+5. 本阶段复用schema3已有表，不新增迁移；恢复仍默认关闭下载并要求重放及人工复核。不重复运行未修改的真实R2路径，沿用P0/P1内容兼容性证据。浏览器mock数据、Linux测试卷和生产环境相互隔离。
+6. 公共页面基础title/description/canonical和筛选noindex已实现；完整SEO结构化数据、RSS/站点地图、合集/替代关系、反馈、完整运营控制台及上线性能/安全/大陆网络/微信/生产RPO和RTO仍按P2推进，本阶段未部署生产。
+
+### 最终交付审查
+
+Verdict：`APPROVED`；Review gate：`PASSED`；Coverage：`COMPLETE`；Freshness：`FRESH`。Standard Mode，`CHILD_AGENT`，`PARTITIONED_PLUS_INTEGRATION`。域12项、API/SSR/装配9项、前端/部署24项，共45项变化由独立只读分区及最终集成覆盖，无重叠、遗漏或哈希差异，无剩余P0/P1/P2。
+
+Target identity：`b3681cb36498a4db227e5a690826bf6ec26a620fed6318532d5325c8664e73af`。逐文件清单 `.local/p1-public-final-target.json`，分区清单同目录；身份使用按path排序的 `{path,sha256}` 数组canonical JSON（sort_keys及紧凑分隔）计算SHA256。验收汇总 `.local/p1-public-verification.md`；本进度文档为验收上下文，不纳入代码哈希。
+
+阻断修复1轮解决官方提供者保留身份及资产替换后第三方自动恢复审核；另完成管理输入拒绝、301契约、提供者停止后允许单文件继续收紧限制，以及限制匹配后同事务重读最终状态再审计/返回。定向race、最终Linux构建及最新镜像实际运行均通过，独立复审和集成确认修复闭合。
+
+P1公共前台阶段完成。本轮已提交P1同步 `fa12b59`；随后公共前台改动保留在工作区，未再次提交、推送或部署。用户原有暂存凭据与无关文件保持不变。下一阶段按delivery-plan进入P2运营；生产上线门槛仍需独立验收。

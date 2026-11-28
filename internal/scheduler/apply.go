@@ -2,7 +2,6 @@ package scheduler
 
 import (
 	"context"
-	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
@@ -10,6 +9,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/lifei6671/opensource-hub/internal/download"
 	releases "github.com/lifei6671/opensource-hub/internal/release"
 	"github.com/lifei6671/opensource-hub/internal/security"
 	"github.com/lifei6671/opensource-hub/internal/upstream/github"
@@ -134,6 +134,12 @@ func (s *Service) applyAssets(ctx context.Context, j Job, p *Progress) error {
 				return e
 			}
 			p.AfterAsset = string(a.ID)
+			if e = tx.QueryRowContext(ctx, "SELECT id FROM release_assets WHERE release_id=? AND external_asset_id=?", p.LocalReleaseID, string(a.ID)).Scan(&id); e != nil {
+				return e
+			}
+			if e = download.EnsureAssetTx(ctx, tx, id); e != nil {
+				return e
+			}
 		}
 		return security.MatchPendingTx(ctx, tx)
 	})
@@ -166,9 +172,7 @@ func (s *Service) invalidateSources(ctx context.Context, tx *sql.Tx, p *Progress
 	return nil
 }
 func Fingerprint(repositoryID, releaseID, assetID, name string, size int64, digest string, updated int64, rawURL string) string {
-	b, _ := json.Marshal([]any{repositoryID, releaseID, assetID, name, size, digest, updated, rawURL})
-	h := sha256.Sum256(b)
-	return hex.EncodeToString(h[:])
+	return download.Fingerprint(repositoryID, releaseID, assetID, name, size, digest, updated, rawURL)
 }
 
 // Missing records need two complete independent scans separated by at least five minutes.

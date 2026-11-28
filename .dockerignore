@@ -14,4 +14,5 @@ deployments/data
 *.db-shm
 web/admin/node_modules
 web/admin/dist
+web/site/dist
 output/

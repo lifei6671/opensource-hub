@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"errors"
 	"github.com/lifei6671/opensource-hub/internal/apperror"
+	"github.com/lifei6671/opensource-hub/internal/search"
+	"slices"
 	"strings"
 )
 
@@ -12,6 +14,7 @@ type Filter struct {
 	Public                                           bool
 	Query, Visibility, Platform, Category, Tag, Sort string
 	Page, PageSize                                   int
+	Featured                                         bool
 }
 
 func (s *Service) List(ctx context.Context, f Filter) ([]App, int, error) {
@@ -22,6 +25,17 @@ func (s *Service) List(ctx context.Context, f Filter) ([]App, int, error) {
 	defer tx.Rollback()
 	where := "1=1"
 	args := []any{}
+	if f.Page < 1 || f.Page > 1000000 || f.PageSize < 1 || f.PageSize > 100 {
+		return nil, 0, apperror.Invalid("分页参数无效")
+	}
+	if f.Platform != "" && !slices.Contains([]string{"windows", "macos", "linux", "android", "ios", "web", "unknown"}, f.Platform) {
+		return nil, 0, apperror.Invalid("平台无效")
+	}
+	from := "apps a"
+	order := "a.id DESC"
+	if f.Featured {
+		where += " AND a.featured=1"
+	}
 	if f.Public {
 		where += " AND a.visibility='published' AND a.approval_state='approved'"
 	} else if f.Visibility != "" {
@@ -36,8 +50,16 @@ func (s *Service) List(ctx context.Context, f Filter) ([]App, int, error) {
 	}
 	if f.Query != "" {
 		q := strings.NewReplacer("\\", "\\\\", "%", "\\%", "_", "\\_").Replace(f.Query)
-		where += ` AND (a.name LIKE ? ESCAPE '\' OR a.name_zh LIKE ? ESCAPE '\' OR a.tagline LIKE ? ESCAPE '\')`
-		args = append(args, "%"+q+"%", "%"+q+"%", "%"+q+"%")
+		if f.Public && s.Tokenizer != nil && search.Match(s.Tokenizer.Tokens(f.Query)) != "" {
+			from += ` LEFT JOIN (SELECT rowid,rank FROM app_search WHERE app_search MATCH ? AND rank MATCH 'bm25(10,8,6,5,4,1)') matched ON matched.rowid=a.id`
+			args = append(args, search.Match(s.Tokenizer.Tokens(f.Query)))
+			where += ` AND (matched.rowid IS NOT NULL OR a.name LIKE ? ESCAPE '\' OR a.name_zh LIKE ? ESCAPE '\' OR EXISTS(SELECT 1 FROM app_aliases al WHERE al.app_id=a.id AND al.alias LIKE ? ESCAPE '\'))`
+			args = append(args, "%"+q+"%", "%"+q+"%", "%"+q+"%")
+			order = `CASE WHEN lower(a.name)=lower(?) OR a.name_zh=? OR EXISTS(SELECT 1 FROM app_aliases al WHERE al.app_id=a.id AND lower(al.alias)=lower(?)) THEN 0 ELSE 1 END,coalesce(matched.rank,0),a.id DESC`
+		} else {
+			where += ` AND (a.name LIKE ? ESCAPE '\' OR a.name_zh LIKE ? ESCAPE '\' OR a.tagline LIKE ? ESCAPE '\' OR EXISTS(SELECT 1 FROM app_aliases al WHERE al.app_id=a.id AND al.alias LIKE ? ESCAPE '\'))`
+			args = append(args, "%"+q+"%", "%"+q+"%", "%"+q+"%", "%"+q+"%")
+		}
 	}
 	for _, filter := range []struct{ value, clause string }{{f.Platform, " AND EXISTS(SELECT 1 FROM app_platforms p WHERE p.app_id=a.id AND p.platform=?)"}, {f.Category, " AND EXISTS(SELECT 1 FROM app_categories ac JOIN categories c ON c.id=ac.category_id WHERE ac.app_id=a.id AND c.slug=?)"}, {f.Tag, " AND EXISTS(SELECT 1 FROM app_tags at JOIN tags t ON t.id=at.tag_id WHERE at.app_id=a.id AND t.slug=?)"}} {
 		if filter.value != "" {
@@ -47,17 +69,24 @@ func (s *Service) List(ctx context.Context, f Filter) ([]App, int, error) {
 	}
 	// Filters are independent even when their values happen to be identical.
 	var total int
-	if err = tx.QueryRowContext(ctx, "SELECT count(*) FROM apps a WHERE "+where, args...).Scan(&total); err != nil {
+	if err = tx.QueryRowContext(ctx, "SELECT count(*) FROM "+from+" WHERE "+where, args...).Scan(&total); err != nil {
 		return nil, 0, err
 	}
-	order := "a.id DESC"
 	if f.Sort == "name" {
 		order = "a.name,a.id"
-	} else if f.Sort != "" && f.Sort != "newest" {
+	} else if f.Sort == "updated" {
+		order = "a.updated_at DESC,a.id DESC"
+	} else if f.Sort == "newest" {
+		order = "a.id DESC"
+	} else if f.Sort != "" && f.Sort != "relevance" {
 		return nil, 0, apperror.Invalid("排序方式无效")
 	}
-	queryArgs := append(append([]any{}, args...), f.PageSize, (f.Page-1)*f.PageSize)
-	rows, err := tx.QueryContext(ctx, "SELECT a.id FROM apps a WHERE "+where+" ORDER BY "+order+" LIMIT ? OFFSET ?", queryArgs...)
+	queryArgs := append([]any{}, args...)
+	if strings.Contains(order, "lower(?)") {
+		queryArgs = append(queryArgs, f.Query, f.Query, f.Query)
+	}
+	queryArgs = append(queryArgs, f.PageSize, (f.Page-1)*f.PageSize)
+	rows, err := tx.QueryContext(ctx, "SELECT a.id FROM "+from+" WHERE "+where+" ORDER BY "+order+" LIMIT ? OFFSET ?", queryArgs...)
 	if err != nil {
 		return nil, 0, err
 	}
