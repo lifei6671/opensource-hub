@@ -57,13 +57,13 @@ func setup(t *testing.T) *harness {
 		}
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
-		case "/repos/owner/repo/releases/latest":
+		case "/repos/owner/repo/releases/latest", "/repositories/9007199254740993/releases/latest":
 			fmt.Fprint(w, `{"id":100,"tag_name":"v1.0.0","name":"Version 1","published_at":"2026-11-27T00:00:00Z"}`)
 			return
-		case "/repos/owner/repo/releases":
+		case "/repos/owner/repo/releases", "/repositories/9007199254740993/releases":
 			fmt.Fprint(w, `[{"id":100,"tag_name":"v1.0.0","name":"Version 1","published_at":"2026-11-27T00:00:00Z"}]`)
 			return
-		case "/repos/owner/repo/releases/100/assets":
+		case "/repos/owner/repo/releases/100/assets", "/repositories/9007199254740993/releases/100/assets":
 			fmt.Fprint(w, `[{"id":200,"name":"tool-win-x64-setup.exe","size":1024,"browser_download_url":"https://github.com/owner/repo/releases/download/v1.0.0/tool-win-x64-setup.exe","updated_at":"2026-11-27T00:00:00Z","state":"uploaded"}]`)
 			return
 		}

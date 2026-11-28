@@ -85,16 +85,16 @@ func (f *fixture) serve(w http.ResponseWriter, r *http.Request) {
 	switch r.URL.Path {
 	case "/repos/o/r", "/repositories/42":
 		fmt.Fprintf(w, `{"id":%d,"name":"r","owner":{"login":"o"},"html_url":"https://github.com/o/r","stargazers_count":123,"private":%t}`, f.repoID, f.private)
-	case "/repos/o/r/releases/latest":
+	case "/repos/o/r/releases/latest", "/repositories/42/releases/latest":
 		if f.removed {
 			w.WriteHeader(404)
 			return
 		}
 		fmt.Fprintf(w, `{"id":%d,"tag_name":"release-name","name":"Upstream title","prerelease":false}`, f.latestID)
-	case "/repos/o/r/releases":
+	case "/repos/o/r/releases", "/repositories/42/releases":
 		if f.failPage || r.URL.Query().Get("page") == "2" {
 			if r.URL.Query().Get("page") == "1" {
-				w.Header().Set("Link", fmt.Sprintf(`<%s/repos/o/r/releases?per_page=20&page=2>; rel="next"`, f.server.URL))
+				w.Header().Set("Link", fmt.Sprintf(`<%s%s?per_page=20&page=2>; rel="next"`, f.server.URL, r.URL.Path))
 				fmt.Fprint(w, `[{"id":100,"tag_name":"release-name","name":"First","published_at":"2026-01-02T00:00:00Z"}]`)
 			} else {
 				fmt.Fprint(w, `[{"id":101,"tag_name":"preview","prerelease":true}]`)
@@ -252,14 +252,26 @@ func TestInterruptedPaginationResumesWithoutWithdrawal(t *testing.T) {
 		t.Fatal("failed scan published partially staged data")
 	}
 	f.mu.Lock()
-	first := f.calls["/repos/o/r/releases?per_page=20&page=1"]
+	first := f.calls["/repositories/42/releases?per_page=20&page=1"]
 	f.failPage = false
 	f.mu.Unlock()
+	if first == 0 {
+		t.Fatal("release collection was not fetched by verified repository ID")
+	}
+	// A persisted job from the named-route implementation must resume page 2.
+	saved.Page = strings.Replace(saved.Page, "/repositories/42/", "/repos/o/r/", 1)
+	legacyProgress, err := json.Marshal(saved)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = f.s.DB.Write.Exec("UPDATE sync_jobs SET progress_json=? WHERE id=?", string(legacyProgress), id); err != nil {
+		t.Fatal(err)
+	}
 	f.now = f.now.Add(time.Hour)
 	f.drive(t, id)
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if f.calls["/repos/o/r/releases?per_page=20&page=1"] != first {
+	if f.calls["/repositories/42/releases?per_page=20&page=1"] != first {
 		t.Fatal("resume restarted completed page")
 	}
 	f.s.DB.Read.QueryRow("SELECT count(*) FROM releases WHERE sync_complete=1").Scan(&n)

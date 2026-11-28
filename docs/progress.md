@@ -705,6 +705,45 @@ code-delivery-review独立只读实现分区审查已通过，CHILD_AGENT / FULL
 
 本轮交付审查：APPROVED，CHILD_AGENT / FULL_SCOPE，Tier2，Review gate PASSED，Coverage COMPLETE（13/13），Freshness FRESH，最终identity `7ce12a2247242a4d5e14560d343a302d57e6a62f7144ca3cf4cf615189b941a9`（`.local/admin-style-target.json`）。独立核对全部源码/生成产物/5项字体删除、明暗交互状态、手机与统计图标签；无剩余P0–P3，阻断修复轮次0。深色统计侧栏的早先截图偏位已确认是sticky滚动坐标取景问题，实际scrollY0时sidebar top0、品牌top24，最终首屏截图已更新，无需代码修复。原基线范围外无新增变化，原暂存凭据blob保持不变。
 
+## 2026-11-28：修复本机收录仓库误跳到 OpenCode
+
+根因是此前交付的本机演示预览沿用了单元测试GitHub响应器，任何仓库地址都返回同一个external_id，导入按已存在上游ID正确去重后却选中了合成OpenCode。此前把该预览用于手工收录时没有替换测试客户端，是本轮实际故障；前端按API返回软件ID打开编辑器的逻辑不变。
+
+新增 `configureBrowserGitHub`，只用于显式opt-in的交互浏览器启动器及本机overlay，收录和同步引用共享真实GitHub客户端（匿名公开API，无固定仓库响应）。普通测试继续使用受控HTTP响应，不将真实网络依赖引入常规测试。未改正式业务接口、数据库模型或身份去重契约。
+
+重启前使用SQLite在线backup保存当前完整数据库并复制实例状态；11张图片按数据库长度/SHA-256校验后保存。新预览复用已保存本地数据库及状态，在所有合成初始化结束、对外监听之前接回各服务共享的DB指针并装载旧图片，保留当前用户数据与私有密码。原库快照及图片位于被Git忽略的 `.local/import-repair-backup/`，运行库 `.local/ui-preview-20261128/local.db`；这些本机资料不作为生产备份/R2验收。
+
+| 验收项 | 实际结果 |
+|---|---|
+| 新增回归 | `TestBrowserImportKeepsDistinctRepositoryIdentities` race count1通过10.346s，覆盖真实客户端地址/共享引用、两个不同仓库创建独立软件、重复返回同一ID、404不误选已有软件、旧条目不变及编辑器返回正确上游 |
+| 相关完整回归 | `go test -race -tags sqlite_fts5 ./internal/admin ./internal/catalog ./internal/upstream/github` exit0，admin45.515s，其余缓存通过；`.local/import-repair-tests.log` |
+| 本机编译启动 | sqlite_fts5/nomsgpack预览重新编译并启动，`http://localhost:18448/admin/`；沿用已配置私有密码，原会话刷新仍有效。未改前端产物 |
+| 真实收录 | 浏览器输入 `https://github.com/FortoGraphy/prism-download-manager` 后进入同名编辑器，实际GitHub external_id=1420521458、本地ID12，上游/名称/网站对应Prism；状态draft/pending，无自动发布 |
+| 重复与保留 | 再次输入同URL仍进入Prism；数据库只有1条该上游，软件数11→12。原OpenCode整行、11条媒体元数据与重启前快照完全一致，图片库仍可见；证据 `.local/import-repair-qa/result.json` / `prism-editor.jpg` |
+
+本轮未提交、未推送、未部署生产；未执行外部安装包下载或真实R2上传，没有把真实仓库自动发布到公共前台。该仓库已作为草稿保留，可继续在本机编辑。
+
+本轮交付审查APPROVED，CHILD_AGENT / FULL_SCOPE，Tier2，Review gate PASSED，Coverage COMPLETE（3/3），Freshness FRESH，identity `d6b1a1a7351a9e89e4bc2bc257fe2116c8703ab77206a8a1f42acdc94556e83c`（`.local/import-repair-target.json`）。独立核对真实客户端共享、不同仓库/重复/404回归、DB指针交接与关闭失败路径、状态文件及11项媒体长度/SHA、Prism截图；无剩余P0–P3，阻断修复轮次0。原有UI与认证改动、私有密码及原暂存凭据保持。
+
+## 2026-11-28：Prism 真实版本同步与本机发布验收
+
+已修复本机未启动Sync.Run导致队列一直pending的问题，交互启动器启动真实执行器并在退出时cancel/join；只禁用精确识别的合成仓库自动同步。使用真实GitHub客户端和本机已有gh凭据的进程环境，不将凭据落盘。正式服务原本已启动执行器，本轮没有用测试响应冒充实际数据。
+
+真实API又暴露命名路由与数字仓库Link不一致的问题，现按已验证RepositoryID请求Release/资产，并兼容旧任务命名路径断点，未放宽同源/合法路径/同集合限制。`docs/implementation.md` 已同步技术修订。保守补齐Prism安装EXE、macOS `.app.tar.gz` 与SHA256SUMS分类，裸EXE及冲突/不明确平台仍unknown，校验文件不推荐为安装包。
+
+| 验收项 | 实际结果 |
+|---|---|
+| 真实同步 | 29/29完整Release、401资产，latest v1.2.9为14个文件；名称/大小/原站URL/SHA逐条与真实API响应/缓存匹配。job1 success36请求（含修前失败），旧逻辑错误任务保留断点重新入队后成功 |
+| 手动重复同步 | 后台“同步版本”实际触发job2，success33请求，版本29/文件401/推荐版本ID保持，无重复 |
+| 官方文件 | Windows安装EXE、macOS ARM DMG、Linux AppImage的本站302和真实GitHub CDN206成功，各读取1KiB、Content-Range总长正确；SHA256SUMS完整1094字节，SHA验证通过，12清单条目与对应API摘要一致。未全量下载/执行大安装包 |
+| 发布流程 | 缺分类阻断，改字段需重新勾审核；完成后本地发布成功。隐藏后详情及原下载入口显示404，重发恢复；历史页和v1.2.8文件正确。最终Prism本机published/approved，未自动发布到生产 |
+| 回归 | 完整相关race scheduler23.887s/admin56.511s/release1.086s/GitHub缓存通过；最后补充旧断点恢复断言的定向race count1 7.137s通过。新执行器消费队列与分类用受控HTTP单测，真实验收以上游实际数据单列 |
+| 编译启动 | server与实际preview以sqlite_fts5/nomsgpack重编并启动，前端未变；`http://localhost:18448/admin/`、`/apps/prism-download-manager` 可查看 |
+
+详细证据和边界见 [Prism专项报告](reports/prism-release-2026-11-28.md) 与 `.local/prism-release-qa/verification.json`。匿名额度耗尽已按GitHub官方限流文档核实，本机复用已有认证而不改变限流/会话策略；未存储或输出token。未提交、未推送、未部署生产；未另跑压力/R2/镜像扫描，原有其他工作与暂存凭据保留。
+
+本轮交付审查：APPROVED，CHILD_AGENT / FULL_SCOPE，Tier3，Review gate PASSED，Coverage COMPLETE（8/8），Freshness FRESH，identity `a7b24dab5b5ade831d082b5c9c56b3d0f978f252ef6cc450a537a2aad0afa526`（`.local/prism-release-target.json`）。独立核对worker生命周期、身份/分页/旧断点恢复、分类、真实文件大小/摘要、校验清单及两轮同步；剩余P0–P3无，阻断修复轮次0。当前本机Prism发布态及下载流程已验收，不代表生产上线门禁完成。
+
 ## 2026-11-28：后台必填字段统一标记
 
 下载提供者和文件来源的必填标题统一追加红色 `*`，复用 FieldLabel / FieldLegend 的 required 属性，颜色采用 Radix Red11；控件补齐 aria-required，装饰星号不进入无障碍名称。来源授权说明、操作原因和审核确认按实际审批/启停/地址变更规则显示；可选备注、顺序和启用开关不误标。

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -60,7 +61,7 @@ func (s *Service) cache(ctx context.Context, tx *sql.Tx, j Job, key string, page
 	return e
 }
 func base(p *Progress) string {
-	return "/repos/" + url.PathEscape(p.Owner) + "/" + url.PathEscape(p.Repo)
+	return "/repositories/" + p.RepositoryID
 }
 func (s *Service) step(ctx context.Context, j Job, p *Progress) (bool, error) {
 	if p.Scan == "" {
@@ -72,6 +73,12 @@ func (s *Service) step(ctx context.Context, j Job, p *Progress) (bool, error) {
 		p.Full = p.Full || next <= s.now().Unix()
 		p.Phase = "repository"
 		return false, s.write(ctx, j, p, nil)
+	}
+	// Resume named-route checkpoints through the already verified repository ID.
+	// GitHub emits numeric collection URLs in Link even for named-route requests.
+	legacy := "/repos/" + url.PathEscape(p.Owner) + "/" + url.PathEscape(p.Repo)
+	if strings.HasPrefix(p.Page, legacy+"/releases") {
+		p.Page = base(p) + strings.TrimPrefix(p.Page, legacy)
 	}
 	switch p.Phase {
 	case "repository":

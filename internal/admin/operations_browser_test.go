@@ -13,7 +13,7 @@ import (
 	"github.com/lifei6671/opensource-hub/internal/web"
 )
 
-// Local synthetic fixture only. No storage credentials or outbound probes.
+// Synthetic local data and media; interactive imports use the public GitHub API.
 func TestOperationsBrowserServer(t *testing.T) {
 	if os.Getenv("HUB_P2_OPERATIONS_BROWSER_SERVER") != "1" {
 		t.Skip("P2 browser fixture is opt-in")
@@ -36,6 +36,9 @@ func TestOperationsBrowserServer(t *testing.T) {
 			t.Fatal(e)
 		}
 	}
+	h.handler.Config.GitHubToken = os.Getenv("GITHUB_TOKEN")
+	configureBrowserGitHub(h)
+	startBrowserSync(t, h)
 	stop := make(chan struct{})
 	var once sync.Once
 	h.router.POST("/__test_stop", func(c *gin.Context) { c.Status(204); once.Do(func() { close(stop) }) })

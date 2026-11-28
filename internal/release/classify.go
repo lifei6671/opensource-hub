@@ -33,7 +33,7 @@ func Classify(filename string, rules []Rule) Classification {
 		}
 	}
 	switch {
-	case matches(s, "sha256|sha512|sha1|md5|checksums?") || c.Format == "sha256" || c.Format == "sha512":
+	case matches(s, "sha(?:256|512|1)(?:sums?)?|md5(?:sums?)?|checksums?") || c.Format == "sha256" || c.Format == "sha512":
 		c.PackageType = "checksum"
 	case c.Format == "asc" || c.Format == "sig" || c.Format == "minisig":
 		c.PackageType = "signature"
@@ -66,6 +66,12 @@ func Classify(filename string, rules []Rule) Classification {
 		implied = "linux"
 	case "apk":
 		implied = "android"
+	}
+	if c.Format == "exe" && c.PackageType == "installer" {
+		implied = "windows"
+	}
+	if strings.HasSuffix(s, ".app.tar.gz") {
+		implied = "macos"
 	}
 	if implied != "" {
 		found := false
