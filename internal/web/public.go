@@ -35,10 +35,22 @@ var architectures = []option{{"", "全部架构"}, {"x64", "x64"}, {"arm64", "ar
 type publicCard struct {
 	App                    catalog.App
 	Display, Initial, Icon string
+	Category, CategorySlug string
+	Repository, Stars      string
 }
 type releaseView struct {
 	site.Release
 	HTML template.HTML
+}
+
+func assetFormat(a site.Asset) string {
+	if a.Format != "" && a.Format != "other" && a.Format != "unknown" {
+		return "." + a.Format
+	}
+	if a.PackageType == "portable" {
+		return "Binary"
+	}
+	return "文件"
 }
 
 func releaseHTML(r site.Release) releaseView { return releaseView{r, template.HTML(r.Notes)} } // Store.Render is the only source of Notes.
@@ -47,12 +59,27 @@ type imageView struct {
 	Width, Height int
 }
 type articleView struct{ Title, URL string }
+type downloadView struct {
+	Href, Label, Platform, Architecture, Format string
+	Size                                        int64
+}
+type assetGroup struct {
+	Platform string
+	Assets   []site.Asset
+}
 type publicPage struct {
+	FiltersOpen                                                                  bool
+	GroupKind                                                                    string
+	AssetGroups                                                                  []assetGroup
+	OtherDownloads                                                               []downloadView
+	CategoryCounts                                                               map[int64]int
+	PrimaryDownload                                                              *downloadView
 	Kind, Title, Heading, Description, Canonical, Path, CSS, JS, Back, BackLabel string
 	NoIndex, DownloadsOpen                                                       bool
 	Filter                                                                       catalog.Filter
-	Cards, Featured, Recent, Updated                                             []publicCard
-	Categories, Tags, AppTags                                                    []taxonomy.Item
+	Cards, Featured, Recent, Updated, Similar                                    []publicCard
+	Categories, Tags, AppTags, AppCategories                                     []taxonomy.Item
+	AppPlatforms                                                                 []string
 	App                                                                          publicCard
 	Body                                                                         template.HTML
 	Version                                                                      *releaseView
@@ -93,7 +120,22 @@ func registerSite(r *gin.Engine, h *admin.Handler) {
 	if entry.File == "" || len(entry.CSS) != 1 {
 		panic("public frontend manifest invalid")
 	}
-	funcs := template.FuncMap{"platform": func(s string) string {
+	funcs := template.FuncMap{"relative": func(t time.Time) string {
+		d := time.Since(t)
+		if d < 0 {
+			return t.UTC().Format("2006-01-02")
+		}
+		if d < time.Hour {
+			return "刚刚"
+		}
+		if d < 24*time.Hour {
+			return fmt.Sprintf("%d小时前", int(d.Hours()))
+		}
+		if d < 30*24*time.Hour {
+			return fmt.Sprintf("%d天前", int(d.Hours()/24))
+		}
+		return t.UTC().Format("2006-01-02")
+	}, "platform": func(s string) string {
 		for _, v := range platforms {
 			if v.Value == s {
 				return v.Label
@@ -104,6 +146,13 @@ func registerSite(r *gin.Engine, h *admin.Handler) {
 		v := map[string]string{"installer": "安装版", "portable": "便携版", "archive": "压缩包", "source": "源码", "checksum": "校验文件", "signature": "签名", "debug": "调试文件", "other": "其他"}
 		if x, ok := v[s]; ok {
 			return x
+		}
+		return s
+	}, "fileFormat": assetFormat, "musl": func(filename string) bool {
+		return strings.Contains(strings.ToLower(filename), "musllinux")
+	}, "shortChecksum": func(s string) string {
+		if len(s) > 8 {
+			return s[:8]
 		}
 		return s
 	}, "size": func(n int64) string {
@@ -117,11 +166,33 @@ func registerSite(r *gin.Engine, h *admin.Handler) {
 			return fmt.Sprintf("%.1f MiB", float64(n)/(1024*1024))
 		}
 		return fmt.Sprintf("%.1f GiB", float64(n)/(1024*1024*1024))
+	}, "fileSize": func(n int64) string {
+		if n < 1000 {
+			return fmt.Sprintf("%d B", n)
+		}
+		if n < 1000000 {
+			return fmt.Sprintf("%.1f KB", float64(n)/1000)
+		}
+		if n < 1000000000 {
+			return fmt.Sprintf("%.1f MB", float64(n)/1000000)
+		}
+		return fmt.Sprintf("%.1f GB", float64(n)/1000000000)
 	}, "date": func(t *time.Time) string {
 		if t == nil {
 			return "发布时间未提供"
 		}
 		return t.UTC().Format("2006-01-02")
+	}, "longDate": func(t *time.Time) string {
+		if t == nil {
+			return "发布时间未提供"
+		}
+		return t.UTC().Format("2006年1月2日")
+	}, "urlHost": func(raw string) string {
+		u, err := url.Parse(raw)
+		if err != nil || u.Hostname() == "" {
+			return raw
+		}
+		return strings.TrimPrefix(u.Hostname(), "www.")
 	}, "dateValue": func(t time.Time) string { return t.UTC().Format("2006-01-02") }}
 	p := &publicSite{h: h, templates: template.Must(template.New("site").Funcs(funcs).ParseFS(siteassets.Files, "templates/*.html")), css: "/site/" + entry.CSS[0], js: "/site/" + entry.File}
 	r.GET("/favicon.svg", func(c *gin.Context) {
@@ -164,6 +235,94 @@ func registerSite(r *gin.Engine, h *admin.Handler) {
 	p.registerOperations(r)
 }
 func (p *publicSite) render(c *gin.Context, v publicPage) {
+	// Project already-loaded taxonomy and upstream metadata without extra queries.
+	enrich := func(card *publicCard) {
+		for _, category := range v.Categories {
+			if len(card.App.CategoryIDs) > 0 && category.ID == card.App.CategoryIDs[0] {
+				card.Category, card.CategorySlug = category.Name, category.Slug
+				break
+			}
+		}
+		if len(card.App.Upstreams) > 0 {
+			repo := card.App.Upstreams[0]
+			card.Repository = repo.URL
+			card.Stars = strconv.FormatInt(repo.Stars, 10)
+			if repo.Stars >= 1000 {
+				card.Stars = strings.TrimSuffix(fmt.Sprintf("%.1f", float64(repo.Stars)/1000), ".0") + "k"
+			}
+		}
+	}
+	for _, cards := range [][]publicCard{v.Cards, v.Featured, v.Recent, v.Updated, v.Similar} {
+		for i := range cards {
+			enrich(&cards[i])
+		}
+	}
+	enrich(&v.App)
+	for _, platform := range platforms {
+		for _, actual := range v.App.App.Platforms {
+			if platform.Value == actual {
+				v.AppPlatforms = append(v.AppPlatforms, actual)
+				break
+			}
+		}
+	}
+
+	for _, id := range v.App.App.CategoryIDs {
+		for _, category := range v.Categories {
+			if category.ID == id {
+				v.AppCategories = append(v.AppCategories, category)
+				break
+			}
+		}
+	}
+
+	groups := map[string][]site.Asset{}
+	for _, asset := range v.Assets {
+		groups[asset.Platform] = append(groups[asset.Platform], asset)
+	}
+	for _, platform := range platforms {
+		if assets := groups[platform.Value]; len(assets) > 0 {
+			v.AssetGroups = append(v.AssetGroups, assetGroup{Platform: platform.Value, Assets: assets})
+		}
+	}
+	if v.DownloadsOpen {
+		seen := map[string]bool{}
+		for _, group := range v.AssetGroups {
+			for _, asset := range group.Assets {
+				if !asset.Recommended || seen[asset.Platform] {
+					continue
+				}
+				// Sources already passed provider, fingerprint and approval checks in Store.Assets.
+				chosen := -1
+				for i, source := range asset.Sources {
+					if source.Recommended {
+						chosen = i
+						break
+					}
+					if source.Type == "official" && chosen < 0 {
+						chosen = i
+					}
+				}
+				if chosen < 0 {
+					continue
+				}
+				source := asset.Sources[chosen]
+				label := "官方下载"
+				if source.Type == "mirror" {
+					label = "授权镜像：" + source.Name
+				} else if source.Type != "official" {
+					label = "国内加速（第三方）：" + source.Name
+				}
+				choice := downloadView{source.Href, label, asset.Platform, asset.Architecture, assetFormat(asset), asset.Size}
+				seen[asset.Platform] = true
+				if v.PrimaryDownload == nil {
+					v.PrimaryDownload = &choice
+				} else if len(v.OtherDownloads) < 2 {
+					v.OtherDownloads = append(v.OtherDownloads, choice)
+				}
+			}
+		}
+	}
 	v.CSS = p.css
 	v.JS = p.js
 	v.Platforms = platforms
@@ -266,18 +425,40 @@ func (p *publicSite) home(c *gin.Context) {
 		p.fail(c, e)
 		return
 	}
+	v.CategoryCounts = map[int64]int{}
+	rows, err := p.h.Catalog.DB.Read.QueryContext(c.Request.Context(), `SELECT ac.category_id,count(*) FROM app_categories ac JOIN apps a ON a.id=ac.app_id WHERE a.visibility='published' AND a.approval_state='approved' GROUP BY ac.category_id`)
+	if err != nil {
+		p.fail(c, err)
+		return
+	}
+	for rows.Next() {
+		var id int64
+		var count int
+		if err = rows.Scan(&id, &count); err != nil {
+			rows.Close()
+			p.fail(c, err)
+			return
+		}
+		v.CategoryCounts[id] = count
+	}
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		p.fail(c, err)
+		return
+	}
 	var e error
-	v.Featured, _, e = p.cards(c, catalog.Filter{Public: true, Featured: true, Page: 1, PageSize: 6})
+	v.Featured, _, e = p.cards(c, catalog.Filter{Public: true, Featured: true, Page: 1, PageSize: 9})
 	if e != nil {
 		p.fail(c, e)
 		return
 	}
-	v.Recent, _, e = p.cards(c, catalog.Filter{Public: true, Sort: "newest", Page: 1, PageSize: 6})
+	v.Recent, v.Total, e = p.cards(c, catalog.Filter{Public: true, Sort: "newest", Page: 1, PageSize: 9})
 	if e != nil {
 		p.fail(c, e)
 		return
 	}
-	v.Updated, _, e = p.cards(c, catalog.Filter{Public: true, Sort: "updated", Page: 1, PageSize: 6})
+	v.Updated, _, e = p.cards(c, catalog.Filter{Public: true, Sort: "updated", Page: 1, PageSize: 3})
 	if e != nil {
 		p.fail(c, e)
 		return
@@ -347,6 +528,7 @@ func (p *publicSite) list(c *gin.Context) {
 			return
 		}
 	}
+	v.FiltersOpen = v.Filter.Query != "" || v.Filter.Platform != "" || v.Filter.Tag != "" || c.Query("sort") != "" || (c.Param("slug") == "" && v.Filter.Category != "")
 	v.Cards, v.Total, e = p.cards(c, v.Filter)
 	if e != nil {
 		p.fail(c, e)
@@ -490,6 +672,27 @@ func (p *publicSite) detail(c *gin.Context) {
 		if e = p.relatedGroups(c, &v, a.ID); e != nil {
 			p.fail(c, e)
 			return
+		}
+
+		// Reuse the public catalog projection, fetching at most four candidates so
+		// removing the current app still leaves up to three related cards.
+		if len(a.CategoryIDs) > 0 {
+			for _, category := range v.Categories {
+				if category.ID != a.CategoryIDs[0] {
+					continue
+				}
+				candidates, _, err := p.cards(c, catalog.Filter{Public: true, Category: category.Slug, Page: 1, PageSize: 4, Sort: "updated"})
+				if err != nil {
+					p.fail(c, err)
+					return
+				}
+				for _, candidate := range candidates {
+					if candidate.App.ID != a.ID && len(v.Similar) < 3 {
+						v.Similar = append(v.Similar, candidate)
+					}
+				}
+				break
+			}
 		}
 		v.OGImage = v.App.Icon
 	}

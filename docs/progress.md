@@ -546,3 +546,90 @@ Verdict：`APPROVED`；Review gate：`PASSED`；Coverage：`COMPLETE`；Freshnes
 当前性能交付Verdict `APPROVED`、Review gate `PASSED`、Coverage `COMPLETE`、Freshness `FRESH`。Standard Mode，三个分区及集成都使用 `CHILD_AGENT`，策略 `PARTITIONED_PLUS_INTEGRATION`；21+5+8互斥完整覆盖34项，无剩余P0/P1/P2。阻断修复1轮：漏发迭代纳入零容忍门禁，停止CLI超时仍kill/inspect确认；已定向复验并复审通过。压测校准失败与撤回试验不计审查修复轮。
 
 最终target identity `56280373dc81b07cf261ce97514d38b465e8dbcd3891394a183bbffd783bf45c`（`.local/performance-final-target.json`），docs分区 `44cc48e15f7f8544cf0e3074188c8e94eedda9ee6887a9e864b09e74561b6c56`。进度为独立context，不参与代码身份计算。独立集成核对31件验证产物、完整summary/资源样本/窗口与7次校准记录，身份及数值一致；原有.gitignore和暂存凭据blob保留，交付文本凭据泄露检查0，本轮全部压测容器已停止。上述批准仅覆盖当前性能交付，生产上线仍受前述未完成项阻断。
+
+## 2026-11-28 公共前台按 OpenUse 参考页重做
+
+用户反馈现有UI没有达到照搬参考页的要求，本轮在既有Gin SSR公共前台替换结构与样式，保留本站品牌和业务契约。未提交本轮代码、未推送、未部署生产；不改变既有生产Launch阻断结论。
+
+### 已完成
+
+- 直接采集 https://openuse.app/zh 的桌面/手机、浅色/深色、菜单、分类和详情渲染及资源，使用同viewport截图成对对照。首页改为居中首屏、计数pill、576px搜索框、分类胶囊、最近更新优先、三列紧凑软件卡片；手机单列及折叠菜单。
+- 详情正文与336px侧栏分列，手机侧栏前置；文件行收紧，保留平台/架构筛选、历史版本、版本说明和校验。侧栏只从当前页显式推荐的公开文件及已eligible来源投影下载按钮，优先已有健康推荐来源，其次官方来源，不推断URL。所有下载继续走原Resolve实时校验，保留官方/授权镜像/第三方身份。
+- 分类、仓库、stars取已加载数据；首页新增一次按分类聚合，仅统计published+approved，未增加N+1或缓存。真实计数、许可证和值均来自当前数据，没有伪造原站总量。
+- 使用现有Radix Sand/Olive/Green色阶，系统字体，0.5px边框。删除公共站不再使用的Geist字体产物；后台构建保持。新增Lucide/Feather完整许可随模板嵌入。
+- 保留外观浅色/深色/跟随系统三态；aria标签报告当前及下一状态。粗指针设备关键触控区域至少44px；最窄320px头部不溢出。隐藏搜索submit退出Tab顺序，保留Enter提交。
+
+### 实际验收
+
+| 检查 | 实际结果 |
+| --- | --- |
+| 前端 | pnpm --dir web/admin build 通过；lint exit0，保留原后台button.tsx/badge.tsx两条FastRefresh warning |
+| 回归 | go test -race -tags sqlite_fts5 ./internal/admin ./internal/web ./internal/site ./internal/download 通过；site无独立测试。此前同轮catalog/taxonomy race通过。最终隐藏按钮模板改动后相关Public搜索/别名/历史/投影5组count1回归通过4.103s |
+| 新增行为测试 | 三项：公开分类计数与元数据隔离；侧栏仅eligible来源且受下载开关/禁用来源约束；多平台只投影显式推荐文件，隐藏文件立即消失 |
+| 编译运行 | server.exe、ops.exe和最终preview-handoff.exe编译通过；隔离演示服务只监听127.0.0.1，公共HTTP18448、后台TLS18447，合成数据与本机图片存储，无真实R2/GitHub调用 |
+| 视觉与交互 | 1440×1000、390×844逐对比较首页/详情/菜单/深浅色；320px scrollWidth305≤320，390px375≤390，768px两列352；无水平溢出。三态切换、搜索OpenCode1项、分类2项、历史页、合集、替代方案与反馈入口实际浏览器可用 |
+| 触控/键盘 | CDP触控模拟确认pointer:coarse=true，筛选按钮/来源按钮/校验/侧栏/面包屑/标签等目标至少44px，最窄标签宽44。Tab从搜索框进入分类，未落到隐藏按钮。模拟已恢复 |
+
+完整比较与保留差异见根目录 design-qa.md。品牌和演示数据、现有功能模块、Radix配色映射、44px触控及文件来源标识均与原站存在有意区别；没有新增网盘提取码、在线哈希或自托管/插件等非首版独立模块。本轮没有重新做最终容器安全扫描或全量压力测试，因此不能把此前镜像digest的安全结论套到本次新构建；本次仅供本机界面验收。
+
+### 交付审查
+
+code-delivery-review独立只读实现分区审查已通过，CHILD_AGENT / FULL_SCOPE，Coverage COMPLETE，目标identity cb17f652cd8bf7c1e7f7bd2c0d5615c73d7c7cd46e0b37d605f05db443ecd315（.local/openuse-ui-target.json，16项，9实存/7删除）。发现的44px触控P1、系统外观入口P2、隐藏搜索焦点P2均已修复并验证，无剩余实现发现。本文新增段落及design-qa.md作为交付context另行核验，不扩展到此前安全验收未提交文档。原暂存凭据blob及无关工作区修改保留。
+## 2026-11-28：公共页面逐页对照续验（仅本机）
+
+已按用户要求继续覆盖目录、更新、分类、软件详情、历史与指定版本、合集列表/详情、替代品列表/详情、关于、反馈及错误/空态；没有只改首页。逐页原站参照、截图比较及保留差异追加在根目录 `design-qa.md`。
+
+- 目录统一面包屑、30px标题与紧凑节奏，复杂GET筛选使用原生details且有筛选时自动展开；保留全部URL字段。
+- 替代品列表改4/2/1列条目并显示公开成员计数，详情增加当前页对比表；合集保留真实封面与推荐理由。计数单次有界批量查询，仅published+approved；软件卡片补齐已有taxonomy投影。
+- 详情侧栏340px，1024px以下单列；分类/关系移入正文，文件按平台分组展示，历史/指定版本补齐面包屑。只重排当前分页中已有公开文件，下载来源身份/门控及实时Resolve保持。
+- 关于/反馈移除首页hero，改用原站文本/反馈栏的排版；页脚、字体、边框、空态和长短页滚动条槽一并修正。
+- 本轮更具体的配色对照要求覆盖上一轮保留色差的决定：页面/卡片/品牌/深色底使用原站实测基础值，语义颜色继续Radix，不引入新依赖或热链。
+
+| 验收 | 实际结果 |
+| --- | --- |
+| 前端 | `pnpm --dir web/admin build`通过；lint exit0，保留原后台button/badge两条FastRefresh warning |
+| 相关回归 | `go test -race -tags sqlite_fts5 ./internal/admin ./internal/web ./internal/site ./internal/editorial ./internal/download` exit0；admin45.033s、web12.186s，editorial/download通过，site无独立测试 |
+| 新增行为测试 | 公开成员计数/对比表排除hidden与pending、即时下架；同平台文件分组唯一且筛选有效，两项count1通过2.074s。首次实现编译发现重复投影定义，合并后相关套件通过 |
+| 编译运行 | server、ops、本机preview均成功；最终CSS边界修复后前端及server/preview重新编译。维持loopback隔离演示，无真实凭据接入 |
+| 浏览器 | 桌面1440×1000与手机390×844原站/本机同输入比较；手机触控实开13路由，全部scrollWidth375≤390。320长分类名换行不越界，scrollWidth305≤320；对比表在自身容器滚动 |
+| 可用性边界 | 长分类名、Star0短链接两项P2修复；实际链接44×44，CTA48px；触控面包屑留白补偿，分类标题y133；来源下架/下载门回归有效 |
+
+原站没有站内历史页、其about路由404，本站对应页使用已观察的版本信息区/长文本排版；反馈沿用原联系入口，不新增表单后端。原站没有对应的本站合集模型，按目录组件对齐，未虚构新模块。未重新跑全量压测或容器扫描，不把此前镜像digest结论套到新候选构建；暂不部署生产。
+
+本轮独立只读code-delivery-review实现审查：CHILD_AGENT / FULL_SCOPE，Coverage COMPLETE，最终identity `3c1cd90c0fd07874de6c6e83971304fb797c0c63f2cbc601ed11b1676f1c4c92`，11项相对 `.local/public-pages-baseline/files/`的改动（9实存/2删除），两个P2均已闭合，无剩余P0-P3。本文新增段与design-qa续验作为交付context核对；上轮实现和安全验收文档、原暂存凭据及其他无关修改保留。未提交、未推送。
+## 2026-11-28：详情下载区按用户截图重排（仅本机）
+
+已移除软件详情及指定版本页的“平台/架构/当前系统”筛选UI和未使用的Alpine assetFilter。原站下载按Windows、macOS、Linux及其他平台分组，文件行显示文件名、格式、已知架构、推荐星标、musllinux文件提示、已有SHA-256摘要与可展开的完整值、十进制MB大小和图标下载入口。没有上游SHA-256时不虚构摘要。桌面采用60px紧凑文件行和32px平台标题；新样式使用Radix颜色、0.5px边框，手机触控下载44×44。
+
+目录搜索筛选及既有HTML URL/API筛选契约、推荐优先/文件名/ID顺序、24条分页保留。官方下载仍走 `/download/:asset/:source`，已审核镜像/第三方来源保留明确标识，已关闭门禁或停用的来源不出现下载链接；没有绕过安全状态直接拼原始URL。无新增依赖、数据模型或业务状态变更。
+
+| 验收项 | 实际结果 |
+|---|---|
+| 前端 | `pnpm --dir web/admin build` exit0，公共产物 `main-CFfsi6Pp.css` / `main-DsAg3E5z.js`，后台密码登录产物保持原样；`pnpm --dir web/admin lint` exit0，原button/badge两条FastRefresh warning仍在 |
+| 相关回归 | `go test -race -tags sqlite_fts5 ./internal/admin ./internal/web ./internal/site ./internal/download` exit0，admin49.267s、web6.551s，site无独立测试、download缓存通过 |
+| 重要行为 | 新增详情/指定版本无筛选、平台排序、文件格式/推荐/musl、短/完整SHA-256、MB和下载无障碍名称、停用来源/关闭门禁回归；旧URL筛选和侧栏推荐测试有效。最后仅CSS修正后相关公开页面回归count1通过4.186s |
+| 视觉复验 | 参考图与真实浏览器截图统一732px内容宽对比，首轮发现标题灰底和行高P2，修复后复拍通过；桌面1440×1000、手机390×844和320×844实开，最终320触控+展开64位校验仍无横向溢出，下载44×44，控制台error为空。过程见 `design-qa.md` |
+| 编译运行 | server和隔离preview重新编译成功，本机 `http://localhost:18448/apps/yt-dlp#downloads` 已启动并保留。视觉数据为隔离合成fixture，SHA前缀取自截图、其余为测试零值，不代表真实yt-dlp文件校验值，无真实R2凭据接入 |
+
+未提交、未推送、未部署生产；未重跑长压测、真实R2演练或容器扫描。此前密码登录、UI及安全任务的工作区状态和原暂存凭据保留。
+
+本轮交付审查：APPROVED，CHILD_AGENT / FULL_SCOPE，Tier2，Review gate PASSED，Coverage COMPLETE（10/10），Freshness FRESH，identity `3175b238c09f7295c256a1ea6c1b10f23d3c3fdf419680feee9499f01e6a5a3b`（`.local/detail-download-target.json`），阻断修复轮次0，无剩余P0–P3。独立复核同宽参考/渲染对照和手机截图，文档结果与实际验证一致。
+## 2026-11-28：软件详情整页对照原站（仅本机）
+
+本轮覆盖下载区以外的完整详情：面包屑/图标/页头及标签、介绍正文与现有截图、多分类/替代关系/标签/合集、推荐下载侧栏、版本链接/日期/官网、版权与授权面板、真实同类软件及报告问题入口。对照实际OpenUse yt-dlp与OpenCode页桌面首尾和手机顺序，没有只修改下载区。
+
+正文/间距/侧栏对齐724/40/340px，区块节奏40px；页头30/36标题、18/28描述和图标64px，平台顺序Windows/macOS/Linux，正文Radix色阶混合对齐原站约64灰度，浅色/深色均复验。侧栏元数据统一SI大小与格式，保留真实来源、架构、内部指定版本链接、中文日期和官网域名。镜像/第三方主按钮同时显示来源类型和平台，继续走既有审核与Resolve门禁；原站下载区无筛选及24条分页不变。
+
+版权面板只投影实际许可/项目组织/仓库/官网，不虚构核对日期、授权结论或未知许可证的“开源”标记。通过既有公开Catalog列表最多取4个候选，排除当前软件并展示至多3个同主分类条目，隐藏/待审/无关分类不进入推荐。复用现有卡片与R2图片，不新增依赖、Schema或公共API。
+
+| 验收项 | 实际结果 |
+|---|---|
+| 前端和编译 | `pnpm --dir web/admin build` exit0，公共产物已更新，后台产物不变；`pnpm --dir web/admin lint` exit0，原button/badge两条FastRefresh warning保留；server与隔离preview重新编译成功 |
+| 相关完整回归 | `go test -race -tags sqlite_fts5 ./internal/admin ./internal/web ./internal/site ./internal/download ./internal/catalog` exit0：admin44.234s、web12.231s，site无独立测试，download/catalog缓存通过 |
+| 新增/修复行为 | 多分类、真实许可/日期/版本链接、同类软件排除自身/隐藏/待审/无关类别、最多3条和空态通过。独立审查P2短链接及非官方主按钮平台回归已修复；修复后相关race count1 11.040s通过，覆盖真实provider及source审核/摘要/健康状态推荐分支、侧栏和下载门禁 |
+| 视觉验收 | `design-qa.md` 本轮final result passed；真实原站/本机同宽桌面、手机、深色配对截图，390/320触控无横向溢出。v1.0 44×44、MIT许可47.85×44；桌面正文/侧栏与整页下方内容均实看，控制台error为空 |
+| 本机运行 | `http://localhost:18448/apps/opencode` 已重启并保留，yt-dlp/历史/指定版本路由继续可用。仅合成fixture，无真实R2凭据接入；演示说明、大小和摘要不代表实时上游 |
+
+未提交、未推送、未部署生产，未重跑长压测/真实R2/镜像扫描；保留之前各轮改动及原暂存凭据。
+
+本轮交付审查：APPROVED，CHILD_AGENT / FULL_SCOPE，Tier2，Review gate PASSED，Coverage COMPLETE（9/9），Freshness FRESH，最终identity `eee2515ab9bdce235d710579cd6a95b0bbf65051554f01c94a7858c735d75172`（`.local/detail-page-target.json`）。修复1轮，两项P2已闭合，剩余P0–P3为0；独立查看桌面、手机、深色及下半页截图，最终源码/生成产物与审查目标一致。

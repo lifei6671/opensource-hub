@@ -4,12 +4,13 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/lifei6671/opensource-hub/internal/catalog"
 	"github.com/lifei6671/opensource-hub/internal/editorial"
+	"strings"
 )
 
 type groupView struct {
 	ID                                   int64
 	Slug, Name, Description, Path, Cover string
-	Width, Height                        int
+	Width, Height, Count                 int
 }
 
 func (p *publicSite) groupView(c *gin.Context, kind string, g editorial.Group) (groupView, error) {
@@ -40,7 +41,7 @@ func (p *publicSite) registerOperations(r *gin.Engine) {
 			if kind == "alternatives" {
 				title = "替代方案"
 			}
-			v := publicPage{Kind: "groups", Title: title, Heading: title, Description: title, Path: "/" + kind, NoIndex: c.Request.URL.RawQuery != ""}
+			v := publicPage{GroupKind: kind, Kind: "groups", Title: title, Heading: title, Description: title, Path: "/" + kind, NoIndex: c.Request.URL.RawQuery != ""}
 			items, total, e := p.h.GroupsService().PublicList(c.Request.Context(), kind, page, 24)
 			if e != nil {
 				p.fail(c, e)
@@ -53,6 +54,44 @@ func (p *publicSite) registerOperations(r *gin.Engine) {
 					return
 				}
 				v.Groups = append(v.Groups, view)
+			}
+
+			if len(v.Groups) > 0 {
+				table, column := "collection_apps", "collection_id"
+				if kind == "alternatives" {
+					table, column = "app_alternatives", "alternative_id"
+				}
+				args := make([]any, len(v.Groups))
+				marks := make([]string, len(v.Groups))
+				for i, g := range v.Groups {
+					args[i] = g.ID
+					marks[i] = "?"
+				}
+				rows, err := p.h.Catalog.DB.Read.QueryContext(c.Request.Context(), "SELECT m."+column+",count(*) FROM "+table+" m JOIN apps a ON a.id=m.app_id WHERE a.visibility='published' AND a.approval_state='approved' AND m."+column+" IN ("+strings.Join(marks, ",")+") GROUP BY m."+column, args...)
+				if err != nil {
+					p.fail(c, err)
+					return
+				}
+				counts := map[int64]int{}
+				for rows.Next() {
+					var id int64
+					var count int
+					if err = rows.Scan(&id, &count); err != nil {
+						rows.Close()
+						p.fail(c, err)
+						return
+					}
+					counts[id] = count
+				}
+				err = rows.Err()
+				rows.Close()
+				if err != nil {
+					p.fail(c, err)
+					return
+				}
+				for i := range v.Groups {
+					v.Groups[i].Count = counts[v.Groups[i].ID]
+				}
 			}
 			pagination(c, &v, page, 24, total)
 			p.countPage()
@@ -77,9 +116,13 @@ func (p *publicSite) registerOperations(r *gin.Engine) {
 				p.fail(c, e)
 				return
 			}
-			v := publicPage{Kind: "group", Description: g.Description, Path: "/" + kind + "/" + g.Slug, NoIndex: c.Request.URL.RawQuery != "", Reasons: map[int64]string{}}
+			v := publicPage{GroupKind: kind, Kind: "group", Description: g.Description, Path: "/" + kind + "/" + g.Slug, NoIndex: c.Request.URL.RawQuery != "", Reasons: map[int64]string{}}
 			v.Group, e = p.groupView(c, kind, g)
 			if e != nil {
+				p.fail(c, e)
+				return
+			}
+			if e = p.taxonomy(c, &v); e != nil {
 				p.fail(c, e)
 				return
 			}

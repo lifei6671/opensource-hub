@@ -1,3 +1,32 @@
-{{define "groups"}}<main><div class="page-heading"><h1>{{.Heading}}</h1></div>{{if .Groups}}<div class="grid">{{range .Groups}}<a class="group-card" href="{{.Path}}">{{if .Cover}}<img src="{{.Cover}}" width="{{.Width}}" height="{{.Height}}" alt="{{.Name}}封面" loading="lazy">{{end}}<h2>{{.Name}}</h2>{{if .Description}}<p>{{.Description}}</p>{{end}}</a>{{end}}</div>{{else}}<p class="empty">内容正在整理中。</p>{{end}}{{template "pagination" .}}</main>{{end}}
-{{define "group"}}<main><div class="page-heading"><h1>{{.Heading}}</h1>{{if .Description}}<p class="group-description">{{.Description}}</p>{{end}}</div>{{if .Group.Cover}}<img class="group-cover" src="{{.Group.Cover}}" width="{{.Group.Width}}" height="{{.Group.Height}}" alt="{{.Heading}}封面">{{end}}<form class="filters" action="{{.Path}}" method="get"><label class="query-filter">关键词<input type="search" name="q" maxlength="100" value="{{.Filter.Query}}" placeholder="搜索合集或方案中的软件"></label><label>平台<select name="platform">{{range .Platforms}}<option value="{{.Value}}" {{if eq $.Filter.Platform .Value}}selected{{end}}>{{.Label}}</option>{{end}}</select></label><button type="submit">筛选</button><a class="text-link" href="{{.Path}}">重置</a></form>{{if .Cards}}<div class="grid">{{range .Cards}}<div>{{template "card" .}}{{with index $.Reasons .App.ID}}<p class="recommendation-reason">{{.}}</p>{{end}}</div>{{end}}</div>{{else}}<p class="empty">暂无匹配的公开软件。</p>{{end}}{{template "pagination" .}}</main>{{end}}
-{{define "feedback"}}<main class="hero"><h1>反馈与投诉</h1>{{if .App.Display}}<p>相关软件：<a class="text-link" href="/apps/{{.App.App.Slug}}">{{.App.Display}}</a></p>{{end}}{{if .Contact.URL}}<p>请附上相关页面地址和问题说明。</p><a class="button primary contact-link" href="{{.Contact.URL}}" rel="noopener noreferrer">{{.Contact.Label}} {{template "external"}}</a>{{else}}<p>联系渠道尚未配置。</p>{{end}}<a class="text-link" href="/apps">返回软件目录 {{template "arrow"}}</a></main>{{end}}
+{{define "groups"}}
+<main class="directory-page">
+  {{if eq .GroupKind "collections"}}<nav class="breadcrumbs" aria-label="面包屑"><a href="/">OpenSource Hub</a><span>/</span><span>精选合集</span></nav>{{end}}
+  <header class="page-heading {{if eq .GroupKind "alternatives"}}standalone-heading{{end}}"><h1>{{.Heading}}</h1><p>{{if eq .GroupKind "alternatives"}}为常用软件寻找适合自己的开源替代品。{{else}}按主题整理的软件与资源。{{end}}</p></header>
+  {{if .Groups}}
+    {{if eq .GroupKind "alternatives"}}<div class="alternatives-grid">{{range .Groups}}<a class="alternative-item" href="{{.Path}}"><span>{{.Name}}</span><span class="group-count">{{.Count}}</span></a>{{end}}</div>
+    {{else}}<div class="grid collection-grid">{{range .Groups}}<a class="group-card" href="{{.Path}}">{{if .Cover}}<img src="{{.Cover}}" width="{{.Width}}" height="{{.Height}}" alt="{{.Name}}封面" loading="lazy">{{end}}<div class="group-card-heading"><h2>{{.Name}}</h2><span class="group-count">{{.Count}}</span></div>{{if .Description}}<p>{{.Description}}</p>{{end}}</a>{{end}}</div>{{end}}
+  {{else}}<p class="empty">内容正在整理中。</p>{{end}}
+  {{template "pagination" .}}
+</main>
+{{end}}
+
+{{define "group"}}
+<main class="directory-page group-directory">
+  <nav class="breadcrumbs" aria-label="面包屑"><a href="/">OpenSource Hub</a><span>/</span><a href="/{{.GroupKind}}">{{if eq .GroupKind "alternatives"}}替代品{{else}}精选合集{{end}}</a></nav>
+  <header class="page-heading"><h1>{{.Heading}}</h1>{{if .Description}}<p class="group-description">{{.Description}}</p>{{end}}</header>
+  {{if .Group.Cover}}<img class="group-cover" src="{{.Group.Cover}}" width="{{.Group.Width}}" height="{{.Group.Height}}" alt="{{.Heading}}封面">{{end}}
+  <details class="filter-panel" {{if or .Filter.Query .Filter.Platform}}open{{end}}><summary>筛选软件{{template "chevron"}}</summary><form class="filters" action="{{.Path}}" method="get"><label class="query-filter">关键词<input type="search" name="q" maxlength="100" value="{{.Filter.Query}}" placeholder="搜索合集或方案中的软件"></label><label>平台<select name="platform">{{range .Platforms}}<option value="{{.Value}}" {{if eq $.Filter.Platform .Value}}selected{{end}}>{{.Label}}</option>{{end}}</select></label><button type="submit">筛选</button><a class="text-link" href="{{.Path}}">重置</a></form></details>
+  {{if .Cards}}<div class="grid">{{range .Cards}}<div class="group-member">{{template "card" .}}{{with index $.Reasons .App.ID}}<p class="recommendation-reason">{{.}}</p>{{end}}</div>{{end}}</div>{{else}}<p class="empty">暂无匹配的公开软件。</p>{{end}}
+  {{template "pagination" .}}
+  {{if and .Cards (eq .GroupKind "alternatives")}}<section class="comparison-section"><h2>一览对比</h2><div class="table-scroll" role="region" aria-label="当前页软件对比" tabindex="0"><table class="comparison-table"><thead><tr><th scope="col">软件</th><th scope="col">许可证</th><th scope="col">平台</th><th scope="col">GitHub Star</th></tr></thead><tbody>{{range .Cards}}<tr><th scope="row"><a href="/apps/{{.App.Slug}}">{{.Display}}</a></th><td>{{if .App.License}}{{.App.License}}{{else}}未提供{{end}}</td><td><div class="badges">{{range .App.Platforms}}<span class="platform-label">{{platform .}}</span>{{end}}</div></td><td>{{if .Repository}}<a href="{{.Repository}}" target="_blank" rel="noopener noreferrer">{{.Stars}}</a>{{else}}未提供{{end}}</td></tr>{{end}}</tbody></table></div></section>{{end}}
+</main>
+{{end}}
+
+{{define "feedback"}}
+<main class="text-page feedback-page">
+  <header class="page-heading"><h1>反馈与投诉</h1><p>反馈失效链接、软件信息或版权问题。</p></header>
+  {{if .App.Display}}<p class="feedback-app">相关软件：<a class="text-link" href="/apps/{{.App.App.Slug}}">{{.App.Display}}</a></p>{{end}}
+  {{if .Contact.URL}}<p class="contact-description">请附上页面地址和问题说明。</p><a class="button primary contact-link" href="{{.Contact.URL}}" rel="noopener noreferrer">{{.Contact.Label}} {{template "external"}}</a>{{else}}<p class="empty">联系渠道尚未配置。</p>{{end}}
+  <a class="text-link" href="/apps">返回软件目录 {{template "arrow"}}</a>
+</main>
+{{end}}
