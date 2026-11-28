@@ -1,0 +1,13 @@
+[Unit]
+Description=OpenSource Hub backup and storage alert webhook
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/opensource-hub/deployments
+ExecStart=/usr/bin/docker compose --profile tools run --rm -T --name opensource-hub-monitor-task ops monitor --timeout 1m
+ExecStopPost=-/usr/bin/docker stop --time 30 opensource-hub-monitor-task
+TimeoutStartSec=2min
+TimeoutStopSec=45s

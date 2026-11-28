@@ -30,6 +30,7 @@ type Config struct {
 	Media                   Storage
 	Backup                  Storage
 	Snapshot                Storage
+	SnapshotRead            Storage
 	SecurityEvent           Storage
 	GitHubToken             string
 	GitHubRequestsPerSecond float64
@@ -76,6 +77,10 @@ func Load() (Config, error) {
 	c.Backup = storage("BACKUP", "")
 	c.Backup.Prefix = os.Getenv("BACKUP_REPLICA_PREFIX")
 	c.Snapshot = storage("SNAPSHOT", "snapshots/"+c.Environment+"/")
+	c.SnapshotRead = c.Snapshot
+	if key, secret := os.Getenv("SNAPSHOT_READ_R2_ACCESS_KEY_ID"), os.Getenv("SNAPSHOT_READ_R2_SECRET_ACCESS_KEY"); key != "" || secret != "" {
+		c.SnapshotRead.AccessKey, c.SnapshotRead.SecretKey = key, secret
+	}
 	c.SecurityEvent = storage("SECURITY_EVENT", "security-events/"+c.Environment+"/")
 	c.GitHubToken = os.Getenv("GITHUB_TOKEN")
 	c.LitestreamMetricsURL = os.Getenv("LITESTREAM_METRICS_URL")

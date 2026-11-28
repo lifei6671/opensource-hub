@@ -1,0 +1,17 @@
+[Unit]
+Description=OpenSource Hub independent database snapshot
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=1h
+StartLimitBurst=3
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/opensource-hub/deployments
+ExecStart=/usr/bin/docker compose --profile tools run --rm -T --name opensource-hub-snapshot-task ops snapshot --temporary --out /data/maintenance --timeout 10m
+ExecStopPost=-/usr/bin/docker stop --time 30 opensource-hub-snapshot-task
+TimeoutStartSec=11min
+TimeoutStopSec=45s
+Restart=on-failure
+RestartSec=5min

@@ -1,0 +1,17 @@
+[Unit]
+Description=OpenSource Hub remote snapshot recovery verification
+Requires=docker.service
+After=docker.service network-online.target opensource-hub-snapshot.service
+Wants=network-online.target
+StartLimitIntervalSec=1h
+StartLimitBurst=3
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/opensource-hub/deployments
+ExecStart=/usr/bin/docker compose --profile tools run --rm -T --name opensource-hub-restore-check-task ops restore-check --latest --out /data/maintenance --timeout 10m
+ExecStopPost=-/usr/bin/docker stop --time 30 opensource-hub-restore-check-task
+TimeoutStartSec=11min
+TimeoutStopSec=45s
+Restart=on-failure
+RestartSec=5min

@@ -1,0 +1,11 @@
+[Unit]
+Description=OpenSource Hub monitoring every five minutes
+
+[Timer]
+OnCalendar=*-*-* *:00/5:00 UTC
+Persistent=true
+RandomizedDelaySec=10s
+Unit=opensource-hub-monitor.service
+
+[Install]
+WantedBy=timers.target

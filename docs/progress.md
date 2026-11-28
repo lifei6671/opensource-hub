@@ -440,3 +440,47 @@ Verdict：`APPROVED`；Review gate：`PASSED`；Coverage：`COMPLETE`；Freshnes
 Target identity：`ef809c6fff0a3564df13d47cb3a9f9c415974635a51103a5ec7751efdac2aa77`，清单 `.local/security-refresh-final-target.json`。以按path排序的 `{path,sha256}` 数组canonical JSON（sort_keys及紧凑分隔）SHA256计算。分区identity：Foundation `9856f2ad8a0620960e40999e518508452217b9b4bb5ec15dcdd99ad6e3567996`，Recovery `0d035512d3fac352611a04530c0e6ba97fa12c82d1d8e1c72df840b11391c501`，Deployment `65ed84b9521f475f6437e18ab99f07c5d8d14d46190cf33f112ff5c18545f42c`。进度作为独立review context，不纳入代码身份。
 
 独立终审确认：32份原始证据及4份锁文件哈希、三个最终二进制和实际R2/权限/指标均绑定同一8f9aab镜像；18项OS CVE=5已修+13有条件不适用，依据充分。当前安全处置项可在指定digest和受限Compose/固定执行路径内关闭；raw Trivy仍52 HIGH/exit1，不能扩展为系统包自身已无漏洞。生产Launch继续BLOCKED，旧压力失败、真实断网及人工上线门槛保留。实施中root权限用例、GCC12内部错误及内置SQLite发现均有真实失败/修正记录，无跳过有效测试、屏蔽告警或伪造通过。最终未提交、推送或部署。
+
+
+## 2026-11-28 定时运维、告警与图片库补齐
+
+### 已完成
+
+本轮先将此前P2上线验收与安全处置代码提交为 `872888e12c507e9044f86caf9823d26124b649c6`（`fix(launch): harden dependencies and add acceptance tooling`），随后以该HEAD及 `.local/ops-automation-baseline/manifest.json` 为基线完成本轮开发。用户原有暂存凭据及无关改动保留；未推送、未部署生产，本轮新增代码暂未提交。
+
+- [x] 每日UTC02:00快照、02:30远端恢复校验、每5分钟监控的systemd service/timer；支持错过日历补跑、失败重试、每任务锁、超时后停止执行容器。运行中回执及12分钟异常中断告警，后台显示执行中。
+- [x] `snapshot --temporary`完成一致性导出、本地校验、R2上传/哈希读回、最后上传manifest并保存精确target；定时任务结束清理自己新建的scratch，不删除远端或运行库。
+- [x] `restore-check --latest`下载本代最后成功上传的manifest/gzip，核对可信哈希、真实数据库身份、完整性/FK/schema/表数量；错误保留上次成功。不同代际不继承成功，不选择桶中任意最新对象，不安装库或开启下载。
+- [x] 通用HTTPS JSON告警webhook，可选Bearer；首次、异常变化、30分钟持续异常、恢复通知，投递失败下次重试且不推进去重状态，测试通知不改历史。覆盖备份回执/中断/过期、R2读取、Litestream指标与新增sync错误、WAL/磁盘、安全事件积压和重放状态。
+- [x] 软件图片、文章封面、合集封面共用每页12张的图片库；取消全局最近100张限制；已关联旧图按ID补载。加载状态、错误重试、迟到响应隔离、图片失败保留关联，上传后刷新第一页，文章内翻页不触发表单保存。
+- [x] 更新OpenAPI可选回执字段、env示例及[定时运维手册](scheduled-operations-runbook.md)，同步开发基线文档。
+
+### 实际验证
+
+| 项目 | 实际结果与范围 |
+| --- | --- |
+| Go | 首轮 `go test -race -tags sqlite_fts5 ./...` 与vet通过；最后变更后config/ops/admin/integration定向race及全仓vet通过（admin39.931s，integration1.791s），无弱化有效断言。默认跳过真实R2和常驻浏览器夹具 |
+| 后端边界 | 上传成功/失败保留旧target、gzip/manifest损坏、R2读取失败、任务重复、实例换代、scratch清理；告警投递失败重试/去重/恢复/重复提醒/重定向拒绝/敏感信息不回显、计数重置、中断/磁盘/WAL阈值通过 |
+| 前端 | pnpm build与lint退出0；lint仅原有button/badge的2条Fast Refresh提示，无新增告警；生成后台静态文件同步更新 |
+| 真实浏览器 | 125图翻到第11页、首100外旧图icon1/文章cover2补载、软件/文章/合集选择保存重开；详情503时保存仍保留关联、重试成功、迟到旧ID不回显、列表503清除旧页并可重试、有效PNG上传后出现126并重置第一页；文章分页revision未变。375/390/768/1440无横向溢出，明暗移动截图已查看；最后35分钟超时配置下重启烟测旧图与表单，POST204正常停止，夹具54.50s PASS |
+| Linux制品 | `opensource-hub:ops-automation`最终镜像 `sha256:4564250bcc245a9bdfcd437ce151a7273841be74f293335dd47d6e1cc08cecf3`，Docker构建内Linux全量Go测试及CGO server/ops构建通过，已有Litestream安全依赖与受限权限配置保持 |
+| 真实R2/CLI | 最终run `63a759ad-8bcf-4c21-977f-1022419a3cb8`，10.44s PASS；真实R2上传/读回，Windows受控webhook接收resolved→firing→resolved且重复异常不重复发；最终镜像Linux命名卷实际执行snapshot与latest校验通过，使用默认同凭据读回，临时scratch清理、下载始终关闭。结果 `.local/automation-final-r2-report.json`/日志 `.local/automation-final-r2-test.txt` |
+| systemd/Compose | Debian13.8隔离工具容器systemd257.13，安装真实docker.io unit后6项verify退出0，三个UTC日历各解析2个触发时间；Compose测试域名config --no-env-resolution --quiet退出0。没有宿主systemd PID1调度实跑、没有生产服务启用或跨24小时观察 |
+| 失败与修正 | 浏览器fixture初次SQL误用articles时间字段，按当前schema修正；上传测试坏PNG被拒绝后改用夹具有效PNG成功。真实R2初次相对配置路径不适用go test工作目录，改绝对路径；初次监控空库未完成重放而正确告警，夹具明确确认全新空历史基线后通过。仅安装docker-cli时verify缺docker.service，安装真实docker.io包后通过。浏览器流程通过后常驻fixture碰到Go默认10分钟超时，手册改显式35分钟并重启核验正常停止，不把超时记录伪装成通过 |
+
+原始日志、浏览器脚本/截图及冻结清单保留于 `.local/automation-*` 和 `output/playwright/media-*`。浏览器及本轮全部Docker测试容器均已确认结束，仅保留命名卷和UUID远端对象供追溯。该R2回归使用最新镜像，不能用早先193c/46b0候选结果替代最终证据；R2对象仅写入测试配置允许的UUID命名空间，未访问生产、未下载软件二进制。
+
+### 技术决定与剩余范围
+
+1. 用户确认“就用一个就行”，默认复用快照写凭据读回；可选独立reader配置仍保留，部分配置不混用secret。本轮报告明确 `shared_test_reader=true`、`independent_reader_write_denied=false`，不声称独立权限验收；这不是本轮开发阻断。
+2. 以systemd调用已有ops工具，不增加后台守护服务或外部告警数据库。通用webhook使用Go标准库及已有状态文件，项目当前无需另部署Alertmanager；接收端需接受指定JSON并转实际通知渠道。依据[systemd.timer官方说明](https://www.freedesktop.org/software/systemd/man/systemd.timer.html)核实Persistent/UTC/随机延迟语义；无依赖版本升级或schema迁移。
+3. 监控不伪造Litestream0.5.18未导出的远端lag；sync累计错误观察增量，无法替代真实恢复RPO。日校验只验证独立快照，不等同复制链、断网重连、重放和切流灾备。
+4. 压力优化按用户安排留到下一步，既有50并发失败结论保留。生产定时器安装/真实通知渠道与外部失联检测、30天生命周期跨窗、目标机资源/TLS/Cloudflare、大陆三网/微信、备案与来源审核及真实断网/生产量切流灾备仍需上线验收；本轮未部署生产。
+
+### 交付审查
+
+Verdict：`APPROVED`；Review gate：`PASSED`；Coverage：`COMPLETE`；Freshness：`FRESH`。Standard Mode、`CHILD_AGENT`、`PARTITIONED_PLUS_INTEGRATION`。Recovery11项、Frontend14项、Deployment13项互斥覆盖38项，最终集成审查独立核对并集、接口调用、状态传播、生成资源及验证证据；无剩余P0/P1/P2，阻断修复轮0。审查中一项调度文案P2已修正并复审关闭，没有为通过而弱化测试或放宽门禁。
+
+最终目标identity：`46693b9b52a9f0d15efe3dc861dad7c61477aeeeb127514ed87359f62cca49a8`，清单 `.local/automation-final-target.json`（按path排序的path/sha256数组canonical JSON，sort_keys及紧凑分隔计算SHA256）；Recovery `8d433029a3f01cb44caa74ecad1325bca902943fc307ae0d32508eed03563e4a`、Frontend `e1425884c79006b3a0b66d884772467e3cbb0f17d0476bc2f707bd01c6a1b218`、Deployment `f75d684a58af7b6c551cf54f43a04c6f5a98fc4b235311b089dbf5f70e25e369`。审查context `.local/automation-review-context.json`，53件原始验证产物哈希已独立核对。进度作为单独context，不纳入代码身份。
+
+交付前再次核对38项内容与删除项均匹配，原有.gitignore及暂存凭据blob保持；仅此前代码提交为872888e，本轮新增实现仍未提交、未推送、未部署。生产上线整体仍受上述人工验收和既有性能项阻断。

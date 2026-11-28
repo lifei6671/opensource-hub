@@ -1290,6 +1290,18 @@ components:
     OperationReceipt:
       additionalProperties: false
       properties:
+        in_progress:
+          type: boolean
+        snapshot:
+          additionalProperties: false
+          properties:
+            manifest:
+              type: string
+            sha256:
+              pattern: '^[0-9a-f]{64}$'
+              type: string
+          required: [manifest, sha256]
+          type: object
         error_code:
           type: string
         instance_uid:

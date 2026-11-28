@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily OpenSource Hub remote recovery verification
+
+[Timer]
+OnCalendar=*-*-* 02:30:00 UTC
+Persistent=true
+RandomizedDelaySec=60s
+Unit=opensource-hub-restore-check.service
+
+[Install]
+WantedBy=timers.target

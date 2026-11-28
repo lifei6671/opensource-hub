@@ -175,7 +175,7 @@ R2 费用取决于存储、A/B 类请求和增量压缩/列表操作；图片以
 - https://github.com/yanyiwu/gojieba
 - https://gh-proxy.com/ （第三方候选下载来源，实际接入须核对条款及可用性）
 
-P2 后台只读指标按锁定版本核验：[0.5.18 db.go](https://github.com/benbjohnson/litestream/blob/v0.5.18/db.go)、[replica.go](https://github.com/benbjohnson/litestream/blob/v0.5.18/replica.go)。`/debug/sync-status` 的本地 TXID 不代表远端确认，后台不调用有副作用的同步 IPC。独立快照上传和 `restore-check --record-status` 的结果按实例/复制代际写入0600回执；失败保留最后成功，换代失效。生产定时器、告警及完整灾备演练仍属于 P2 上线专项，具体操作见 [P2 运营手册](p2-operations-runbook.md)。
+P2 后台只读指标按锁定版本核验：[0.5.18 db.go](https://github.com/benbjohnson/litestream/blob/v0.5.18/db.go)、[replica.go](https://github.com/benbjohnson/litestream/blob/v0.5.18/replica.go)。`/debug/sync-status` 的本地 TXID 不代表远端确认，后台不调用有副作用的同步 IPC。独立快照上传和校验结果按实例/复制代际写入0600回执；失败保留最后成功，换代失效。现已提供systemd快照/远端校验/监控定时器及通用webhook，见[定时运维手册](scheduled-operations-runbook.md)；按用户本轮决定，远端校验默认复用快照写凭据，可选另一组只读凭据。生产实际启用、送达和跨时间窗观察、完整复制链灾备仍属于上线验收。
 
 P2上线核验将应用及Litestream构建工具链更新到Go1.27.4，固定Litestream0.5.18模块源码重编，保留原配置/API和CGO构建参数；不再直接拷贝上游Go1.26.10预编译二进制。应用go.mod升级不会修补Litestream自己的传递依赖，完整镜像扫描和剩余风险见 [上线验收报告](reports/p2-launch-2026-11-28.md)。运行层更新Debian安全包，发布绑定本次验收镜像digest，不能以可移动tag或跨日期APT构建宣称逐字节复现。
 

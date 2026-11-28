@@ -8,7 +8,7 @@ import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/u
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { api, mutation, setCSRF } from './api'
-import type { AppRecord, Article, MediaItem, Page, Session, Taxon } from './types'
+import type { AppRecord, Article, Page, Session, Taxon } from './types'
 import { Editor } from './Editor'
 import { Metadata } from './Metadata'
 import { Groups } from './Groups'
@@ -16,7 +16,7 @@ import { Statistics } from './Statistics'
 import { Runtime } from './Runtime'
 import { Sources } from './Sources'
 
-export interface References { categories: Taxon[]; tags: Taxon[]; articles: Article[]; media: MediaItem[] }
+export interface References { categories: Taxon[]; tags: Taxon[]; articles: Article[] }
 type Section = 'software' | 'categories' | 'tags' | 'articles' | 'media' | 'collections' | 'alternatives' | 'statistics' | 'runtime' | 'sources'
 const navigation: { id: Section; title: string; icon: typeof PackageOpen }[] = [
   { id:'software', title:'软件', icon:PackageOpen }, { id:'categories', title:'分类', icon:FolderTree },
@@ -34,7 +34,7 @@ export default function App() {
   const [dirty, setDirty] = useState(false)
   const [error, setError] = useState('')
   const [apps, setApps] = useState<AppRecord[]>([])
-  const [refs, setRefs] = useState<References>({ categories:[], tags:[], articles:[], media:[] })
+  const [refs, setRefs] = useState<References>({ categories:[], tags:[], articles:[] })
   const [page, setPage] = useState<Page>({ page:1, page_size:24, total:0 })
   const [query, setQuery] = useState('')
   const [visibility, setVisibility] = useState('')
@@ -54,8 +54,8 @@ export default function App() {
   }, [])
   useEffect(() => { const prevent = (event: BeforeUnloadEvent) => { if (dirty) event.preventDefault() }; window.addEventListener('beforeunload', prevent); return () => window.removeEventListener('beforeunload', prevent) }, [dirty])
   const refreshRefs = useCallback(async () => {
-    const [categories, tags, articles, media] = await Promise.all([api<Taxon[]>('/categories'), api<Taxon[]>('/tags'), api<Article[]>('/articles'), api<MediaItem[]>('/media?page_size=100')])
-    setRefs({ categories:categories.data, tags:tags.data, articles:articles.data, media:media.data })
+    const [categories, tags, articles] = await Promise.all([api<Taxon[]>('/categories'), api<Taxon[]>('/tags'), api<Article[]>('/articles')])
+    setRefs({ categories:categories.data, tags:tags.data, articles:articles.data })
   }, [])
   useEffect(() => { if (session) { void (async () => { await refreshRefs() })().catch(e => setError(e.message)) } }, [session, refreshRefs])
   useEffect(() => {
@@ -83,7 +83,7 @@ export default function App() {
     </aside>
     <main>
       {error ? <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert> : null}
-      {section === 'software' && selection !== null ? <Editor key={selection} id={selection} refs={refs} onDirty={setDirty} onPending={setEditorBusy} onBack={() => select(null)} onSaved={() => { setEpoch(v => v + 1); setDirty(false) }} onDeleted={() => { setSelection(null); setDirty(false); setEpoch(v => v + 1) }} onMedia={item => setRefs(value => ({ ...value, media:[item, ...value.media.filter(m => m.id !== item.id)] }))} /> : <>
+      {section === 'software' && selection !== null ? <Editor key={selection} id={selection} refs={refs} onDirty={setDirty} onPending={setEditorBusy} onBack={() => select(null)} onSaved={() => { setEpoch(v => v + 1); setDirty(false) }} onDeleted={() => { setSelection(null); setDirty(false); setEpoch(v => v + 1) }} /> : <>
         <header className="page-header"><h1>{title}{section === 'software' ? <span className="count">{page.total}</span> : null}</h1>{section === 'software' ? <Button disabled={pending} onClick={() => select('new')}><Plus data-icon="inline-start" />新建软件</Button> : null}</header>
         {section === 'software' ? <>
           <form className="import-bar" onSubmit={importRepo}><Field orientation="horizontal"><FieldLabel htmlFor="repository">GitHub 仓库</FieldLabel><Input id="repository" type="url" placeholder="https://github.com/owner/repo" value={importURL} onChange={e => setImportURL(e.target.value)} required /><Button type="submit" variant="outline" disabled={busy}>{busy ? '正在收录…' : '收录'}</Button></Field></form>

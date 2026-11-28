@@ -7,7 +7,8 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Field, FieldLabel, FieldGroup } from '@/components/ui/field'
 import { Badge } from '@/components/ui/badge'
 import { api, mutation } from './api'
-import { AppSearch, ErrorNotice, MediaPicker, Pager } from './OperationsShared'
+import { AppSearch, ErrorNotice, Pager } from './OperationsShared'
+import { MediaPicker } from './MediaPicker'
 import type { AppRecord } from './types'
 
 interface Member { app_id: number; sort_order: number; reason: string }

@@ -8,16 +8,24 @@ import (
 	"time"
 )
 
-// Receipts describe completed operator commands, not a promise of recoverability.
+// Receipts describe operator commands, not a promise of recoverability.
 // Bind them to the installed replica generation so a restored database cannot
 // inherit an unrelated success signal. They contain no paths, URLs or secrets.
 type Receipt struct {
-	InstanceUID   string     `json:"instance_uid"`
-	ReplicaPrefix string     `json:"replica_prefix"`
-	LastAttempt   time.Time  `json:"last_attempt_at"`
-	LastSuccess   *time.Time `json:"last_success_at"`
-	Succeeded     bool       `json:"succeeded"`
-	ErrorCode     string     `json:"error_code,omitempty"`
+	InstanceUID   string             `json:"instance_uid"`
+	ReplicaPrefix string             `json:"replica_prefix"`
+	LastAttempt   time.Time          `json:"last_attempt_at"`
+	LastSuccess   *time.Time         `json:"last_success_at"`
+	Succeeded     bool               `json:"succeeded"`
+	ErrorCode     string             `json:"error_code,omitempty"`
+	InProgress    bool               `json:"in_progress,omitempty"`
+	Snapshot      *SnapshotReference `json:"snapshot,omitempty"`
+}
+
+// A relative object filename and its trusted compressed hash, never a URL/path.
+type SnapshotReference struct {
+	Manifest string `json:"manifest"`
+	SHA256   string `json:"sha256"`
 }
 
 func receiptPath(statePath, kind string) (string, error) {
@@ -48,6 +56,12 @@ func LoadReceipt(statePath, kind string, s State) (*Receipt, error) {
 	return &r, nil
 }
 func RecordOperation(statePath, kind string, expected State, operationError error) error {
+	return recordOperation(statePath, kind, expected, operationError, false, nil)
+}
+func BeginOperation(statePath, kind string, expected State) error {
+	return recordOperation(statePath, kind, expected, nil, true, nil)
+}
+func recordOperation(statePath, kind string, expected State, operationError error, running bool, target *SnapshotReference) error {
 	path, e := receiptPath(statePath, kind)
 	if e != nil {
 		return e
@@ -69,13 +83,15 @@ func RecordOperation(statePath, kind string, expected State, operationError erro
 		return e
 	}
 	now := time.Now().UTC()
-	r := Receipt{InstanceUID: s.InstanceUID, ReplicaPrefix: s.ReplicaPrefix, LastAttempt: now, Succeeded: operationError == nil}
+	r := Receipt{InstanceUID: s.InstanceUID, ReplicaPrefix: s.ReplicaPrefix, LastAttempt: now, Succeeded: operationError == nil && !running, InProgress: running}
 	if old != nil {
 		r.LastSuccess = old.LastSuccess
+		r.Snapshot = old.Snapshot
 	}
-	if operationError == nil {
+	if operationError == nil && !running {
 		r.LastSuccess = &now
-	} else {
+		r.Snapshot = target
+	} else if operationError != nil {
 		r.ErrorCode = "operation_failed"
 	}
 	b, e := json.MarshalIndent(r, "", "  ")

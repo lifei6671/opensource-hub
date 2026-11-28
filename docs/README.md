@@ -15,6 +15,7 @@
 | [p1-public-runbook.md](p1-public-runbook.md) | 公共页面、搜索索引、可信下载来源及恢复门禁 |
 | [p2-operations-runbook.md](p2-operations-runbook.md) | 合集、替代关系、统计、反馈、来源停用及运行状态 |
 | [p2-launch-runbook.md](p2-launch-runbook.md) | 安全扫描、独立压力测试、真实R2灾备及生产人工门槛 |
+| [scheduled-operations-runbook.md](scheduled-operations-runbook.md) | 快照与恢复校验定时器、告警webhook、配置及隔离验收 |
 | [P2上线验收记录](reports/p2-launch-2026-11-28.md) | 实际结果、失败证据、测量范围及未关闭阻断项 |
 | [第三方安全告警处置](reports/security-refresh-2026-11-28.md) | 最新依赖、逐CVE依据、新镜像扫描及回归证据 |
 | [openapi.yaml](openapi.yaml) | 当前已实现的健康检查、管理及公共内容 API |

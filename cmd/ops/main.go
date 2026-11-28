@@ -35,13 +35,22 @@ func main() {
 }
 func run() error {
 	if len(os.Args) < 2 {
-		return errors.New("usage: ops init|migrate|snapshot|export|restore-check|restore|replay-events|enable-downloads|replicate|healthcheck|reindex")
+		return errors.New("usage: ops init|migrate|snapshot|export|restore-check|restore|replay-events|enable-downloads|replicate|healthcheck|reindex|monitor")
 	}
 	command := os.Args[1]
 	f := flag.NewFlagSet(command, flag.ContinueOnError)
 	out := f.String("out", "exports", "local export directory")
 	manifest := f.String("manifest", "", "snapshot manifest path")
 	recordStatus := f.Bool("record-status", false, "record restore-check result for the installed instance")
+	latest := f.Bool("latest", false, "read the last uploaded snapshot using configured snapshot reader")
+	temporary := f.Bool("temporary", false, "remove this snapshot job's local scratch files after upload")
+	testNotification := f.Bool("test-notification", false, "send a monitor test without changing alert history")
+	monitorOptions := ops.DefaultMonitorOptions()
+	f.DurationVar(&monitorOptions.Repeat, "alert-repeat", monitorOptions.Repeat, "repeat active alerts after this interval")
+	f.DurationVar(&monitorOptions.SnapshotMaxAge, "snapshot-max-age", monitorOptions.SnapshotMaxAge, "maximum snapshot success age")
+	f.DurationVar(&monitorOptions.CheckMaxAge, "check-max-age", monitorOptions.CheckMaxAge, "maximum restore-check success age")
+	f.Int64Var(&monitorOptions.WALMaxBytes, "wal-max-bytes", monitorOptions.WALMaxBytes, "WAL warning threshold")
+	f.Float64Var(&monitorOptions.DiskWarningPercent, "disk-warning-percent", monitorOptions.DiskWarningPercent, "filesystem unavailable capacity percentage warning")
 	username := f.String("username", "admin", "initial single administrator")
 	passwordStdin := f.Bool("password-stdin", false, "read initial password from standard input")
 	stopped := f.Bool("stopped-old-writer", false, "acknowledge the former app and replicator are stopped")
@@ -55,6 +64,9 @@ func run() error {
 	}
 	if f.NArg() != 0 {
 		return errors.New("unexpected positional arguments")
+	}
+	if (*latest && command != "restore-check") || (*temporary && command != "snapshot") || (*testNotification && command != "monitor") || (*latest && *manifest != "") {
+		return errors.New("invalid command/option combination")
 	}
 	c, err := config.Load()
 	if err != nil {
@@ -74,6 +86,50 @@ func run() error {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), *timeout)
 	defer cancel()
+	if command == "monitor" {
+		monitorOptions.WebhookURL = os.Getenv("ALERT_WEBHOOK_URL")
+		monitorOptions.BearerToken = os.Getenv("ALERT_WEBHOOK_BEARER_TOKEN")
+		var replica objectstore.Store
+		if store, e := objectstore.New(c.Backup); e == nil {
+			replica = store
+		}
+		n, e := ops.Monitor(ctx, c, monitorOptions, replica, *testNotification)
+		if e != nil {
+			return e
+		}
+		return json.NewEncoder(os.Stdout).Encode(n)
+	}
+	if command == "snapshot" || (command == "restore-check" && *latest) {
+		db, e := database.Open(c.SQLitePath, false)
+		if e != nil {
+			return e
+		}
+		defer db.Close()
+		storage := c.Snapshot
+		if *latest {
+			storage = c.SnapshotRead
+		}
+		store, e := objectstore.New(storage)
+		if e != nil {
+			s, se := ops.CheckState(ctx, c, db)
+			if se != nil {
+				return se
+			}
+			return errors.Join(e, ops.RecordOperation(c.StatePath, command, s, e))
+		}
+		if *latest {
+			return ops.VerifyLatest(ctx, c, db, store, *out)
+		}
+		path, e := ops.Snapshot(ctx, c, db, store, *out, version, *temporary)
+		if e != nil {
+			return e
+		}
+		if *temporary {
+			return json.NewEncoder(os.Stdout).Encode(map[string]any{"succeeded": true, "manifest": filepath.Base(path)})
+		}
+		fmt.Fprintln(os.Stdout, path)
+		return nil
+	}
 	if command == "restore-check" {
 		if *manifest == "" {
 			return errors.New("--manifest required")
@@ -87,6 +143,14 @@ func run() error {
 			}
 			verify = func(ctx context.Context, path string) (backup.Manifest, error) {
 				return backup.VerifyInstance(ctx, path, installed.InstanceUID, installed.ReplicaPrefix)
+			}
+			lock, e := ops.Lock(c.StatePath + ".restore-check-job.lock")
+			if e != nil {
+				return e
+			}
+			defer lock.Close()
+			if e = ops.BeginOperation(c.StatePath, "restore-check", installed); e != nil {
+				return e
 			}
 		}
 		m, err := verify(ctx, *manifest)
@@ -172,7 +236,7 @@ func run() error {
 		return replayEvents(ctx, c)
 	}
 	switch command {
-	case "migrate", "export", "snapshot", "enable-downloads", "reindex":
+	case "migrate", "export", "enable-downloads", "reindex":
 	default:
 		return errors.New("unknown ops command")
 	}
@@ -198,7 +262,7 @@ func run() error {
 		return err
 	}
 	defer db.Close()
-	installed, err := ops.CheckState(ctx, c, db)
+	_, err = ops.CheckState(ctx, c, db)
 	if err != nil {
 		return err
 	}
@@ -218,23 +282,12 @@ func run() error {
 			return err
 		}
 		return tx.Commit()
-	case "export", "snapshot":
+	case "export":
 		path, err := backup.Export(ctx, db, *out, version)
 		if err != nil {
-			if command == "snapshot" {
-				return errors.Join(err, ops.RecordOperation(c.StatePath, "snapshot", installed, err))
-			}
 			return err
 		}
 		fmt.Fprintln(os.Stdout, path)
-		if command == "snapshot" {
-			store, err := objectstore.New(c.Snapshot)
-			if err != nil {
-				return errors.Join(err, ops.RecordOperation(c.StatePath, "snapshot", installed, err))
-			}
-			err = backup.Upload(ctx, store, path)
-			return errors.Join(err, ops.RecordOperation(c.StatePath, "snapshot", installed, err))
-		}
 		return nil
 	case "migrate":
 		// Independent local snapshot before any schema changes. Never rebuild existing data.
