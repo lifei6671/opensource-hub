@@ -46,7 +46,7 @@
 .hero h1{font-size:48px;line-height:48px;letter-spacing:-.035em;font-weight:700}
 .hero>p{font-size:18px;line-height:28px;color:var(--muted);margin:20px auto 0;max-width:672px}
 .catalog-count{display:inline-flex;align-items:center;gap:7px;border:.5px solid var(--line);border-radius:999px;padding:4px 12px;margin-bottom:20px;font-size:12px;line-height:16px;color:var(--muted)}
-.catalog-count>span{width:6px;height:6px;flex:none;border-radius:50%;background:var(--green-9)}
+.catalog-count>.count-dot{width:6px;height:6px;flex:none;border-radius:50%;background:var(--green-9)}
 .search{max-width:576px;margin:32px auto 0}
 .search-box{position:relative}
 .search-box>svg{position:absolute;left:16px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--subtle);pointer-events:none}
@@ -261,7 +261,7 @@
 /* Reference-site surfaces; interaction and status colors retain the Radix scales. */
 :root{--page:#f5f5f1;--surface:#fbfbf9;--ink:var(--gray-12);--muted:color-mix(in srgb,var(--gray-11) 73.5%,var(--gray-12));--subtle:color-mix(in srgb,var(--gray-9) 36.6%,var(--gray-11));--line:color-mix(in srgb,var(--gray-4) 62.5%,var(--gray-5));--hover:color-mix(in srgb,var(--gray-2) 55.6%,var(--gray-3));--brand:#16a34a;--brand-hover:#15803d;--shadow:0 1px 2px var(--black-a3)}
 :root.dark{--page:#0a0a0a;--surface:#0a0a0a;--ink:var(--gray-12);--muted:var(--gray-11);--subtle:var(--gray-9);--line:var(--gray-5);--hover:var(--gray-3);--shadow:none}
-.brand-icon,.catalog-count>span{color:var(--brand)}.catalog-count>span{background:var(--brand)}
+.brand-icon,.catalog-count>.count-dot{color:var(--brand)}.catalog-count>.count-dot{background:var(--brand)}
 .site-header{border-color:color-mix(in srgb,var(--line) 50%,transparent)}
 .app-card>p{flex:1}.card-meta{padding-top:0}.card-category{flex-wrap:wrap;row-gap:4px}.card-category>span:first-child{overflow:visible;text-overflow:clip}
 .page-heading{padding:0;margin:0 0 24px}.page-heading p{margin-top:8px;line-height:24px;max-width:768px}.directory-page>.breadcrumbs{margin:32px 0 24px}.standalone-heading{padding-top:48px;margin-bottom:32px}
@@ -313,3 +313,8 @@ html{scrollbar-gutter:stable}.source-links .button{max-width:100%;overflow-wrap:
 @media(max-width:1023px){.detail-grid{row-gap:0}.detail-grid>main{gap:40px}.detail-header{margin-bottom:40px}.detail-grid>aside{margin-bottom:40px}.detail-header .badges{margin-top:12px}}
 @media(max-width:639px){.detail-grid .detail-taxonomy{grid-template-columns:minmax(0,1fr)}.license-panel{border-radius:16px}.similar-apps{margin-top:64px}}
 @media(pointer:coarse){.detail-header .badge[href],.detail-grid .taxonomy-link,.detail-grid .all-downloads,.detail-grid .facts a,.license-panel a,.report-problem{min-height:44px}.detail-grid .taxonomy-link{min-width:44px}.detail-grid .facts>div{align-items:center}.detail-grid .facts a,.license-panel a{min-width:44px}.detail-grid .facts a{justify-content:flex-end}.detail-header .badges{margin-top:12px}}
+
+/* Directory and homepage: source card spacing with real GET controls. */
+.catalog-count{max-width:100%;flex-wrap:wrap;justify-content:center;column-gap:8px;row-gap:4px}.catalog-count>span:not(.count-dot){color:inherit;background:none;white-space:nowrap}.catalog-count>span:last-child{margin-left:4px}.catalog-count>.count-dot{flex:none}
+.app-card{box-shadow:0 1px 2px color-mix(in srgb,var(--black-a1) 80%,transparent)}.app-card .icon,.app-card .icon img{background:var(--sand-4)}.app-card .icon img{padding:4px}.app-card .card-category{margin-top:0;min-height:18px}.app-card>p{line-height:1.625}.card-meta{margin-top:12px;padding-top:4px;gap:6px;align-items:center}.platform-label{padding:2px 6px}.dark .app-card{box-shadow:none}.dark .app-card .icon,.dark .app-card .icon img{background:var(--gray-2)}
+.directory-toolbar{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:16px;margin-bottom:32px}.directory-toolbar>.page-heading{flex:1 1 160px;min-width:0;margin:0}.directory-toolbar>.page-heading h1,.directory-toolbar>.page-heading p{overflow-wrap:anywhere}.directory-toolbar>.filter-panel{flex:0 0 auto;max-width:100%;margin:0}.directory-toolbar>.filter-panel[open]{flex-basis:100%}.directory-toolbar>.filter-panel>summary{margin-left:auto}.directory-toolbar .filters{margin-bottom:0}

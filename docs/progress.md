@@ -660,6 +660,27 @@ code-delivery-review独立只读实现分区审查已通过，CHILD_AGENT / FULL
 
 交付审查：APPROVED，CHILD_AGENT / FULL_SCOPE，Tier3，Review gate PASSED，Coverage COMPLETE（29/29），Freshness FRESH，最终identity `a357710de619c4c51ea793b3351cc0d9d3d712ed2ca3373c504099f7e47b4ca4`（`.local/password-auth-target.json`）。自动修复1轮，启动器密码注入P1已RESOLVED，跨模块复审通过，无剩余P0–P3。独立审查核对本轮基线及全部实现/配置/契约/生成产物；原暂存凭据blob和此前工作保持不变。
 
+## 2026-11-28：首页、分类与软件目录继续对照（仅本机）
+
+此前公共UI调整已单独提交为 `249366e`（`fix(public): align public pages with OpenUse reference`），包含详情及此前公共页面交付。提交候选隔离导出后，admin/web/site/download/catalog相关race回归通过；没有把密码认证、安全处置或原暂存配置纳入。
+
+本轮继续对照实际OpenUse首页、开发工具分类及首页展开/搜索网格，完成首页计数胶囊、软件卡片图标背景和内边距、淡阴影、分类行高、描述行距、平台标签与统一显示顺序。分类和软件目录使用可换行标题/筛选工具栏，展开筛选独占下一行，解决窄屏长标题与入口重叠风险。使用现有Radix token、0.5px边框和系统字体；既有公共GET筛选/分页、审核状态、下载门禁及后台功能保持。
+
+| 验收项 | 实际结果 |
+|---|---|
+| 前端与编译 | `pnpm --dir web/admin build`、`pnpm --dir web/admin lint` exit0；lint仍为原button/badge两条FastRefresh warning。公共产物 `main-CTjeNSXX.css` / `main-G6XavIQC.js`；server和隔离preview均以 `sqlite_fts5 nomsgpack` 编译通过 |
+| 相关完整回归 | `go test -race -tags sqlite_fts5 ./internal/admin ./internal/web ./internal/catalog ./internal/editorial ./internal/download` exit0，admin39.267s，其余缓存通过；`.local/catalog-ui-tests-final.log` |
+| 新增重要回归 | 首页/目录/分类卡片Windows→macOS→Linux显示顺序、原生GET表单契约、26条筛选结果24+2分页及前后URL参数保留通过；首页计数仍只计公开审核通过内容 |
+| 浏览器 | 1440×1000首页/分类/目录及明暗配色实看；390px首页与展开筛选结果、320px长分类无横向溢出和标题重叠；实际筛选OpenCode结果1项、重置及空态有效。配对截图及差异依据见 `design-qa.md` 和 `.local/catalog-ui-qa/` |
+| 本机启动 | `http://localhost:18448/` 已重编重启；分类 `/categories/development`、软件目录 `/apps`、后台 `/admin/` 同端口可用。继续使用隔离合成fixture，无真实R2凭据接入 |
+
+原站未发现独立全软件目录页面，按实际观察的首页展开网格和分类页面复用视觉结构，本站保留既有筛选分页。手机44px触控、本站品牌及真实/演示数据差异明确保留，不虚构开源标识或原站数量。本轮新增修正暂未提交、未推送、未部署生产；未重跑长压测、真实R2或镜像扫描。原有无关改动和暂存配置保持原样。
+
+
+独立审查发现并已修复P2：有效无空格英文长分类名在320px工具栏中溢出。为标题补充overflow-wrap:anywhere，重新构建前端及server/preview并重启；临时DOM使用CommunicationUtilities复拍，scrollWidth从355修正为305≤320，标题与筛选入口无交叠。截图local-category-english-before.jpg/final.jpg；测试后reload恢复真实分类与视口。仅CSS边界修复，既有完整相关race结果仍有效。
+
+本轮交付审查：APPROVED，CHILD_AGENT / FULL_SCOPE，Tier2，Review gate PASSED，Coverage COMPLETE（9/9），Freshness FRESH，最终identity `90001c8ff2a9f2247efa77b0f32119e45eac62a90d04950bddf763cbbed65376`（`.local/catalog-ui-target.json`）。修复1轮，英文长词溢出P2已RESOLVED，剩余P0–P3为0。复核当前及基线哈希、完整源码/生成产物/截图/验证证据通过；原基线201项中范围外无额外变化，原暂存凭据blob不变。
+
 ## 2026-11-28：后台管理与前台风格统一（仅本机）
 
 已统一登录、软件列表/编辑/发布、分类/标签/文章/图片、合集/替代方案、统计、下载来源和运行状态的视觉风格：系统字体及绿色立方体品牌与前台一致，Radix Sand/Gray暖灰表面、Green操作与选中态、轻0.5px边框、统一字号/间距/圆角。原蓝紫强调与Geist字体输出已移除；错误/下架红色、隐藏警告与发布成功色保持业务语义。统计灰实线与绿虚线及图例明确区分两条序列。未新增依赖或改变API、认证、安全会话及发布流程。

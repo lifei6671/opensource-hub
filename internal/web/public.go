@@ -237,6 +237,18 @@ func registerSite(r *gin.Engine, h *admin.Handler) {
 func (p *publicSite) render(c *gin.Context, v publicPage) {
 	// Project already-loaded taxonomy and upstream metadata without extra queries.
 	enrich := func(card *publicCard) {
+		// Stable display order without mutating the catalog/API slice.
+		original := card.App.Platforms
+		card.App.Platforms = nil
+		for _, platform := range platforms {
+			for _, actual := range original {
+				if actual == platform.Value {
+					card.App.Platforms = append(card.App.Platforms, actual)
+					break
+				}
+			}
+		}
+
 		for _, category := range v.Categories {
 			if len(card.App.CategoryIDs) > 0 && category.ID == card.App.CategoryIDs[0] {
 				card.Category, card.CategorySlug = category.Name, category.Slug

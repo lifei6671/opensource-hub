@@ -49,7 +49,7 @@ func TestPublicHomeMetadataCountsExcludeUnpublishedApps(t *testing.T) {
 	}
 	h.cookie = nil
 	body := h.request(t, "GET", "/", nil, 200).Body.String()
-	for _, want := range []string{`已收录 1 个软件和资源 1 个分类`, `开发工具<span class="category-count">1</span>`, `10.9k`, `class="app-card"`, `aria-label="菜单"`} {
+	for _, want := range []string{`已收录 1 个软件和资源</span>`, `>1 个分类</span>`, `开发工具<span class="category-count">1</span>`, `10.9k`, `class="app-card"`, `aria-label="菜单"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("home missing %q", want)
 		}
@@ -59,6 +59,39 @@ func TestPublicHomeMetadataCountsExcludeUnpublishedApps(t *testing.T) {
 	}
 	if strings.Contains(body, `/apps/hidden-ui`) || strings.Contains(body, `/apps/pending-ui`) {
 		t.Error("unpublished card leaked")
+	}
+}
+
+func TestCatalogCardPlatformOrderAndGETFilterPagination(t *testing.T) {
+	h := setupPublic(t)
+	if _, err := h.handler.Catalog.DB.Write.Exec(`INSERT INTO app_platforms VALUES(1,'linux')`); err != nil {
+		t.Fatal(err)
+	}
+	h.cookie = nil
+	for _, path := range []string{"/", "/apps", "/categories/development"} {
+		body := h.request(t, "GET", path, nil, 200).Body.String()
+		card := strings.Split(strings.Split(body, `<article class="app-card">`)[1], `</article>`)[0]
+		win, mac, linux := strings.Index(card, `class="platform-label">Windows`), strings.Index(card, `class="platform-label">macOS`), strings.Index(card, `class="platform-label">Linux`)
+		if win < 0 || win >= mac || mac >= linux {
+			t.Fatalf("%s card platforms not in display order", path)
+		}
+		if path != "/" && (!strings.Contains(body, `class="directory-toolbar"`) || !strings.Contains(body, `method="get" action="/apps"`)) {
+			t.Fatal("directory lost native GET filter controls")
+		}
+	}
+	for i := 2; i <= 26; i++ {
+		if _, err := h.handler.Catalog.DB.Write.Exec(`INSERT INTO apps(id,resource_uid,slug,name,visibility,approval_state,created_at,updated_at) VALUES(?,?,?,?,'published','approved',1,1); INSERT INTO app_categories VALUES(?,1); INSERT INTO app_platforms VALUES(?,'windows')`, i, fmt.Sprint("catalog-ui-", i), fmt.Sprint("catalog-ui-", i), fmt.Sprintf("Catalog %02d", i), i, i); err != nil {
+			t.Fatal(err)
+		}
+	}
+	path := "/apps?platform=windows&category=development&sort=name"
+	body := h.request(t, "GET", path, nil, 200).Body.String()
+	if strings.Count(body, `<article class="app-card">`) != 24 || !strings.Contains(body, `category=development&amp;page=2&amp;platform=windows&amp;sort=name`) {
+		t.Fatal("first catalog page lost its bound or filter query")
+	}
+	body = h.request(t, "GET", path+"&page=2", nil, 200).Body.String()
+	if strings.Count(body, `<article class="app-card">`) != 2 || !strings.Contains(body, `category=development&amp;page=1&amp;platform=windows&amp;sort=name`) {
+		t.Fatal("second catalog page lost remaining items or previous query")
 	}
 }
 
