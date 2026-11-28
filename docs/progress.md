@@ -633,3 +633,18 @@ code-delivery-review独立只读实现分区审查已通过，CHILD_AGENT / FULL
 未提交、未推送、未部署生产，未重跑长压测/真实R2/镜像扫描；保留之前各轮改动及原暂存凭据。
 
 本轮交付审查：APPROVED，CHILD_AGENT / FULL_SCOPE，Tier2，Review gate PASSED，Coverage COMPLETE（9/9），Freshness FRESH，最终identity `eee2515ab9bdce235d710579cd6a95b0bbf65051554f01c94a7858c735d75172`（`.local/detail-page-target.json`）。修复1轮，两项P2已闭合，剩余P0–P3为0；独立查看桌面、手机、深色及下半页截图，最终源码/生成产物与审查目标一致。
+
+
+## 2026-11-28：后台必填字段统一标记
+
+下载提供者和文件来源的必填标题统一追加红色 `*`，复用 FieldLabel / FieldLegend 的 required 属性，颜色采用 Radix Red11；控件补齐 aria-required，装饰星号不进入无障碍名称。来源授权说明、操作原因和审核确认按实际审批/启停/地址变更规则显示；可选备注、顺序和启用开关不误标。
+
+同步巡检并补齐单密码登录、仓库收录、软件编辑、分类/标签、文章、合集/替代方案及联系配置。软件草稿允许空简介/分类，勾选发布审核或编辑已发布软件时才标为必填，分类按整组标记。发布/下架操作区的审核或原因按各自操作标记。没有更改保存请求、服务端验证、状态规则、依赖或数据模型。
+
+验收：`pnpm --dir web/admin build` 和 `pnpm --dir web/admin lint` exit0，只有既有 button/badge 两条 FastRefresh warning。server 与本机 preview 以 sqlite_fts5/nomsgpack 重新编译，`http://localhost:18448/admin/` 已启动。真实浏览器核对新增待审核/批准来源、已有提供者停用、软件草稿/发布审核及各类新增表单；星号和 aria-required 对应，可选日期/图片元数据等保持可选，原有可访问名称未增加星号。本轮检查仅修改未保存的表单状态并离开，不写入测试来源或内容；证据 `.local/required-fields-qa/fields.json` / `source-required.png`，构建日志 `.local/required-fields-build.log` / `.local/required-fields-lint.log`。
+
+后台产物更新为 index-CVf3lGak.css / index-C1THKgEW.js，公共前台构建产物与本轮基线字节相同。未提交、未推送、未部署生产；保留原有其他修改与暂存配置。
+
+交付审查：APPROVED，CHILD_AGENT / FULL_SCOPE，Tier2，PASSED / COMPLETE（13/13） / FRESH，identity `ec85a193a3896f494ed044c25d2cca7af639dac7fb121ba80c79ca3d96a65980`（`.local/required-fields-target.json`），无P0–P3，修复轮次0。最终源码/生成物哈希与审查目标一致。只读逐行对比本轮快照，12项软件、2项提供者、822项下载来源及11项媒体均保持不变。
+
+提交范围说明：以上浏览器及单密码登录记录对应保留的本机混合工作区。为单独提交必填标记，提交内容基于原HEAD，仅移植本轮标记和本节记录，保留HEAD原有用户名登录及UI；同时补齐该用户名字段的星号和aria-required，未包含删除账号的改造。提交版独立构建与lint通过，产物 index-BEdWNelj.css / index-5MneI32-.js；公共产物保持HEAD版本。没有对该隔离提交版另做浏览器验收，本机运行文件未替换。
