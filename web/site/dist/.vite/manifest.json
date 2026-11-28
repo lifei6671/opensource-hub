@@ -20,12 +20,12 @@
     "src": "node_modules/.pnpm/@fontsource-variable+geist@5.3.0/node_modules/@fontsource-variable/geist/files/geist-vietnamese-wght-normal.woff2"
   },
   "public-site/main.js": {
-    "file": "assets/main-B1qsPvUG.js",
+    "file": "assets/main-7iXrQac6.js",
     "name": "main",
     "src": "public-site/main.js",
     "isEntry": true,
     "css": [
-      "assets/main-C-HeTyAr.css"
+      "assets/main-DTO5L54Y.css"
     ],
     "assets": [
       "assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2",

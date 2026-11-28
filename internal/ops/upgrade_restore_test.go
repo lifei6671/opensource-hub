@@ -60,7 +60,7 @@ func TestRestoreSchemaOneSnapshotMigratesOnlyIsolatedCopy(t *testing.T) {
 	}
 	defer restored.Close()
 	version, err := restored.Version(ctx)
-	if err != nil || version != 3 {
+	if err != nil || version != 4 {
 		t.Fatalf("restored schema %d %v", version, err)
 	}
 	original, err := db.Version(ctx)

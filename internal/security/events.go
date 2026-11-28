@@ -54,7 +54,7 @@ func (r Resource) Validate() error {
 	}
 	validUUID := func(s string) bool { _, err := uuid.Parse(s); return err == nil }
 	switch r.Kind {
-	case "app", "provider":
+	case "app", "provider", "collection":
 		if !validUUID(r.UID) {
 			return errors.New("resource UUID required")
 		}
@@ -110,7 +110,7 @@ func (e Event) Validate() error {
 		return errors.New("only restrictive events may be replayed")
 	}
 	kind := e.Resource.Kind
-	if (e.Action == "block" && (kind != "app" && kind != "release" && kind != "asset")) || (e.Action == "withdraw" && (kind != "upstream" && kind != "release" && kind != "asset")) || ((e.Action == "disable" || e.Action == "revoke") && (kind != "provider" && kind != "source")) {
+	if (e.Action == "block" && (kind != "app" && kind != "release" && kind != "asset" && kind != "collection")) || (e.Action == "withdraw" && (kind != "upstream" && kind != "release" && kind != "asset")) || ((e.Action == "disable" || e.Action == "revoke") && (kind != "provider" && kind != "source")) {
 		return errors.New("action does not apply to resource")
 	}
 	return nil
@@ -219,6 +219,10 @@ func target(r Resource) (string, string, []any) {
 			where = "id IN (SELECT app_id FROM app_upstreams WHERE provider='github' AND external_id=?)"
 			args = []any{r.RepositoryID}
 		}
+	case "collection":
+		table = "collections"
+		where = "resource_uid=?"
+		args = append(args, r.UID)
 	case "provider":
 		table = "download_providers"
 		where = "resource_uid=?"

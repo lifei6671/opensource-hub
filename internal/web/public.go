@@ -2,6 +2,8 @@ package web
 
 import (
 	"bytes"
+	"crypto/rand"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -62,6 +64,12 @@ type publicPage struct {
 	Platform, Architecture                                                       string
 	Total, Page, Status                                                          int
 	Prev, Next                                                                   string
+	Groups, RelatedCollections, RelatedAlternatives                              []groupView
+	Group                                                                        groupView
+	Reasons                                                                      map[int64]string
+	Contact                                                                      editorial.Contact
+	JSONLD                                                                       template.JS
+	Nonce, OGImage                                                               string
 }
 type publicSite struct {
 	h         *admin.Handler
@@ -153,6 +161,7 @@ func registerSite(r *gin.Engine, h *admin.Handler) {
 		p.render(c, publicPage{Kind: "about", Title: "关于本站", Description: "人工整理的开源软件索引与版本信息。"})
 	})
 	r.GET("/download/:asset_id/:source_id", p.download)
+	p.registerOperations(r)
 }
 func (p *publicSite) render(c *gin.Context, v publicPage) {
 	v.CSS = p.css
@@ -162,7 +171,13 @@ func (p *publicSite) render(c *gin.Context, v publicPage) {
 	if v.Canonical == "" {
 		v.Canonical = strings.TrimRight(p.h.Config.BaseURL, "/") + c.Request.URL.Path
 	}
-	c.Header("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' https: data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
+	var nonce [18]byte
+	if _, e := rand.Read(nonce[:]); e != nil {
+		c.AbortWithStatus(500)
+		return
+	}
+	v.Nonce = base64.RawStdEncoding.EncodeToString(nonce[:])
+	c.Header("Content-Security-Policy", "default-src 'self'; script-src 'self' 'nonce-"+v.Nonce+"'; style-src 'self'; font-src 'self'; img-src 'self' https: data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
 	c.Header("Cache-Control", "no-store")
 	var body bytes.Buffer
 	if e := p.templates.ExecuteTemplate(&body, "site", v); e != nil {
@@ -474,6 +489,34 @@ func (p *publicSite) detail(c *gin.Context) {
 	v.DownloadsOpen = e == nil && state.ReplayComplete && state.DownloadsEnabled
 	if p.h.Stats != nil {
 		p.h.Stats.Add(a.ID, 0, "page_view")
+	}
+	if v.Kind == "detail" {
+		if e = p.relatedGroups(c, &v, a.ID); e != nil {
+			p.fail(c, e)
+			return
+		}
+		v.OGImage = v.App.Icon
+	}
+	if v.Kind == "detail" && a.Kind == "software" {
+		schema := map[string]any{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": v.App.Display, "description": a.Tagline, "url": strings.TrimRight(p.h.Config.BaseURL, "/") + "/apps/" + a.Slug}
+		if len(a.Platforms) > 0 {
+			schema["operatingSystem"] = strings.Join(a.Platforms, ", ")
+		}
+		if a.LicenseURL != "" {
+			schema["license"] = a.LicenseURL
+		} else if a.License != "" {
+			schema["license"] = a.License
+		}
+		if v.App.Icon != "" {
+			schema["image"] = v.App.Icon
+			v.OGImage = v.App.Icon
+		}
+		b, e := json.Marshal(schema)
+		if e != nil {
+			p.fail(c, e)
+			return
+		}
+		v.JSONLD = template.JS(b) // encoding/json escapes HTML; no raw user script.
 	}
 	p.render(c, v)
 }

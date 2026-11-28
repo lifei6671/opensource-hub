@@ -142,3 +142,15 @@ SSRF 防护覆盖图片导入、下载源检测及任何远程拉取：仅 HTTPS
 限制操作优先立即在本地事务提交封禁、审计和 outbox，再失效缓存并尽快上传 R2 独立对象；远端成功后记录 uploaded_at，失败指数退避并显著告警，禁止因此阻止本地封禁。R2 对象使用唯一事件 ID，重复上传必须校验内容一致，不能修改已有事件。远端存储及 DB 没有原子事务，服务器在未上传前完全损坏时仍可能丢失事件；因此历史恢复后所有下载默认关闭，先重放可读取的限制性事件，再人工复核并显式开启下载。恢复时不自动重放解除封禁，正常运营的重新启用需人工明确确认和审计。恢复门禁及 R2 保留策略见部署文档。
 
 软件安全下架按本地UUID及当时每个已验证GitHub仓库ID分别生成不可变 app/block 事件，UUID事件按本地UUID匹配，每个仓库事件仅按对应仓库ID匹配；仓库尚未存在时继续保留未匹配状态，不能因同UUID软件存在而提前消费。这样恢复点即使早于首次收录，后续重新导入或关联相同仓库也会在同一事务应用未匹配事件，不能靠新UUID绕过下架。旧的仅含UUID事件继续按原契约匹配，不改写历史对象；没有已验证上游的纯手动草稿只能按其本地UUID定位。恢复旧schema时只迁移隔离副本，再重放事件、清会话及重建索引，保留原快照。
+
+## 10. P2 运营实现约定
+
+合集和替代关系沿用既有表，schema4补充历史slug、时间、合集稳定UUID和健康检测计数。旧schema3合集的UID用保留命名空间与完整64位ID确定性回填，保证同一历史库再次迁移仍匹配下架事件；P2新增合集使用随机UUID。合集发布须人工复核，blocked仅复核并说明原因后回到draft；所有成员对外查询时仍逐项限定published/approved。替代概念只在存在公开关联软件时公开，名称、关系删除及更改同事务重建受影响软件FTS，不覆盖人工软件正文。
+
+主动健康检测使用 [doyensec/safeurl](https://github.com/doyensec/safeurl) v0.2.5（Apache-2.0），复用其实际socket IPv4/IPv6地址校验。仅HEAD，总截止8秒，单并发，最多3次固定主机重定向；禁用环境代理，不发送Cookie或凭据，不读取二进制响应正文。每分钟最多抽样5个、同来源间隔至少15分钟，默认关闭。连续3次失败degraded，恢复健康不解除人工停用/安全限制，provider与source revision及文件身份变更会拒绝过时写回。服务端探测不能证明大陆用户网络可用性。
+
+统计只展示UTC最近30天（最多90天）的真实聚合，站点、软件、来源不跨表求和；30秒写入容许少量丢失。反馈仅配置一个公开HTTPS页面或无查询参数的mailto渠道，写入固定设置及审计，不建立匿名投稿、账号或投诉工作流。
+
+SEO使用SSR、OG、符合真实kind的SoftwareApplication JSON-LD；未知价格和评分省略，不伪造Google富结果所需字段。结构化数据经encoding/json转义并使用CSP nonce。RSS为最近30个已发布软件条目的更新信息，站点地图按1000个URL分页，均现查可见性且no-store。参考 [Schema.org](https://schema.org/SoftwareApplication)、[Google官方软件结构化数据](https://developers.google.com/search/docs/appearance/structured-data/software-app)、[站点地图索引](https://developers.google.com/search/docs/crawling-indexing/sitemaps/large-sitemaps)。
+
+后台指标包括GitHub预算、任务、WAL、Go堆、图片R2本进程写入/错误、安全事件积压、独立快照与验证回执。Litestream 0.5.18没有远端复制延迟指标，必须返回null/未知，不能由本地TXID或sync时间推算。回执绑定快照内实际实例与复制代际，不能用其他库验证结果填充成功。见 [部署恢复方案](deployment-and-recovery.md) 与 [P2运营手册](p2-operations-runbook.md)。

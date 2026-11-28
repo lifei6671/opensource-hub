@@ -16,6 +16,7 @@ import (
 	"github.com/lifei6671/opensource-hub/internal/auth"
 	"github.com/lifei6671/opensource-hub/internal/catalog"
 	"github.com/lifei6671/opensource-hub/internal/config"
+	"github.com/lifei6671/opensource-hub/internal/download"
 	"github.com/lifei6671/opensource-hub/internal/editorial"
 	"github.com/lifei6671/opensource-hub/internal/media"
 	"github.com/lifei6671/opensource-hub/internal/release"
@@ -27,16 +28,18 @@ import (
 )
 
 type Handler struct {
-	Config   config.Config
-	Auth     *auth.Manager
-	Catalog  *catalog.Service
-	Media    *media.Uploader
-	Taxonomy *taxonomy.Service
-	Articles *editorial.Articles
-	Log      *zap.Logger
-	Sync     *scheduler.Service
-	Releases *release.Store
-	Stats    *stats.Counter
+	Config    config.Config
+	Auth      *auth.Manager
+	Catalog   *catalog.Service
+	Media     *media.Uploader
+	Taxonomy  *taxonomy.Service
+	Articles  *editorial.Articles
+	Log       *zap.Logger
+	Sync      *scheduler.Service
+	Releases  *release.Store
+	Stats     *stats.Counter
+	Prober    *download.Prober
+	StartedAt time.Time
 }
 
 func (h *Handler) fail(c *gin.Context, err error) {
@@ -149,6 +152,9 @@ func revision(patch map[string]json.RawMessage) (int64, error) {
 	return rev, nil
 }
 func (h *Handler) Register(r *gin.Engine) {
+	if h.Prober == nil {
+		h.Prober = download.NewProber()
+	}
 	api := r.Group("/api/admin/v1")
 	api.POST("/auth/login", func(c *gin.Context) {
 		if !h.origin(c) {
@@ -329,6 +335,7 @@ func (h *Handler) Register(r *gin.Engine) {
 	})
 	h.registerMetadata(protected)
 	h.registerSync(protected)
+	h.registerOperations(protected, r)
 	h.registerPublic(r)
 	protected.POST("/media/upload", h.upload)
 	r.GET("/api/v1/apps", func(c *gin.Context) { h.listApps(c, true) })

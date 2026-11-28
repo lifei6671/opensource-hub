@@ -1,0 +1,176 @@
+package web
+
+import (
+	"github.com/gin-gonic/gin"
+	"github.com/lifei6671/opensource-hub/internal/catalog"
+	"github.com/lifei6671/opensource-hub/internal/editorial"
+)
+
+type groupView struct {
+	ID                                   int64
+	Slug, Name, Description, Path, Cover string
+	Width, Height                        int
+}
+
+func (p *publicSite) groupView(c *gin.Context, kind string, g editorial.Group) (groupView, error) {
+	v := groupView{ID: g.ID, Slug: g.Slug, Name: g.Title, Description: g.Description, Path: "/" + kind + "/" + g.Slug}
+	if kind == "alternatives" {
+		v.Name = g.Name
+	}
+	if g.CoverMediaID != nil {
+		m, e := p.h.Media.Get(c.Request.Context(), *g.CoverMediaID)
+		if e != nil {
+			return v, e
+		}
+		v.Cover = m.URL
+		v.Width = m.Width
+		v.Height = m.Height
+	}
+	return v, nil
+}
+func (p *publicSite) registerOperations(r *gin.Engine) {
+	for _, kind := range []string{"collections", "alternatives"} {
+		r.GET("/"+kind, func(c *gin.Context) {
+			page, e := parsePage(c.Query("page"))
+			if e != nil {
+				p.fail(c, e)
+				return
+			}
+			title := "精选合集"
+			if kind == "alternatives" {
+				title = "替代方案"
+			}
+			v := publicPage{Kind: "groups", Title: title, Heading: title, Description: title, Path: "/" + kind, NoIndex: c.Request.URL.RawQuery != ""}
+			items, total, e := p.h.GroupsService().PublicList(c.Request.Context(), kind, page, 24)
+			if e != nil {
+				p.fail(c, e)
+				return
+			}
+			for _, g := range items {
+				view, e := p.groupView(c, kind, g)
+				if e != nil {
+					p.fail(c, e)
+					return
+				}
+				v.Groups = append(v.Groups, view)
+			}
+			pagination(c, &v, page, 24, total)
+			p.countPage()
+			p.render(c, v)
+		})
+		r.GET("/"+kind+"/:slug", func(c *gin.Context) {
+			g, canonical, e := p.h.GroupsService().Public(c.Request.Context(), kind, c.Param("slug"))
+			if e != nil {
+				p.fail(c, e)
+				return
+			}
+			if canonical != c.Param("slug") {
+				suffix := ""
+				if c.Request.URL.RawQuery != "" {
+					suffix = "?" + c.Request.URL.RawQuery
+				}
+				c.Redirect(301, "/"+kind+"/"+canonical+suffix)
+				return
+			}
+			page, e := parsePage(c.Query("page"))
+			if e != nil {
+				p.fail(c, e)
+				return
+			}
+			v := publicPage{Kind: "group", Description: g.Description, Path: "/" + kind + "/" + g.Slug, NoIndex: c.Request.URL.RawQuery != "", Reasons: map[int64]string{}}
+			v.Group, e = p.groupView(c, kind, g)
+			if e != nil {
+				p.fail(c, e)
+				return
+			}
+			v.Title = v.Group.Name
+			v.Heading = v.Group.Name
+			v.OGImage = v.Group.Cover
+			v.Filter = catalog.Filter{Public: true, Query: c.Query("q"), Platform: c.Query("platform"), Page: page, PageSize: 24}
+			if kind == "collections" {
+				v.Filter.CollectionID = g.ID
+			} else {
+				v.Filter.AlternativeID = g.ID
+			}
+			for _, m := range g.Members {
+				v.Reasons[m.AppID] = m.Reason
+			}
+			var total int
+			v.Cards, total, e = p.cards(c, v.Filter)
+			if e != nil {
+				p.fail(c, e)
+				return
+			}
+			pagination(c, &v, page, 24, total)
+			p.countPage()
+			p.render(c, v)
+		})
+	}
+	r.GET("/feedback", func(c *gin.Context) {
+		contact, e := p.h.GroupsService().Contact(c.Request.Context())
+		if e != nil {
+			p.fail(c, e)
+			return
+		}
+		v := publicPage{Kind: "feedback", Title: "反馈与投诉", Description: "联系站点管理员，反馈失效链接、版权或安全问题。", Contact: contact}
+		if slug := c.Query("app"); slug != "" {
+			a, _, e := p.h.Catalog.PublicBySlug(c.Request.Context(), slug)
+			if e == nil {
+				v.App, e = p.card(c, a)
+				if e != nil {
+					p.fail(c, e)
+					return
+				}
+			}
+		}
+		p.render(c, v)
+	})
+	p.registerSEO(r)
+}
+func (p *publicSite) countPage() {
+	if p.h.Stats != nil {
+		p.h.Stats.Add(0, 0, "page_view")
+	}
+}
+func (p *publicSite) relatedGroups(c *gin.Context, v *publicPage, appID int64) error {
+	for _, kind := range []string{"collections", "alternatives"} {
+		query := `SELECT g.slug FROM collections g JOIN collection_apps m ON m.collection_id=g.id WHERE m.app_id=? AND g.visibility='published' ORDER BY g.id DESC LIMIT 6`
+		if kind == "alternatives" {
+			query = `SELECT g.slug FROM alternatives g JOIN app_alternatives m ON m.alternative_id=g.id WHERE m.app_id=? ORDER BY g.id DESC LIMIT 6`
+		}
+		rows, e := p.h.Catalog.DB.Read.QueryContext(c.Request.Context(), query, appID)
+		if e != nil {
+			return e
+		}
+		slugs := []string{}
+		for rows.Next() {
+			var slug string
+			if e = rows.Scan(&slug); e != nil {
+				rows.Close()
+				return e
+			}
+			slugs = append(slugs, slug)
+		}
+		e = rows.Err()
+		rows.Close()
+		if e != nil {
+			return e
+		}
+		for _, slug := range slugs {
+			g, _, e := p.h.GroupsService().Public(c.Request.Context(), kind, slug)
+			if e != nil {
+				return e
+			}
+			view, e := p.groupView(c, kind, g)
+			if e != nil {
+				return e
+			}
+			if kind == "collections" {
+				v.RelatedCollections = append(v.RelatedCollections, view)
+			} else {
+				v.RelatedAlternatives = append(v.RelatedAlternatives, view)
+			}
+		}
+	}
+	return nil
+}

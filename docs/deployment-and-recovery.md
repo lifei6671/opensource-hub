@@ -90,7 +90,7 @@ litestream restore -config /etc/litestream.yml -timestamp 2026-11-27T08:00:00Z -
 sqlite3 /data/recovered.db 'PRAGMA integrity_check; PRAGMA foreign_key_check;'
 ```
 
-恢复目标：正常网络且复制健康时 RPO <= 5s；小型数据库新服务器恢复 RTO <= 10min，包含启动与校验。实际由演练记录确认。复制延迟超过 60s、复制持续失败、快照超过 26h 未成功、磁盘使用率超过 80% 告警；超过 90% 进入维护并限制非关键写入。不要自动删除未确认的 WAL 或复制文件。
+恢复目标：正常网络且复制健康时 RPO <= 5s；小型数据库新服务器恢复 RTO <= 10min，包含启动与校验。实际由演练记录确认。Litestream 0.5.18 没有导出远端复制位置或延迟 gauge，后台显示未知；不能把本地 TXID、sync 耗时或对象修改时间当作远端复制延迟。部署运维须结合实际远端恢复演练确认 RPO；复制持续失败、快照超过 26h 未成功、磁盘使用率超过 80% 告警；超过 90% 进入维护并限制非关键写入。不要自动删除未确认的 WAL 或复制文件。
 
 ## 7. Compose 示例
 
@@ -152,6 +152,8 @@ apps.example.com {
 | SNAPSHOT_R2_* | 独立快照凭证（部署时定义完整字段） |
 | SECURITY_EVENT_R2_* / SECURITY_EVENT_PREFIX | 独立事件凭证与固定环境前缀，不随 generation 变化 |
 | APP_IMAGE / LITESTREAM_VERSION / CADDY_IMAGE | 固定镜像版本 |
+| LITESTREAM_METRICS_URL | app.env 中固定内部 /metrics 地址，如 http://litestream:9090/metrics，不公开9090 |
+| SOURCE_HEALTH_CHECKS_ENABLED | 可选抽样HEAD检测，默认false，审核来源后显式开启 |
 | TRUSTED_PROXY_CIDRS | 可信代理范围 |
 
 Cloudflare 缓存规则明确仅缓存静态资源及图片，动态页面、API 和下载路由绕过边缘缓存；应用缓存主动失效，不需要 Purge API Token。管理员密码通过 CLI 设置，不在 env 示例放真实密码。数据库中只保存非敏感运行设置。后台备份状态可由内部指标读取，不暴露 R2 密钥。
@@ -172,3 +174,5 @@ R2 费用取决于存储、A/B 类请求和增量压缩/列表操作；图片以
 
 - https://github.com/yanyiwu/gojieba
 - https://gh-proxy.com/ （第三方候选下载来源，实际接入须核对条款及可用性）
+
+P2 后台只读指标按锁定版本核验：[0.5.18 db.go](https://github.com/benbjohnson/litestream/blob/v0.5.18/db.go)、[replica.go](https://github.com/benbjohnson/litestream/blob/v0.5.18/replica.go)。`/debug/sync-status` 的本地 TXID 不代表远端确认，后台不调用有副作用的同步 IPC。独立快照上传和 `restore-check --record-status` 的结果按实例/复制代际写入0600回执；失败保留最后成功，换代失效。生产定时器、告警及完整灾备演练仍属于 P2 上线专项，具体操作见 [P2 运营手册](p2-operations-runbook.md)。

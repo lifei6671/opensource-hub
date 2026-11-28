@@ -18,7 +18,7 @@ COPY --from=frontend /site/dist ./web/site/dist
 ENV CGO_ENABLED=1
 RUN go test -tags 'sqlite_fts5 nomsgpack' ./... && \
     go build -tags 'sqlite_fts5 nomsgpack' -trimpath -o /out/server ./cmd/server && \
-    go build -tags 'sqlite_fts5 nomsgpack' -trimpath -ldflags '-X main.version=p1-public' -o /out/ops ./cmd/ops && \
+    go build -tags 'sqlite_fts5 nomsgpack' -trimpath -ldflags '-X main.version=p2-operations' -o /out/ops ./cmd/ops && \
     mkdir /out/dict && cp /go/pkg/mod/github.com/yanyiwu/gojieba@v1.4.7/deps/cppjieba/dict/*.utf8 /out/dict/
 
 FROM litestream/litestream:0.5.18@sha256:513bff62a88fc0c86c73d27333c41c54c89fe890a7c32a551600adff9309b11b AS litestream

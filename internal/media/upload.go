@@ -15,6 +15,7 @@ import (
 	"image/jpeg"
 	"image/png"
 	"io"
+	"sync/atomic"
 	"time"
 )
 
@@ -35,10 +36,31 @@ type Item struct {
 	URL         string `json:"url"`
 }
 type Uploader struct {
-	DB      *database.DB
-	Storage *Storage
-	slots   chan struct{}
-	active  chan struct{}
+	DB                             *database.DB
+	Storage                        *Storage
+	slots                          chan struct{}
+	active                         chan struct{}
+	puts, putErrors                atomic.Int64
+	lastPutSuccess, lastPutFailure atomic.Int64
+}
+
+type StorageStatus struct {
+	Configured  bool       `json:"configured"`
+	Puts        int64      `json:"puts"`
+	Errors      int64      `json:"errors"`
+	LastSuccess *time.Time `json:"last_success_at"`
+	LastFailure *time.Time `json:"last_failure_at"`
+}
+
+func (u *Uploader) Status() StorageStatus {
+	stamp := func(n int64) *time.Time {
+		if n == 0 {
+			return nil
+		}
+		v := time.Unix(n, 0).UTC()
+		return &v
+	}
+	return StorageStatus{u.Storage != nil, u.puts.Load(), u.putErrors.Load(), stamp(u.lastPutSuccess.Load()), stamp(u.lastPutFailure.Load())}
 }
 
 func NewUploader(db *database.DB, storage *Storage) *Uploader {
@@ -118,10 +140,14 @@ func (u *Uploader) Upload(ctx context.Context, r io.Reader, kind, rights string,
 	if u.Storage == nil {
 		return item, apperror.Unavailable("图片存储尚未配置")
 	}
+	u.puts.Add(1)
 	key, err := u.Storage.PutEncoded(ctx, kind, extension, encoded.Bytes())
 	if err != nil {
+		u.putErrors.Add(1)
+		u.lastPutFailure.Store(time.Now().Unix())
 		return item, apperror.Unavailable("图片存储写入失败，请重试")
 	}
+	u.lastPutSuccess.Store(time.Now().Unix())
 	h := sha256.Sum256(encoded.Bytes())
 	item = Item{ObjectKey: key, SHA256: hex.EncodeToString(h[:]), ContentType: contentType, SizeBytes: int64(encoded.Len()), Width: width, Height: height, RightsNote: rights, Revision: 1}
 	tx, err := u.DB.Write.BeginTx(ctx, nil)

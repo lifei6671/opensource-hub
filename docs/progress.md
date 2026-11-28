@@ -95,7 +95,7 @@ Standard Mode，`CHILD_AGENT`，`PARTITIONED_PLUS_INTEGRATION`。基础/存储�
 - P1 内容：已完成登录及安全会话、CSRF、revision、收录编辑、图片处理、发布与公共过滤；验收记录见下文。
 - P1 同步：已完成GitHub幂等同步、共享预算、分页及完整扫描、租约续跑、分类及撤回；验收记录见下文。
 - P1 前台：已完成SSR公共页面、搜索筛选、历史版本、可信来源及实时下载门禁；验收记录见下文。
-- P2 运营及上线：合集、替代关系、统计、SEO/RSS、可观测性、性能、安全及网络验收。
+- P2 运营：合集、替代关系、统计、SEO/RSS、运行状态及反馈下架已实现，最新验收见文末。P2 上线专项仍待安全、性能、灾备及网络验收。
 
 ## P1 内容管理（2026-11-27）
 
@@ -267,3 +267,67 @@ Target identity：`b3681cb36498a4db227e5a690826bf6ec26a620fed6318532d5325c8664e7
 阻断修复1轮解决官方提供者保留身份及资产替换后第三方自动恢复审核；另完成管理输入拒绝、301契约、提供者停止后允许单文件继续收紧限制，以及限制匹配后同事务重读最终状态再审计/返回。定向race、最终Linux构建及最新镜像实际运行均通过，独立复审和集成确认修复闭合。
 
 P1公共前台阶段完成。本轮已提交P1同步 `fa12b59`；随后公共前台改动保留在工作区，未再次提交、推送或部署。用户原有暂存凭据与无关文件保持不变。下一阶段按delivery-plan进入P2运营；生产上线门槛仍需独立验收。
+
+
+## 2026-11-28 P2 运营阶段
+
+### 阶段基线与已完成事项
+
+按用户授权先提交 P1 公共前台：`9a344d7c19dd1085088c867cea24be66a0e03d53`（`feat(site): add public discovery and trusted download flows`）。P2 基线 `.local/p2-ops-baseline/manifest.json`，沿用 Go/Gin/SQLite 模块化单体，不扩展匿名账号、投稿系统、二进制托管或 P2 上线专项。
+
+- [x] schema4 增量迁移：合集稳定身份、时间及历史 slug，替代概念历史 slug、来源健康计数；旧内容和人工 revision 保留。
+- [x] 合集 CRUD、封面、关联软件及人工排序、审核发布/隐藏/安全下架/复核回草稿；限制、审计、outbox、封面引用同事务。
+- [x] 替代概念和关联理由 CRUD；名称及关系变化同事务维护受影响公开软件 FTS；公共成员逐项过滤，草稿和私有理由不外泄。
+- [x] 公共合集、替代方案、软件详情关联与反馈入口、旧 slug 301、组合搜索/平台筛选及分页；动态 no-store。
+- [x] UTC 访问/链接点击统计、30天默认与90天上限、趋势/逐日表/软件及来源排行；不跨统计维度累加，不声称完成下载。
+- [x] OG、真实软件类型 JSON-LD、RSS30条、1000条/页的站点地图索引、robots与筛选noindex；下架实时移出公开入口和索引。
+- [x] 后台提供者审核、授权说明、配置变更重审、逐文件来源管理、批量停用逐项结果；单来源安全 HEAD 探测和可选抽样 worker。
+- [x] 后台运行状态：GitHub预算/任务、SQLite WAL/Go堆、图片R2本进程错误、安全事件积压、Litestream已导出指标、快照和验证回执、分页审计。
+- [x] 反馈使用文档约定的公开联系方式；固定设置键、revision、HTTPS/mailto校验和审计；不新增匿名投诉存储。
+- [x] OpenAPI 0.5、配置示例、Docker镜像阶段标识、README及P2运营手册；已按锁定依赖修订备份可观测性方案。
+
+### 实际测试与验收
+
+| 项目 | 结果及证据 |
+| --- | --- |
+| Windows Go | `go test -race -tags sqlite_fts5 ./...` 全量通过，`go vet -tags sqlite_fts5 ./...` 退出0；race日志`.local/p2-all-race-tests.txt`；vet无输出，证据为本会话工具返回exit_code=0，未生成日志文件 |
+| 域及恢复 | 合集状态/revision/slug/封面、替代FTS、统计维度、socket级IPv4/IPv6/映射地址拒绝、HEAD三跳/超时、健康恢复不解禁、schema3同历史数据两次迁移及同限制事件重放通过；`.local/p2-domain-repair-tests.txt` |
+| 备份身份 | 同次解压的快照内settings实例/代际核对；其他实例/代际及操作中换代不能记成功；失败保留最近成功，普通Verify保持可移植；`.local/p2-backup-receipt-tests.txt` |
+| API/公开隔离 | 运营CRUD认证与CSRF、输入null/缺字段/revision冲突、成员投影、下架从RSS/地图即时消失、资源不标记为软件、公开联系方式及HTML/XML/JSON转义通过；`.local/p2-operations-api-tests.txt`、`p2-api-contract-repair-tests.txt`、`p2-resource-seo-tests.txt` |
+| 前端构建 | TypeScript和两个Vite入口通过，lint无错误，仅既有button/badge variant两条开发热更新警告；`.local/p2-frontend-build.txt`、`.local/p2-frontend-lint.txt` |
+| Edge真实管理流程 | HTTPS独立fixture完成登录、合集排序发布、替代关系、联系渠道、统计、提供者审核与批量停用；四宽度无页面溢出/44px按钮，pageErrors为空；`.local/p2-browser-admin-results.txt` |
+| 公共页面 | 合集顺序和FTS、替代理由、JSON-LD、反馈渠道；四页面×375/390/768/1440无横向溢出/44px关键控件；明暗主题、6个feed/map/robots响应及no-store、禁用JavaScript仍可浏览通过；`.local/p2-browser-public-results.txt` |
+| 实际停用及下架 | 真实管理操作停用单来源后原链接403；合集下架404，软件下架后详情/API/替代/下载404并及时移出RSS和地图；`.local/p2-browser-takedown-results.txt` |
+| 来源请求隔离 | 延迟及503后不显示上一文件来源，加载/失败禁止新增；刷新恢复，检测期间新增与导航锁定；实际字体14/20/16/12四档，替代状态正确；`.local/p2-browser-source-isolation-results.txt` |
+| 创建请求契约 | 最新Edge捕获合集/提供者/文件来源3个POST均省略revision，编辑PATCH携带revision1，全部真实成功；加载最终`index-ChpulGDv.js`；`.local/p2-browser-create-contract-results.txt` |
+| Compose及差异 | 使用测试域名执行`config --no-env-resolution --quiet`及`git diff --check`通过，没有展开真实密钥；用户原暂存凭据及无关工作保持不变 |
+
+| 最终 Linux 镜像 | 固定Node/pnpm双入口重建、Linux全量Go测试、server/ops双CGO编译通过；后台`index-ChpulGDv.js`与Windows一致，公共JS`main-7iXrQac6.js`/CSS`main-DTO5L54Y.css`；image `sha256:c4480b12d0881ad1f3260606439ce9b7dfa05936c6537ba05025d978a135cc93`，manifest `sha256:3f302d5a40b467cc702cc28e9ba558a29ed92bea6dc8d953801ce0ee00e6a707`；`.local/p2-docker-final.txt` |
+| 同镜像实际容器 | 独立Linux卷从schema3升级4并自动备份；保留原草稿revision7，旧合集UID稳定。export与`restore-check --record-status`通过且后台读取同代成功回执；匿名管理401，健康/SSR/SEO200；门禁503→人工开启→固定官方302，合集下架立即404且移出地图；UID/GID10001、只读根、退出0。`.local/p2-ops-container/closed-report.json`、`open-report.json`、`final-runtime.txt` |
+| 退出及持久数据 | 最新镜像退出后integrity=ok、FK无错误；旧草稿revision7保留，合集block事件1条和实际blocked/revision8保留；原站点点击2+本轮302点击1=3，退出刷新正确；`.local/p2-ops-container/final-verification.json` |
+
+浏览器及容器均使用隔离合成数据和占位存储配置，不执行真实软件二进制下载。容器验证的准备过程中曾因临时工具所在tmpfs禁止执行、服务尚未就绪、旧合成fixture没有管理员而失败；均修正测试工具/fixture后重测，失败不计入通过。自动审批曾拒绝包含覆盖测试状态文件的批量命令，改用新建独立卷，没有覆盖用户状态。
+
+### 技术决定、限制和待办
+
+1. 复用现有认证、事务、FTS、媒体引用、安全事件、统计和调度；schema4不重建库。旧合集用保留命名空间加完整64位ID确定性回填，P2新合集仍随机UUID，避免历史库恢复产生新UID绕过限制。
+2. 网络探测引入成熟 [doyensec/safeurl](https://github.com/doyensec/safeurl) v0.2.5（Apache-2.0），固定HTTPS主机，实际socket公共IP校验，禁用环境代理；仅HEAD，8秒/单槽/最多3跳，不读安装包正文。默认关闭自动抽样，审核后可显式启用；健康成功不解除人工安全限制。
+3. 核对 [Litestream 0.5.18 db.go](https://github.com/benbjohnson/litestream/blob/v0.5.18/db.go) 与 [replica.go](https://github.com/benbjohnson/litestream/blob/v0.5.18/replica.go)，未导出远端复制位置/延迟，后台返回null/未知，不把本地TXID、sync计数/耗时或对象时间伪装为RPO。技术方案和运维手册已同步修订；实际远端恢复演练及生产告警仍是上线专项。
+4. 独立快照上传与显式 `restore-check --record-status` 写0600回执，绑定真实快照内实例和复制代际，换代失效；不存路径、URL和SDK错误中的敏感内容。回执表示命令结果，不证明持续远端复制水位。
+5. 首版反馈按基线采用公开联系方式，生产联系地址仍由运营者配置。统计及R2写入计数不冒充下载完成/全进程RSS/跨重启累计；未知数据明确显示未知。
+6. P2运营未修改真实R2对象传输协议，本轮真实外部R2路径未重复运行，沿用P0/P1内容已记录兼容性证据；新增快照计数/身份校验及限制重放使用本地/内存Store与真实Linux命名卷验证。
+7. P1已有的编辑器/文章封面最近100张选择器限制属于既有非阻断后续项，本轮新增合集封面和软件成员选择器均分页；未扩大本次任务去改写此前编辑器。
+8. 待办仅P2上线专项：目标VPS安全与压力测试、实际生产灾备/RPO/RTO、告警/定时器部署、大陆三网与微信实测、备案及第三方来源条款审核。当前未推送、部署或宣称生产验收通过。
+
+
+### 最终交付审查与状态
+
+Verdict：`APPROVED`；Review gate：`PASSED`；Coverage：`COMPLETE`；Freshness：`FRESH`。Standard Mode，`CHILD_AGENT`，`PARTITIONED_PLUS_INTEGRATION`。域27项、API/SSR11项、前端/部署29项共67项由三个独立只读分区及最终跨模块集成覆盖，分区互斥且无遗漏，当前交付无剩余P0/P1/P2。
+
+Target identity：`2d6bb36e9f83935fa1868bc7f3f490c8c706616b7963bde754e584c3383408ec`。清单 `.local/p2-final-target.json`，分区 `.local/p2-{domain,api,frontend}-partition.json`；使用按path排序的 `{path,sha256}` 数组canonical JSON（sort_keys及紧凑分隔）计算SHA256，删除项sha256=null。进度文档及验收日志作为独立review context，不计入代码身份。
+
+域identity `86ad75e382b84c81665389130b90cd1774c548042ab8fce72cc5976358b39bd5`，API identity `ee9d62d86d5270ec577260b47e300db048a4021816987b68168c147a4d1d7093`，前端identity `fee61c863425ee536ac8988d42537414476bef18b9725e77acc648eeec53a903`。验收汇总 `.local/p2-verification.md`。
+
+阻断修复2轮：域检查点解决历史合集UID和FTS关联参数次序；前端检查点解决来源跨文件迟到/失败结果和pending锁。非阻断契约/状态文案/字号/资源类型及POST多余revision也已修正并通过对应测试和独立增量审查，最终集成确认闭环。
+
+P2运营阶段完成，P2上线专项另行验收。本轮已提交P1公共前台 `9a344d7`；P2运营改动留在工作区，未另行提交、推送或部署。用户原有暂存R2凭据及无关工作区内容保持不变。隔离浏览器fixture和本轮测试容器已正常停止；保留命名卷及本地报告用于追溯。

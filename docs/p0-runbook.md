@@ -109,6 +109,6 @@ go test -tags sqlite_fts5 ./internal/integration -run TestR2P0Live -v -count=1
 
 ## 备份观测与发布限制
 
-仅容器内部暴露 Litestream `:9090/metrics`。0.5.18 已实测指标包括 `litestream_sync_count`、`litestream_sync_error_count`、`litestream_txid`、`litestream_wal_size`、`litestream_db_size`、`litestream_disk_full`、`litestream_replica_operation_total`、`litestream_compaction_verify_error_count`。本地 TXID 不等于远端复制水位，低写入情况下不能只用最后对象时间推断复制延迟；结合真实远端恢复探针与告警。复制持续失败、延迟超过 60s、快照超过 26h、磁盘超过 80% 时告警；90% 维护策略、状态面板及生产告警接入在 P2 上线验收中完成。
+仅容器内部暴露 Litestream `:9090/metrics`。0.5.18 已实测指标包括 `litestream_sync_count`、`litestream_sync_error_count`、`litestream_txid`、`litestream_wal_size`、`litestream_db_size`、`litestream_disk_full`、`litestream_replica_operation_total`、`litestream_compaction_verify_error_count`。本地 TXID 不等于远端复制水位，低写入情况下不能只用最后对象时间推断复制延迟；结合真实远端恢复探针与告警。0.5.18 未导出远端复制延迟，P2状态面板显示未知；不要把本地同步计数当作远端进度。复制持续失败、快照超过26h、磁盘超过80%需运维告警；90%维护策略、生产告警及远端恢复演练在P2上线验收中完成。
 
 本地小型数据演练不代表目标 VPS 容量测试或全量 RPO/RTO 达标。7 天保留和 30 天快照窗口是配置/策略，仍需长期运行及历史恢复验证。禁止将 P0 完成视为公共网站可以上线。

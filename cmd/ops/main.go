@@ -41,6 +41,7 @@ func run() error {
 	f := flag.NewFlagSet(command, flag.ContinueOnError)
 	out := f.String("out", "exports", "local export directory")
 	manifest := f.String("manifest", "", "snapshot manifest path")
+	recordStatus := f.Bool("record-status", false, "record restore-check result for the installed instance")
 	username := f.String("username", "admin", "initial single administrator")
 	passwordStdin := f.Bool("password-stdin", false, "read initial password from standard input")
 	stopped := f.Bool("stopped-old-writer", false, "acknowledge the former app and replicator are stopped")
@@ -77,7 +78,21 @@ func run() error {
 		if *manifest == "" {
 			return errors.New("--manifest required")
 		}
-		m, err := backup.Verify(ctx, *manifest)
+		verify := backup.Verify
+		var installed ops.State
+		if *recordStatus {
+			installed, err = ops.LoadState(c.StatePath)
+			if err != nil {
+				return err
+			}
+			verify = func(ctx context.Context, path string) (backup.Manifest, error) {
+				return backup.VerifyInstance(ctx, path, installed.InstanceUID, installed.ReplicaPrefix)
+			}
+		}
+		m, err := verify(ctx, *manifest)
+		if *recordStatus {
+			err = errors.Join(err, ops.RecordOperation(c.StatePath, "restore-check", installed, err))
+		}
 		if err != nil {
 			return err
 		}
@@ -183,7 +198,8 @@ func run() error {
 		return err
 	}
 	defer db.Close()
-	if _, err = ops.CheckState(ctx, c, db); err != nil {
+	installed, err := ops.CheckState(ctx, c, db)
+	if err != nil {
 		return err
 	}
 	switch command {
@@ -205,15 +221,19 @@ func run() error {
 	case "export", "snapshot":
 		path, err := backup.Export(ctx, db, *out, version)
 		if err != nil {
+			if command == "snapshot" {
+				return errors.Join(err, ops.RecordOperation(c.StatePath, "snapshot", installed, err))
+			}
 			return err
 		}
 		fmt.Fprintln(os.Stdout, path)
 		if command == "snapshot" {
 			store, err := objectstore.New(c.Snapshot)
 			if err != nil {
-				return err
+				return errors.Join(err, ops.RecordOperation(c.StatePath, "snapshot", installed, err))
 			}
-			return backup.Upload(ctx, store, path)
+			err = backup.Upload(ctx, store, path)
+			return errors.Join(err, ops.RecordOperation(c.StatePath, "snapshot", installed, err))
 		}
 		return nil
 	case "migrate":

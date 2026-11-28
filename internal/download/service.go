@@ -19,6 +19,7 @@ const OfficialUID = "b3f14691-989f-4d18-9090-cf3c4c51cf90"
 type Service struct {
 	DB     *database.DB
 	Config config.Config
+	Prober *Prober
 }
 type Identity struct {
 	ID, AppID, ReleaseID, Size, Updated                                               int64

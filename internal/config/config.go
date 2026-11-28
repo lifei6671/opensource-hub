@@ -34,6 +34,8 @@ type Config struct {
 	GitHubToken             string
 	GitHubRequestsPerSecond float64
 	TrustedProxyCIDRs       []string
+	LitestreamMetricsURL    string
+	SourceHealthChecks      bool
 }
 
 func Load() (Config, error) {
@@ -76,6 +78,17 @@ func Load() (Config, error) {
 	c.Snapshot = storage("SNAPSHOT", "snapshots/"+c.Environment+"/")
 	c.SecurityEvent = storage("SECURITY_EVENT", "security-events/"+c.Environment+"/")
 	c.GitHubToken = os.Getenv("GITHUB_TOKEN")
+	c.LitestreamMetricsURL = os.Getenv("LITESTREAM_METRICS_URL")
+	if c.LitestreamMetricsURL != "" {
+		v, e := url.Parse(c.LitestreamMetricsURL)
+		if e != nil || v.Host == "" || (v.Scheme != "http" && v.Scheme != "https") || v.User != nil || v.RawQuery != "" || v.Fragment != "" || v.Path != "/metrics" {
+			return c, fmt.Errorf("LITESTREAM_METRICS_URL must be an internal HTTP(S) /metrics endpoint")
+		}
+	}
+	c.SourceHealthChecks, err = strconv.ParseBool(get("SOURCE_HEALTH_CHECKS_ENABLED", "false"))
+	if err != nil {
+		return c, fmt.Errorf("invalid SOURCE_HEALTH_CHECKS_ENABLED")
+	}
 	c.GitHubRequestsPerSecond, err = strconv.ParseFloat(get("GITHUB_REQUESTS_PER_SECOND", "1"), 64)
 	if err != nil || math.IsNaN(c.GitHubRequestsPerSecond) || math.IsInf(c.GitHubRequestsPerSecond, 0) || c.GitHubRequestsPerSecond <= 0 || c.GitHubRequestsPerSecond > 1 {
 		return c, fmt.Errorf("GITHUB_REQUESTS_PER_SECOND must be greater than zero and at most 1")

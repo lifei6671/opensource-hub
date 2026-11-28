@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { FolderTree, ImageIcon, LogOut, Moon, NotebookText, PackageOpen, Plus, Search, Sun, Tags } from 'lucide-react'
+import { FolderTree, ImageIcon, LogOut, Moon, NotebookText, PackageOpen, Plus, Search, Sun, Tags, Library, Replace, ChartNoAxesCombined, Activity, Download } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -11,12 +11,18 @@ import { api, mutation, setCSRF } from './api'
 import type { AppRecord, Article, MediaItem, Page, Session, Taxon } from './types'
 import { Editor } from './Editor'
 import { Metadata } from './Metadata'
+import { Groups } from './Groups'
+import { Statistics } from './Statistics'
+import { Runtime } from './Runtime'
+import { Sources } from './Sources'
 
 export interface References { categories: Taxon[]; tags: Taxon[]; articles: Article[]; media: MediaItem[] }
-type Section = 'software' | 'categories' | 'tags' | 'articles' | 'media'
+type Section = 'software' | 'categories' | 'tags' | 'articles' | 'media' | 'collections' | 'alternatives' | 'statistics' | 'runtime' | 'sources'
 const navigation: { id: Section; title: string; icon: typeof PackageOpen }[] = [
   { id:'software', title:'软件', icon:PackageOpen }, { id:'categories', title:'分类', icon:FolderTree },
   { id:'tags', title:'标签', icon:Tags }, { id:'articles', title:'文章', icon:NotebookText }, { id:'media', title:'图片', icon:ImageIcon },
+  { id:'collections', title:'合集', icon:Library }, { id:'alternatives', title:'替代方案', icon:Replace },
+  { id:'statistics', title:'统计', icon:ChartNoAxesCombined }, { id:'sources', title:'下载来源', icon:Download }, { id:'runtime', title:'运行状态', icon:Activity },
 ]
 const statusLabels = { draft:'草稿', published:'已发布', hidden:'已隐藏', blocked:'已下架' }
 
@@ -82,9 +88,9 @@ export default function App() {
         {section === 'software' ? <>
           <form className="import-bar" onSubmit={importRepo}><Field orientation="horizontal"><FieldLabel htmlFor="repository">GitHub 仓库</FieldLabel><Input id="repository" type="url" placeholder="https://github.com/owner/repo" value={importURL} onChange={e => setImportURL(e.target.value)} required /><Button type="submit" variant="outline" disabled={busy}>{busy ? '正在收录…' : '收录'}</Button></Field></form>
           <div className="list-toolbar"><div className="search-field"><Search aria-hidden="true" /><Input aria-label="搜索软件" placeholder="搜索软件" value={query} onChange={e => { setQuery(e.target.value); setPage(p => ({ ...p, page:1 })) }} /></div><NativeSelect aria-label="公开状态" value={visibility} onChange={e => { setVisibility(e.target.value); setPage(p => ({ ...p, page:1 })) }}><NativeSelectOption value="">全部状态</NativeSelectOption>{Object.entries(statusLabels).map(([value,label]) => <NativeSelectOption value={value} key={value}>{label}</NativeSelectOption>)}</NativeSelect></div>
-          {apps.length === 0 ? <Empty><EmptyHeader><EmptyTitle>尚无匹配的软件</EmptyTitle><EmptyDescription>通过 GitHub 地址收录，或新建软件。</EmptyDescription></EmptyHeader></Empty> : <div className="table-wrap"><table><thead><tr><th>软件</th><th>状态</th><th>上游</th><th>更新时间</th></tr></thead><tbody>{apps.map(a => <tr key={a.id}><td><button className="record-link" onClick={() => select(a.id)}>{a.name_zh || a.name}</button><span className="record-description">{a.tagline || a.name}</span></td><td><Badge variant="secondary" data-status={a.visibility}>{statusLabels[a.visibility]}</Badge></td><td className="muted">{a.upstreams.length ? `${a.upstreams.length} 个仓库` : '未关联'}</td><td className="muted"><time dateTime={a.updated_at}>{new Date(a.updated_at).toLocaleDateString('zh-CN')}</time></td></tr>)}</tbody></table></div>}
+          {apps.length === 0 ? <Empty><EmptyHeader><EmptyTitle>尚无匹配的软件</EmptyTitle><EmptyDescription>通过 GitHub 地址收录，或新建软件。</EmptyDescription></EmptyHeader></Empty> : <div className="table-wrap"><table className="software-table"><thead><tr><th>软件</th><th>状态</th><th>上游</th><th>更新时间</th></tr></thead><tbody>{apps.map(a => <tr key={a.id}><td><button className="record-link" onClick={() => select(a.id)}>{a.name_zh || a.name}</button><span className="record-description">{a.tagline || a.name}</span></td><td><Badge variant="secondary" data-status={a.visibility}>{statusLabels[a.visibility]}</Badge></td><td className="muted">{a.upstreams.length ? `${a.upstreams.length} 个仓库` : '未关联'}</td><td className="muted"><time dateTime={a.updated_at}>{new Date(a.updated_at).toLocaleDateString('zh-CN')}</time></td></tr>)}</tbody></table></div>}
           <div className="pagination"><span>第 {page.page} 页</span><Button variant="outline" disabled={page.page === 1} onClick={() => setPage(p => ({ ...p, page:p.page-1 }))}>上一页</Button><Button variant="outline" disabled={page.page * page.page_size >= page.total} onClick={() => setPage(p => ({ ...p, page:p.page+1 }))}>下一页</Button></div>
-        </> : <Metadata key={section} kind={section} refs={refs} refresh={refreshRefs} onDirty={setDirty} onPending={setEditorBusy} />}
+        </> : section === 'collections' || section === 'alternatives' ? <Groups key={section} kind={section} onDirty={setDirty} onPending={setEditorBusy} /> : section === 'statistics' ? <Statistics onApp={id => { if (!canLeave()) return; setSection('software'); setSelection(id); setDirty(false) }} /> : section === 'runtime' ? <Runtime onDirty={setDirty} onPending={setEditorBusy} /> : section === 'sources' ? <Sources onDirty={setDirty} onPending={setEditorBusy} /> : <Metadata key={section} kind={section} refs={refs} refresh={refreshRefs} onDirty={setDirty} onPending={setEditorBusy} />}
       </>}
     </main>
   </div>

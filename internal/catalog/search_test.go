@@ -47,6 +47,19 @@ func TestPublicSearchRankingFiltersLiteralsAndRebuild(t *testing.T) {
 		}
 	}
 	rebuild()
+	if _, e = db.Write.Exec(`INSERT INTO collections(id,slug,title,resource_uid) VALUES(1,'tools','Tools','legacy-test'); INSERT INTO collection_apps VALUES(1,2,0); INSERT INTO alternatives(id,slug,name) VALUES(1,'shell','Shell'); INSERT INTO app_alternatives VALUES(2,1,'Useful');`); e != nil {
+		t.Fatal(e)
+	}
+	for _, f := range []Filter{{CollectionID: 1}, {AlternativeID: 1}, {CollectionID: 1, AlternativeID: 1}} {
+		f.Public = true
+		f.Query = "Terminal"
+		f.Page = 1
+		f.PageSize = 24
+		items, total, err := s.List(t.Context(), f)
+		if err != nil || total != 1 || len(items) != 1 || items[0].ID != 2 {
+			t.Fatal("group + FTS filter binding", items, total, err)
+		}
+	}
 	for _, q := range []string{"终端", "开发工具", "Terminal", "控制台", "100%_tool", "\" OR * : ( ) -", "%", "_", "' UNION SELECT", "中", "😀"} {
 		list, _, e := s.List(t.Context(), Filter{Public: true, Query: q, Page: 1, PageSize: 24})
 		if e != nil {

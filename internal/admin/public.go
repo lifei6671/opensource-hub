@@ -13,7 +13,7 @@ import (
 
 func (h *Handler) PublicStore() *site.Store { return &site.Store{DB: h.Catalog.DB} }
 func (h *Handler) DownloadService() *download.Service {
-	return &download.Service{DB: h.Catalog.DB, Config: h.Config}
+	return &download.Service{DB: h.Catalog.DB, Config: h.Config, Prober: h.Prober}
 }
 func (h *Handler) registerPublic(r *gin.Engine) {
 	for _, suffix := range []string{"releases", "latest"} {

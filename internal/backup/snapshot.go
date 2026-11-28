@@ -34,6 +34,13 @@ type Manifest struct {
 
 var countTables = []string{"apps", "app_upstreams", "releases", "release_assets", "media", "app_media", "download_providers", "asset_sources", "security_event_outbox", "security_restrictions"}
 
+func tablesForSchema(version int64) []string {
+	if version < 4 {
+		return countTables
+	}
+	return append(append([]string{}, countTables...), "collections", "collection_apps", "collection_slug_aliases", "alternatives", "app_alternatives", "alternative_slug_aliases", "articles", "app_articles", "settings", "daily_site_stats", "daily_app_stats", "daily_source_stats")
+}
+
 func hashFile(path string) (string, int64, error) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -76,7 +83,7 @@ func Export(ctx context.Context, db *database.DB, dir, version string) (string, 
 		if err = check.Read.QueryRowContext(ctx, "SELECT sqlite_version()").Scan(&m.SQLiteVersion); err != nil {
 			return err
 		}
-		for _, table := range countTables {
+		for _, table := range tablesForSchema(m.SchemaVersion) {
 			var count int64
 			if err = check.Read.QueryRowContext(ctx, "SELECT count(*) FROM "+table).Scan(&count); err != nil {
 				return err
@@ -211,6 +218,18 @@ func Extract(ctx context.Context, manifest, destination string) (Manifest, error
 }
 
 func Verify(ctx context.Context, manifest string) (Manifest, error) {
+	return verify(ctx, manifest, "", "")
+}
+
+// VerifyInstance additionally checks the identity inside the extracted database.
+// A valid but unrelated snapshot must not become this instance's success receipt.
+func VerifyInstance(ctx context.Context, manifest, instanceUID, replicaPrefix string) (Manifest, error) {
+	if instanceUID == "" || replicaPrefix == "" {
+		return Manifest{}, errors.New("snapshot verification requires instance identity")
+	}
+	return verify(ctx, manifest, instanceUID, replicaPrefix)
+}
+func verify(ctx context.Context, manifest, instanceUID, replicaPrefix string) (Manifest, error) {
 	dir, err := os.MkdirTemp("", "hub-restore-check-*")
 	if err != nil {
 		return Manifest{}, err
@@ -236,7 +255,7 @@ func Verify(ctx context.Context, manifest string) (Manifest, error) {
 	if v != m.SchemaVersion {
 		return m, errors.New("snapshot schema version mismatch")
 	}
-	for _, table := range countTables {
+	for _, table := range tablesForSchema(m.SchemaVersion) {
 		expected, ok := m.Counts[table]
 		if !ok {
 			return m, fmt.Errorf("missing table count: %s", table)
@@ -247,6 +266,15 @@ func Verify(ctx context.Context, manifest string) (Manifest, error) {
 		}
 		if n != expected {
 			return m, fmt.Errorf("snapshot count mismatch: %s", table)
+		}
+	}
+	if instanceUID != "" {
+		var matches bool
+		if err = db.Read.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM settings i JOIN settings p ON p.key='replica_prefix' WHERE i.key='instance_uid' AND i.value=? AND p.value=?)`, instanceUID, replicaPrefix).Scan(&matches); err != nil {
+			return m, err
+		}
+		if !matches {
+			return m, errors.New("snapshot belongs to a different instance or replica generation")
 		}
 	}
 	return m, nil

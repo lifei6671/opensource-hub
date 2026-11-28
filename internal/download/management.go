@@ -6,6 +6,7 @@ import (
 	"errors"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/lifei6671/opensource-hub/internal/apperror"
@@ -211,20 +212,29 @@ func (s *Service) SaveProvider(ctx context.Context, id, actor int64, in Provider
 }
 
 type ManagedSource struct {
-	ID               int64  `json:"id"`
-	AssetID          int64  `json:"asset_id"`
-	ProviderID       int64  `json:"provider_id"`
-	URL              string `json:"url"`
-	Enabled          bool   `json:"enabled"`
-	Approval         string `json:"approval_state"`
-	Fingerprint      string `json:"asset_fingerprint"`
-	ProviderRevision int64  `json:"provider_revision"`
-	Revision         int64  `json:"revision"`
+	ID               int64      `json:"id"`
+	AssetID          int64      `json:"asset_id"`
+	ProviderID       int64      `json:"provider_id"`
+	URL              string     `json:"url"`
+	Enabled          bool       `json:"enabled"`
+	Approval         string     `json:"approval_state"`
+	Fingerprint      string     `json:"asset_fingerprint"`
+	ProviderRevision int64      `json:"provider_revision"`
+	Revision         int64      `json:"revision"`
+	Health           string     `json:"health_status"`
+	CheckedAt        *time.Time `json:"checked_at"`
+	Failures         int        `json:"health_failures"`
+	LastCheckError   string     `json:"last_check_error"`
 }
 
 func sourceTx(ctx context.Context, tx *sql.Tx, id int64) (ManagedSource, error) {
 	var s ManagedSource
-	e := tx.QueryRowContext(ctx, "SELECT id,asset_id,provider_id,url,enabled,approval_state,asset_fingerprint,provider_revision,revision FROM asset_sources WHERE id=?", id).Scan(&s.ID, &s.AssetID, &s.ProviderID, &s.URL, &s.Enabled, &s.Approval, &s.Fingerprint, &s.ProviderRevision, &s.Revision)
+	var checked *int64
+	e := tx.QueryRowContext(ctx, "SELECT id,asset_id,provider_id,url,enabled,approval_state,asset_fingerprint,provider_revision,revision,health_status,checked_at,health_failures,last_check_error FROM asset_sources WHERE id=?", id).Scan(&s.ID, &s.AssetID, &s.ProviderID, &s.URL, &s.Enabled, &s.Approval, &s.Fingerprint, &s.ProviderRevision, &s.Revision, &s.Health, &checked, &s.Failures, &s.LastCheckError)
+	if checked != nil {
+		v := time.Unix(*checked, 0).UTC()
+		s.CheckedAt = &v
+	}
 	if errors.Is(e, sql.ErrNoRows) {
 		e = apperror.NotFound()
 	}

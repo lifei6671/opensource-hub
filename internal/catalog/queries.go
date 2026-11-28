@@ -7,6 +7,7 @@ import (
 	"github.com/lifei6671/opensource-hub/internal/apperror"
 	"github.com/lifei6671/opensource-hub/internal/search"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -15,6 +16,7 @@ type Filter struct {
 	Query, Visibility, Platform, Category, Tag, Sort string
 	Page, PageSize                                   int
 	Featured                                         bool
+	CollectionID, AlternativeID                      int64
 }
 
 func (s *Service) List(ctx context.Context, f Filter) ([]App, int, error) {
@@ -25,6 +27,7 @@ func (s *Service) List(ctx context.Context, f Filter) ([]App, int, error) {
 	defer tx.Rollback()
 	where := "1=1"
 	args := []any{}
+	var fromArgs []any
 	if f.Page < 1 || f.Page > 1000000 || f.PageSize < 1 || f.PageSize > 100 {
 		return nil, 0, apperror.Invalid("分页参数无效")
 	}
@@ -35,6 +38,15 @@ func (s *Service) List(ctx context.Context, f Filter) ([]App, int, error) {
 	order := "a.id DESC"
 	if f.Featured {
 		where += " AND a.featured=1"
+	}
+	if f.CollectionID > 0 {
+		where += " AND EXISTS(SELECT 1 FROM collection_apps cg WHERE cg.app_id=a.id AND cg.collection_id=?)"
+		args = append(args, f.CollectionID)
+		order = "(SELECT cg.sort_order FROM collection_apps cg WHERE cg.app_id=a.id AND cg.collection_id=" + strconv.FormatInt(f.CollectionID, 10) + "),a.id"
+	}
+	if f.AlternativeID > 0 {
+		where += " AND EXISTS(SELECT 1 FROM app_alternatives av WHERE av.app_id=a.id AND av.alternative_id=?)"
+		args = append(args, f.AlternativeID)
 	}
 	if f.Public {
 		where += " AND a.visibility='published' AND a.approval_state='approved'"
@@ -52,7 +64,7 @@ func (s *Service) List(ctx context.Context, f Filter) ([]App, int, error) {
 		q := strings.NewReplacer("\\", "\\\\", "%", "\\%", "_", "\\_").Replace(f.Query)
 		if f.Public && s.Tokenizer != nil && search.Match(s.Tokenizer.Tokens(f.Query)) != "" {
 			from += ` LEFT JOIN (SELECT rowid,rank FROM app_search WHERE app_search MATCH ? AND rank MATCH 'bm25(10,8,6,5,4,1)') matched ON matched.rowid=a.id`
-			args = append(args, search.Match(s.Tokenizer.Tokens(f.Query)))
+			fromArgs = append(fromArgs, search.Match(s.Tokenizer.Tokens(f.Query)))
 			where += ` AND (matched.rowid IS NOT NULL OR a.name LIKE ? ESCAPE '\' OR a.name_zh LIKE ? ESCAPE '\' OR EXISTS(SELECT 1 FROM app_aliases al WHERE al.app_id=a.id AND al.alias LIKE ? ESCAPE '\'))`
 			args = append(args, "%"+q+"%", "%"+q+"%", "%"+q+"%")
 			order = `CASE WHEN lower(a.name)=lower(?) OR a.name_zh=? OR EXISTS(SELECT 1 FROM app_aliases al WHERE al.app_id=a.id AND lower(al.alias)=lower(?)) THEN 0 ELSE 1 END,coalesce(matched.rank,0),a.id DESC`
@@ -68,6 +80,7 @@ func (s *Service) List(ctx context.Context, f Filter) ([]App, int, error) {
 		}
 	}
 	// Filters are independent even when their values happen to be identical.
+	args = append(fromArgs, args...)
 	var total int
 	if err = tx.QueryRowContext(ctx, "SELECT count(*) FROM "+from+" WHERE "+where, args...).Scan(&total); err != nil {
 		return nil, 0, err
