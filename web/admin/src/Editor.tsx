@@ -16,18 +16,27 @@ import { MediaLibrary, MediaPreview } from './MediaPicker'
 const labels = { draft:'草稿', published:'已发布', hidden:'已隐藏', blocked:'已下架' }
 const systems = [['windows','Windows'], ['macos','macOS'], ['linux','Linux'], ['android','Android'], ['ios','iOS'], ['web','Web']]
 
-export function Editor({ id, refs, onDirty, onBack, onSaved, onDeleted, onPending }: {
-  id:number | 'new'; refs:References; onDirty:(dirty:boolean)=>void; onBack:()=>void; onSaved:(app:AppRecord)=>void; onDeleted:()=>void; onPending:(pending:boolean)=>void;
+export function Editor({ id, importedApp, refs, onDirty, onBack, onSaved, onDeleted, onPending }: {
+  id:number | 'new'; importedApp?:AppRecord; refs:References; onDirty:(dirty:boolean)=>void; onBack:()=>void; onSaved:(app:AppRecord)=>void; onDeleted:()=>void; onPending:(pending:boolean)=>void;
 }) {
-  const [record, setRecord] = useState<AppRecord | null>(null)
-  const [form, setForm] = useState<AppInput>({ ...blankApp })
-  const [loading, setLoading] = useState(id !== 'new')
-  const [dirty, setDirty] = useState(false), [busy, setBusy] = useState(false), [uploading, setUploading] = useState(false)
-  const [error, setError] = useState(''), [notice, setNotice] = useState('')
+  const [record, setRecord] = useState<AppRecord | null>(importedApp ?? null)
+  const [form, setForm] = useState<AppInput>(() => {
+    if (!importedApp) return { ...blankApp }
+    const input = inputOf(importedApp), suggestions = importedApp.import_suggestions
+    return suggestions ? { ...input, category_ids:suggestions.category_ids, tag_ids:suggestions.tag_ids, platforms:suggestions.platforms } : input
+  })
+  const [loading, setLoading] = useState(id !== 'new' && !importedApp)
+  const [dirty, setDirty] = useState(Boolean(importedApp?.import_suggestions)), [busy, setBusy] = useState(false), [uploading, setUploading] = useState(false)
+  const [error, setError] = useState(''), [notice, setNotice] = useState(() => {
+    const suggestions = importedApp?.import_suggestions
+    if (!suggestions) return ''
+    const source = suggestions.release_tag ? `（Release ${suggestions.release_tag}）` : ''
+    return `已生成收录建议${source}，请核对后保存。${suggestions.warnings.join('')}`
+  })
   const [reviewed, setReviewed] = useState(false), [reason, setReason] = useState(''), [showReason, setShowReason] = useState(false)
   const [preview, setPreview] = useState<string | null>(null)
   const [upstream, setUpstream] = useState('')
-  const [aliasesText,setAliasesText] = useState('')
+  const [aliasesText,setAliasesText] = useState(importedApp?.aliases.join('，') ?? '')
   const [imageRole, setImageRole] = useState<'icon' | 'screenshot'>('icon')
   const [rights, setRights] = useState('')
   const [mediaEpoch, setMediaEpoch] = useState(0)
@@ -45,11 +54,11 @@ export function Editor({ id, refs, onDirty, onBack, onSaved, onDeleted, onPendin
     void load();return()=>{controller.abort();window.clearTimeout(timer)}
   },[appID,syncEpoch])
   useEffect(() => {
-    if (id === 'new') return
+    if (id === 'new' || importedApp) return
     const controller = new AbortController()
     api<AppRecord>(`/apps/${id}`, { signal:controller.signal }).then(result => { setRecord(result.data); setForm(inputOf(result.data));setAliasesText(result.data.aliases.join('，')) }).catch(e => { if (e.name !== 'AbortError') setError(e.message) }).finally(() => setLoading(false))
     return () => controller.abort()
-  }, [id])
+  }, [id, importedApp])
   function change<K extends keyof AppInput>(key:K, value:AppInput[K]) { setForm(f => ({ ...f, [key]:value })); setDirty(true); onDirty(true); setReviewed(false); setNotice(''); setPreview(null) }
   function accept(a:AppRecord) { setRecord(a); setForm(inputOf(a));setAliasesText(a.aliases.join('，'));setDirty(false); onDirty(false); onSaved(a) }
   async function save():Promise<AppRecord> {

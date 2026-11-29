@@ -17,15 +17,16 @@ import (
 )
 
 type Repository struct {
-	ID          string `json:"external_id"`
-	Owner       string `json:"owner"`
-	Name        string `json:"repository"`
-	URL         string `json:"repository_url"`
-	Description string `json:"description"`
-	Website     string `json:"website_url"`
-	License     string `json:"license"`
-	Stars       int64  `json:"stars"`
-	Archived    bool   `json:"archived"`
+	ID          string   `json:"external_id"`
+	Owner       string   `json:"owner"`
+	Name        string   `json:"repository"`
+	URL         string   `json:"repository_url"`
+	Description string   `json:"description"`
+	Website     string   `json:"website_url"`
+	License     string   `json:"license"`
+	Stars       int64    `json:"stars"`
+	Archived    bool     `json:"archived"`
+	Topics      []string `json:"topics,omitempty"`
 }
 type Client struct {
 	HTTP           *http.Client
@@ -90,6 +91,7 @@ func DecodeRepository(b []byte) (Repository, error) {
 		Stars       int64       `json:"stargazers_count"`
 		Archived    bool        `json:"archived"`
 		Private     bool        `json:"private"`
+		Topics      []string    `json:"topics"`
 		Owner       struct {
 			Login string `json:"login"`
 		} `json:"owner"`
@@ -114,5 +116,5 @@ func DecodeRepository(b []byte) (Repository, error) {
 	if payload.License != nil && payload.License.SPDX != "NOASSERTION" {
 		license = payload.License.SPDX
 	}
-	return Repository{ID: payload.ID.String(), Owner: canonicalOwner, Name: canonicalName, URL: payload.HTMLURL, Description: payload.Description, Website: payload.Homepage, License: license, Stars: payload.Stars, Archived: payload.Archived}, nil
+	return Repository{ID: payload.ID.String(), Owner: canonicalOwner, Name: canonicalName, URL: payload.HTMLURL, Description: payload.Description, Website: payload.Homepage, License: license, Stars: payload.Stars, Archived: payload.Archived, Topics: payload.Topics}, nil
 }

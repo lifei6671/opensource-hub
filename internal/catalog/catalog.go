@@ -51,13 +51,14 @@ type App struct {
 	ID          int64  `json:"id"`
 	ResourceUID string `json:"resource_uid"`
 	Input
-	Visibility    string              `json:"visibility"`
-	ApprovalState string              `json:"approval_state"`
-	Revision      int64               `json:"revision"`
-	PublishedAt   *time.Time          `json:"published_at"`
-	CreatedAt     time.Time           `json:"created_at"`
-	UpdatedAt     time.Time           `json:"updated_at"`
-	Upstreams     []github.Repository `json:"upstreams"`
+	Visibility        string              `json:"visibility"`
+	ApprovalState     string              `json:"approval_state"`
+	Revision          int64               `json:"revision"`
+	PublishedAt       *time.Time          `json:"published_at"`
+	CreatedAt         time.Time           `json:"created_at"`
+	UpdatedAt         time.Time           `json:"updated_at"`
+	Upstreams         []github.Repository `json:"upstreams"`
+	ImportSuggestions *ImportSuggestions  `json:"import_suggestions,omitempty"`
 }
 type Service struct {
 	DB        *database.DB
@@ -657,6 +658,15 @@ func (s *Service) Import(ctx context.Context, raw string, actor int64) (App, boo
 		return App{}, false, err
 	}
 	a, err := s.Get(ctx, id)
+	if err == nil && github.Priority(ctx) < github.History {
+		a.ImportSuggestions, err = s.suggestImport(ctx, repo)
+		// The repository is already committed; recognition failure must not disguise that success.
+		if err != nil && a.ImportSuggestions != nil && len(a.ImportSuggestions.Warnings) == 0 {
+			a.ImportSuggestions.Warnings = append(a.ImportSuggestions.Warnings, "分类和标签识别暂不可用，请手动选择。")
+		}
+		a.ImportSuggestions.Failure = err
+		return a, true, nil
+	}
 	return a, true, err
 }
 func (s *Service) Delete(ctx context.Context, id, revision, actor int64, confirmed bool) error {

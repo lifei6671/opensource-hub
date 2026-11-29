@@ -31,6 +31,7 @@ export default function App() {
   const [checking, setChecking] = useState(true)
   const [section, setSection] = useState<Section>('software')
   const [selection, setSelection] = useState<number | 'new' | null>(null)
+  const [importedApp, setImportedApp] = useState<AppRecord | null>(null)
   const [dirty, setDirty] = useState(false)
   const [error, setError] = useState('')
   const [apps, setApps] = useState<AppRecord[]>([])
@@ -46,7 +47,7 @@ export default function App() {
   const [dark, setDark] = useState(() => localStorage.getItem('hub-theme') === 'dark' || (!localStorage.getItem('hub-theme') && matchMedia('(prefers-color-scheme: dark)').matches))
   useEffect(() => { document.documentElement.classList.toggle('dark', dark); localStorage.setItem('hub-theme', dark ? 'dark' : 'light') }, [dark])
   useEffect(() => {
-    const expired = () => { setSession(null); setCSRF(''); setDirty(false); setSelection(null) }
+    const expired = () => { setSession(null); setCSRF(''); setDirty(false); setSelection(null); setImportedApp(null) }
     window.addEventListener('hub-session-expired', expired)
     const controller = new AbortController()
     api<Session>('/auth/session', { signal:controller.signal }).then(result => { setSession(result.data); setCSRF(result.data.csrf_token) }).catch(e => { if (e.name !== 'AbortError' && e.status !== 401) setError(e.message) }).finally(() => setChecking(false))
@@ -65,13 +66,13 @@ export default function App() {
     return () => { clearTimeout(timer); controller.abort() }
   }, [session, page.page, query, visibility, epoch])
   function canLeave() { return !pending && (!dirty || window.confirm('有尚未保存的修改，确认离开？')) }
-  function navigate(target: Section) { if (!canLeave()) return; setDirty(false); setSelection(null); setSection(target); setError('') }
-  function select(id: number | 'new' | null) { if (!canLeave()) return; setDirty(false); setSelection(id); setError('') }
+  function navigate(target: Section) { if (!canLeave()) return; setDirty(false); setImportedApp(null); setSelection(null); setSection(target); setError('') }
+  function select(id: number | 'new' | null) { if (!canLeave()) return; setDirty(false); setImportedApp(null); setSelection(id); setError('') }
   async function importRepo(event: React.SubmitEvent) {
     event.preventDefault(); setBusy(true); setError('')
-    try { const result = await api<AppRecord>('/apps/import', mutation('POST', { url:importURL })); setImportURL(''); setSelection(result.data.id); setEpoch(v => v + 1) } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
+    try { const result = await api<AppRecord>('/apps/import', mutation('POST', { url:importURL })); setImportURL(''); setImportedApp(result.data); setDirty(Boolean(result.data.import_suggestions)); setSelection(result.data.id); setEpoch(v => v + 1) } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
   }
-  async function logout() { if (!canLeave()) return; setBusy(true); try { await api('/auth/logout', mutation('POST', {})); setSession(null); setSelection(null); setDirty(false); setCSRF('') } catch (e) { setError((e as Error).message) } finally { setBusy(false) } }
+  async function logout() { if (!canLeave()) return; setBusy(true); try { await api('/auth/logout', mutation('POST', {})); setSession(null); setSelection(null); setImportedApp(null); setDirty(false); setCSRF('') } catch (e) { setError((e as Error).message) } finally { setBusy(false) } }
   if (checking) return <div className="loading" role="status">正在加载…</div>
   if (!session) return <Login error={error} onLogin={s => { setSession(s); setCSRF(s.csrf_token); setError('') }} />
   const title = navigation.find(n => n.id === section)?.title
@@ -83,7 +84,7 @@ export default function App() {
     </aside>
     <main>
       {error ? <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert> : null}
-      {section === 'software' && selection !== null ? <Editor key={selection} id={selection} refs={refs} onDirty={setDirty} onPending={setEditorBusy} onBack={() => select(null)} onSaved={() => { setEpoch(v => v + 1); setDirty(false) }} onDeleted={() => { setSelection(null); setDirty(false); setEpoch(v => v + 1) }} /> : <>
+      {section === 'software' && selection !== null ? <Editor key={selection} id={selection} importedApp={importedApp?.id === selection ? importedApp : undefined} refs={refs} onDirty={setDirty} onPending={setEditorBusy} onBack={() => select(null)} onSaved={() => { setEpoch(v => v + 1); setDirty(false) }} onDeleted={() => { setSelection(null); setImportedApp(null); setDirty(false); setEpoch(v => v + 1) }} /> : <>
         <header className="page-header"><h1>{title}{section === 'software' ? <span className="count">{page.total}</span> : null}</h1>{section === 'software' ? <Button disabled={pending} onClick={() => select('new')}><Plus data-icon="inline-start" />新建软件</Button> : null}</header>
         {section === 'software' ? <>
           <form className="import-bar" onSubmit={importRepo}><Field orientation="horizontal"><FieldLabel required htmlFor="repository">GitHub 仓库</FieldLabel><Input id="repository" aria-required={true} type="url" placeholder="https://github.com/owner/repo" value={importURL} onChange={e => setImportURL(e.target.value)} required /><Button type="submit" variant="outline" disabled={busy}>{busy ? '正在收录…' : '收录'}</Button></Field></form>

@@ -10,6 +10,7 @@ import (
 	"github.com/lifei6671/opensource-hub/internal/media"
 	"github.com/lifei6671/opensource-hub/internal/taxonomy"
 	"github.com/lifei6671/opensource-hub/internal/upstream/github"
+	"go.uber.org/zap"
 	"net/http"
 	"time"
 )
@@ -37,6 +38,9 @@ func (h *Handler) importApps(c *gin.Context) {
 		status := 200
 		if created {
 			status = 201
+		}
+		if a.ImportSuggestions != nil && a.ImportSuggestions.Failure != nil {
+			h.Log.Warn("import suggestions incomplete", zap.Int64("app_id", a.ID), zap.Error(a.ImportSuggestions.Failure))
 		}
 		c.JSON(status, gin.H{"data": a, "created": created})
 		return

@@ -14,9 +14,38 @@ components:
         minimum: 1
         type: integer
   schemas:
+    ImportSuggestions:
+      additionalProperties: false
+      description: 仅单条新收录返回的待确认建议，不写入数据库；需在编辑表单保存后生效。分类和标签只匹配现有选项，平台从按发布时间最新的非草稿Release附件推断，包含预发布。识别异常返回warnings，不撤销已成功创建的草稿。
+      type: object
+      properties:
+        category_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+        tag_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+        platforms:
+          type: array
+          items:
+            type: string
+            enum: [windows, macos, linux, android, ios]
+        release_tag:
+          type: string
+        warnings:
+          type: array
+          items:
+            type: string
+      required: [category_ids, tag_ids, platforms, release_tag, warnings]
     App:
       additionalProperties: false
       properties:
+        import_suggestions:
+          $ref: "#/components/schemas/ImportSuggestions"
         aliases:
           items:
             type: string
@@ -2780,7 +2809,7 @@ paths:
       summary: 创建草稿
   /api/admin/v1/apps/import:
     post:
-      description: 单条创建201、重复200；批量200逐项结果，整个请求25秒截止。固定GitHub API元数据，按GitHub数字字符串ID去重并刷新上游专属字段，保留人工revision；新内容draft，Release任务pending，由后台自动执行持久版本同步。
+      description: 单条创建201、重复200；批量200逐项结果，整个请求25秒截止。固定GitHub API元数据，按GitHub数字字符串ID去重并刷新上游专属字段，保留人工revision；新内容draft，Release任务pending，由后台自动执行持久版本同步。单条新收录的data.import_suggestions给出分类、标签和平台建议，保存后生效；识别复用GitHub请求预算并有8秒截止，失败用warnings说明，草稿仍创建成功。重复收录不生成建议、不覆盖人工值；批量收录不执行交互识别。
       operationId: post_api_admin_v1_apps_import
       parameters:
       - $ref: "#/components/parameters/CSRF"
