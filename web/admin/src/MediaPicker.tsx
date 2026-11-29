@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
+import { useURLPage } from './routing'
 import { api } from './api'
 import type { MediaItem } from './types'
 import { Button } from '@/components/ui/button'
 import { ErrorNotice, Pager } from './OperationsShared'
 
 export function MediaLibrary({ onPick, selected = [], disabled = false }: { onPick: (m: MediaItem) => void; selected?: number[]; disabled?: boolean }) {
-  const [page, setPage] = useState(1), [retry, setRetry] = useState(0)
+  const [page, setPage] = useURLPage('media_page'), [retry, setRetry] = useState(0)
   const requestKey = `${page}:${retry}`
   const [result, setResult] = useState<{ key: string; items: MediaItem[]; total: number; error: string } | null>(null)
   useEffect(() => {

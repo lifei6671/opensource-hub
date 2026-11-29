@@ -16,7 +16,7 @@ interface Contact { revision: number; contact_label: string; contact_url: string
 const jobLabels: Record<string, string> = { pending: '等待同步', running: '正在运行', retry_wait: '等待重试', success: '成功', failed: '失败' }
 export function Runtime({ onDirty, onPending }: { onDirty: (v: boolean) => void; onPending: (v: boolean) => void }) {
   const [health, setHealth] = useState<Health | null>(null), [backup, setBackup] = useState<Backup | null>(null), [contact, setContact] = useState<Contact | null>(null), [error, setError] = useState(''), [epoch, setEpoch] = useState(0), [busy, setBusy] = useState(false), [notice, setNotice] = useState('')
-  const jobs = usePaged<Job>('/jobs', epoch), audit = usePaged<Audit>('/audit-logs', epoch)
+  const jobs = usePaged<Job>('/jobs', epoch, 'jobs_page'), audit = usePaged<Audit>('/audit-logs', epoch, 'audit_page')
   useEffect(() => { const c = new AbortController(); void Promise.all([api<Health>('/system/health', { signal: c.signal }), api<Backup>('/system/backup', { signal: c.signal })]).then(([h,b]) => {setHealth(h.data);setBackup(b.data);setError('')}).catch(e => { if (e.name !== 'AbortError') {setError(e.message);setHealth(null);setBackup(null)} }); return () => c.abort() }, [epoch])
   useEffect(() => { const c = new AbortController(); api<Contact>('/site-settings', { signal: c.signal }).then(r => setContact(r.data)).catch(e => { if (e.name !== 'AbortError') setError(e.message) }); return () => c.abort() }, [])
   const value = (key: string) => backup?.replication.values[key] ?? '未知'

@@ -30,7 +30,7 @@ async page => {
   const editorLoads = []
   page.on('request', request => { if (/\/assets\/MarkdownEditor-[^/]+\.js/.test(request.url())) editorLoads.push(request.url()) })
   await mockApps(page)
-  await page.reload()
+  await page.goto(baseURL + '/admin/apps')
   await page.getByRole('button', { name:record.name, exact:true }).waitFor()
   assert(editorLoads.length === 0, 'Editing code loaded on the software list')
   await page.getByRole('button', { name:record.name, exact:true }).click()

@@ -83,3 +83,14 @@ go test -tags sqlite_fts5 ./internal/admin -run '^TestBrowserServer$' -v -count=
 访问回环 `https://localhost:18443/admin/`，测试密码在测试源码/运行日志给出；仅在此隔离fixture接受自签证书。结束时POST回环 `/__test_stop` 或等待20分钟退出。截图见 `output/playwright/`；实际验收结论见 progress.md。微信内置浏览器、生产TLS/自定义域名、长期运行及目标机器总内存/性能仍须上线阶段验收。
 
 依赖及实现依据：[Gin](https://github.com/gin-gonic/gin)、[Goldmark](https://github.com/yuin/goldmark)、[bluemonday](https://github.com/microcosm-cc/bluemonday)、[Go image](https://pkg.go.dev/image)、[Go CrossOriginProtection](https://pkg.go.dev/net/http#CrossOriginProtection)、[GitHub重定向](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api)、[shadcn](https://ui.shadcn.com/docs/installation/vite)、[Radix Colors](https://www.radix-ui.com/colors/docs/palette-composition/understanding-the-scale)、[Tailwind源扫描](https://tailwindcss.com/docs/detecting-classes-in-source-files)、[pnpm冻结安装](https://pnpm.io/cli/install)。沿用成熟库完成密码哈希、Markdown净化和图像编解码，未自研解析器或组件基础设施。
+
+
+### 后台页面地址与离开保护
+
+后台使用 [React Router](https://github.com/remix-run/react-router) 的浏览器路由与导航拦截，复用现有 Radix 组件，不自行维护 History 栈。默认入口 `/admin/` 跳转 `/admin/apps`；各管理模块有独立路径，新建为 `/<模块>/new`，编辑为 `/<模块>/<id>/edit`，例如 `/admin/apps/12/edit`。下载提供者使用 `/admin/sources/providers/3/edit`，文件来源使用 `/admin/sources/assets/10/sources/11/edit`。未登录时先登录，保留原地址。
+
+软件列表使用 `q`、`visibility`、`page`；编辑和返回列表保留这些查询参数。统计使用 `from`、`to`、`app_id`；图片分页使用 `page`，表单图片库使用 `media_page`。其他选择器使用 `app_q`、`app_page`、`releases_page`、`files_page`，下载文件选择使用 `app_id`、`release_id`、`asset_id`；运行状态的两个分页分别使用 `jobs_page`、`audit_page`。输入搜索词替换当前历史条目，筛选和翻页产生可前进后退的记录。
+
+切换页面及浏览器前进后退时，未保存修改需选择继续编辑或放弃。刷新、关闭页签和站外跳转使用浏览器原生确认；确认离开会丢弃未保存内容，不自动保存草稿。当前页内翻页保留表单。保存请求未结束时暂缓页面切换，结束后依保存结果继续导航或提示保留修改。新建保存成功后地址替换为记录的编辑地址，收录建议只在首次进入编辑页时消费。
+
+验收脚本：`scripts/acceptance/admin-router-browser.js`，用已登录的 Playwright CLI 浏览器运行；写操作全部拦截，验证地址与历史、直达加载、离开保护、保存竞态和查询参数恢复。`internal/web/admin_routes_test.go` 验证深层地址返回入口 HTML、缺失静态资源保持 404 及 CSP。

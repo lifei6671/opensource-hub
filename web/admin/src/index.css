@@ -11,6 +11,8 @@
 @import "@radix-ui/colors/amber.css";
 @import "@radix-ui/colors/amber-dark.css";
 @import "@radix-ui/colors/white-alpha.css";
+@import "@radix-ui/colors/black-alpha.css";
+@import "@radix-ui/colors/black-alpha.css";
 @custom-variant dark (&:is(.dark *));
 @theme inline {
   --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
@@ -323,3 +325,12 @@ details pre { max-width: 100%; margin-block: 12px; font-size: 12px; white-space:
   input[type=file]::file-selector-button { height: 32px; }
 }
 @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+.nav-button[aria-disabled=true] { pointer-events: none; opacity: .5; }
+.leave-overlay { position: fixed; inset: 0; z-index: 100; background: var(--black-a7); }
+.leave-overlay { position: fixed; inset: 0; z-index: 100; background: var(--black-a8); pointer-events: auto; }
+body:has(.leave-dialog) { overflow: hidden; }
+.leave-dialog { position: fixed; z-index: 101; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(420px, calc(100vw - 32px)); position: fixed; z-index: 101; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(420px, calc(100vw - 32px)); padding: 20px; border: .5px solid var(--gray-7); border-radius: 8px; background: var(--surface); color: var(--foreground); }
+.leave-dialog h2 { font-size: 20px; font-weight: 600; margin: 0 0 12px; }
+.leave-dialog p { color: var(--gray-11); font-size: 14px; margin: 0 0 20px; }
+.leave-dialog .button-row { justify-content: flex-end; }
