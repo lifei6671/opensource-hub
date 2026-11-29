@@ -11,3 +11,5 @@
 - 功能、字段、认证、自动建议、revision、审核发布和危险操作确认沿用原有契约。不要通过压小文字、隐藏表单标签或削弱触屏目标换取紧凑感。
 
 规范参考：[Carbon Text input](https://www.carbondesignsystem.com/building-blocks/core/components/text-input/guidelines)、[Radix Colors](https://www.radix-ui.com/colors/docs/palette-composition/understanding-the-scale)。
+
+详细介绍使用 UIW Markdown Editor 4.2.5 的公开 headless commands 接口，复用现有按钮、输入控件与 Radix 配色。编辑命令按需加载，不引入其独立预览解析器或语法高亮引擎；默认双栏实时预览，窄屏上下排列，并提供仅编辑、仅预览。预览复用服务端渲染接口，键入停顿250ms后更新，旧请求可取消；正文保存仍为原始Markdown。模块加载失败时保留普通源码编辑和预览，预览失败时提供重试。

@@ -13,6 +13,7 @@ import { blankApp, inputOf } from './types'
 import type { AppInput, AppRecord, MediaItem } from './types'
 import type { References } from './App'
 import { MediaLibrary, MediaPreview } from './MediaPicker'
+import { MarkdownField } from './MarkdownField'
 const labels = { draft:'草稿', published:'已发布', hidden:'已隐藏', blocked:'已下架' }
 const systems = [['windows','Windows'], ['macos','macOS'], ['linux','Linux'], ['android','Android'], ['ios','iOS'], ['web','Web']]
 
@@ -34,7 +35,6 @@ export function Editor({ id, importedApp, refs, onDirty, onBack, onSaved, onDele
     return `已生成收录建议${source}，请核对后保存。${suggestions.warnings.join('')}`
   })
   const [reviewed, setReviewed] = useState(false), [reason, setReason] = useState(''), [showReason, setShowReason] = useState(false)
-  const [preview, setPreview] = useState<string | null>(null)
   const [upstream, setUpstream] = useState('')
   const [aliasesText,setAliasesText] = useState(importedApp?.aliases.join('，') ?? '')
   const [imageRole, setImageRole] = useState<'icon' | 'screenshot'>('icon')
@@ -59,7 +59,7 @@ export function Editor({ id, importedApp, refs, onDirty, onBack, onSaved, onDele
     api<AppRecord>(`/apps/${id}`, { signal:controller.signal }).then(result => { setRecord(result.data); setForm(inputOf(result.data));setAliasesText(result.data.aliases.join('，')) }).catch(e => { if (e.name !== 'AbortError') setError(e.message) }).finally(() => setLoading(false))
     return () => controller.abort()
   }, [id, importedApp])
-  function change<K extends keyof AppInput>(key:K, value:AppInput[K]) { setForm(f => ({ ...f, [key]:value })); setDirty(true); onDirty(true); setReviewed(false); setNotice(''); setPreview(null) }
+  function change<K extends keyof AppInput>(key:K, value:AppInput[K]) { setForm(f => ({ ...f, [key]:value })); setDirty(true); onDirty(true); setReviewed(false); setNotice('') }
   function accept(a:AppRecord) { setRecord(a); setForm(inputOf(a));setAliasesText(a.aliases.join('，'));setDirty(false); onDirty(false); onSaved(a) }
   async function save():Promise<AppRecord> {
     if (record && !dirty) return record
@@ -93,7 +93,7 @@ export function Editor({ id, importedApp, refs, onDirty, onBack, onSaved, onDele
         <div className="field-columns"><Field><FieldLabel htmlFor="app-license">许可证</FieldLabel><Input id="app-license" value={form.license} onChange={e => change('license',e.target.value)} placeholder="未提供" /></Field><Field><FieldLabel htmlFor="app-license-url">许可证地址</FieldLabel><Input id="app-license-url" type="url" value={form.license_url} onChange={e => change('license_url',e.target.value)} /></Field></div>
         <Field><FieldLabel htmlFor="app-aliases">别名</FieldLabel><Input id="app-aliases" value={aliasesText} onChange={e => {setAliasesText(e.target.value);change('aliases',e.target.value.split(/[,，]/).map(s => s.trim()).filter(Boolean))}} placeholder="多个别名用逗号分隔" /></Field>
       </FieldGroup></section>
-      <section className="form-section"><div className="section-header"><h2>详细介绍</h2><Button variant="outline" disabled={busy} onClick={() => run(async () => { const result = await api<{ description_html:string }>('/preview',mutation('POST',{ description_md:form.description_md })); setPreview(result.data.description_html) })}>预览</Button></div><Field><FieldLabel className="sr-only" htmlFor="app-description">Markdown 正文</FieldLabel><Textarea id="app-description" className="markdown-input" value={form.description_md} onChange={e => change('description_md',e.target.value)} placeholder="使用 Markdown 介绍软件的用途、功能与适用人群。" maxLength={200000} /></Field>{preview !== null ? <article className="prose-preview" aria-label="正文预览" dangerouslySetInnerHTML={{ __html:preview }} /> : null}</section>
+      <section className="form-section"><h2>详细介绍</h2><Field><FieldLabel className="sr-only" htmlFor="app-description">Markdown 正文</FieldLabel><MarkdownField value={form.description_md} disabled={busy || uploading} onChange={value => change('description_md',value)} /></Field></section>
       <section className="form-section"><h2>图标与截图</h2><FieldGroup>
         <div className="field-columns"><Field><FieldLabel htmlFor="image-role">图片用途</FieldLabel><NativeSelect id="image-role" value={imageRole} onChange={e => setImageRole(e.target.value as 'icon'|'screenshot')}><NativeSelectOption value="icon">图标</NativeSelectOption><NativeSelectOption value="screenshot">截图</NativeSelectOption></NativeSelect></Field><Field><FieldLabel htmlFor="image-rights">使用说明</FieldLabel><Input id="image-rights" value={rights} onChange={e => setRights(e.target.value)} placeholder="图片来源或授权说明" maxLength={2000} /></Field></div>
         <Field><FieldLabel htmlFor="image-upload"><Upload aria-hidden="true" />{uploading ? '正在上传…' : '上传图片'}</FieldLabel><Input id="image-upload" type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading || busy} onChange={e => { upload(e.target.files?.[0]); e.target.value='' }} /></Field>

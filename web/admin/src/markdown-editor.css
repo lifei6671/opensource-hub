@@ -1,0 +1,38 @@
+/* UIW's public headless commands, composed with existing Radix controls. */
+.markdown-editor { min-width: 0; border: .5px solid var(--gray-7); border-radius: 6px; overflow: hidden; background: var(--surface); }
+.markdown-loading { display: grid; place-items: center; min-height: 360px; border: .5px solid var(--line); border-radius: 6px; color: var(--gray-11); font-size: 12px; }
+.markdown-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 4px; border-bottom: .5px solid var(--line); background: var(--sidebar); }
+.markdown-format-actions { display: flex; flex-wrap: wrap; min-width: 0; }
+.markdown-toolbar [data-slot=native-select-wrapper] { width: 136px; }
+.markdown-format-actions [data-slot=button] { border-radius: 4px; }
+.markdown-panes, .markdown-plain-editor { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); min-width: 0; }
+.markdown-editor[data-mode=edit] .markdown-panes, .markdown-editor[data-mode=preview] .markdown-panes { grid-template-columns: minmax(0,1fr); }
+.markdown-source { min-width: 0; }
+.markdown-source[hidden] { display: none; }
+.markdown-source .markdown-input { display: block; width: 100%; min-height: 320px; height: 320px; padding: 12px; border: 0; border-radius: 0; resize: vertical; font-family: ui-monospace, SFMono-Regular, Consolas, 'Microsoft YaHei', monospace; font-size: 14px; line-height: 1.7; background: var(--surface); }
+.markdown-source .markdown-input:focus-visible { outline-offset: -2px; }
+.markdown-live-preview { position: relative; min-width: 0; min-height: 120px; overflow-wrap: anywhere; }
+.markdown-panes > .markdown-live-preview { min-height: 320px; max-height: 640px; padding: 12px; border-left: .5px solid var(--line); overflow: auto; overscroll-behavior: contain; }
+.markdown-editor[data-mode=preview] .markdown-live-preview { border-left: 0; }
+.markdown-live-preview .prose-preview { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+.markdown-live-preview .prose-preview > :first-child { margin-top: 0; }
+.markdown-live-preview .prose-preview h1 { font-size: 20px; line-height: 1.5; }
+.markdown-live-preview .prose-preview :is(pre, code) { font-family: ui-monospace, SFMono-Regular, Consolas, 'Microsoft YaHei', monospace; font-size: 12px; }
+.markdown-live-preview .prose-preview code { padding: 1px 3px; border-radius: 3px; background: var(--gray-3); }
+.markdown-live-preview .prose-preview pre { max-width: 100%; padding: 12px; }
+.markdown-live-preview .prose-preview pre code { padding: 0; }
+.markdown-live-preview .prose-preview blockquote { margin: 12px 0; padding: 8px 12px; border: .5px solid var(--line); border-radius: 4px; color: var(--gray-11); background: var(--gray-2); }
+.markdown-live-preview .prose-preview hr { margin-block: 16px; border: 0; border-top: .5px solid var(--line); }
+.markdown-live-preview[aria-busy=true] .prose-preview { opacity: .55; }
+.markdown-preview-pending { position: absolute; right: 4px; bottom: 4px; padding: 2px 4px; background: var(--surface); color: var(--gray-11); font-size: 12px; line-height: 18px; }
+.markdown-plain-editor { gap: 16px; }
+.markdown-plain-editor .markdown-live-preview { padding: 12px; border: .5px solid var(--line); border-radius: 6px; }
+@media (max-width:800px) {
+  .markdown-panes, .markdown-plain-editor { grid-template-columns: minmax(0,1fr); }
+  .markdown-panes > .markdown-live-preview { min-height: 200px; max-height: 360px; border-left: 0; border-top: .5px solid var(--line); }
+  .markdown-editor[data-mode=preview] .markdown-live-preview { border-top: 0; }
+  .markdown-toolbar { gap: 4px; }
+  .markdown-format-actions { flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto; }
+  .markdown-toolbar [data-slot=native-select-wrapper] { margin-left: auto; }
+}
+@media (pointer:coarse), (max-width:800px) { .markdown-source .markdown-input { font-size: 16px; } }
