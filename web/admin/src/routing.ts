@@ -1,9 +1,9 @@
 import { useCallback } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 
-export type Section = 'software' | 'categories' | 'tags' | 'articles' | 'media' | 'collections' | 'alternatives' | 'statistics' | 'runtime' | 'sources'
+export type Section = 'software' | 'categories' | 'tags' | 'articles' | 'media' | 'collections' | 'alternatives' | 'statistics' | 'runtime' | 'sources' | 'settings'
 export type Selection = number | 'new' | null
-export const sections: Record<Section, string> = { software: 'apps', categories: 'categories', tags: 'tags', articles: 'articles', media: 'media', collections: 'collections', alternatives: 'alternatives', statistics: 'statistics', runtime: 'runtime', sources: 'sources' }
+export const sections: Record<Section, string> = { software: 'apps', categories: 'categories', tags: 'tags', articles: 'articles', media: 'media', collections: 'collections', alternatives: 'alternatives', statistics: 'statistics', runtime: 'runtime', sources: 'sources', settings:'settings' }
 export function positiveID(value: string | null | undefined) { return value && /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value)) ? Number(value) : null }
 export function sectionPath(section: Section) { return `/admin/${sections[section]}` }
 export function useAdminRoute() {
@@ -13,7 +13,7 @@ export function useAdminRoute() {
   const section = (Object.keys(sections) as Section[]).find(key => sections[key] === resource)
   const tail = location.pathname.replace(/\/$/, '').split('/').slice(3)
   const selection: Selection = tail[0] === 'new' ? 'new' : positiveID(id)
-  const valid = Boolean(section) && (section === 'sources' ? tail.length === 0 || /^providers\/(?:new|[1-9]\d*\/edit)$/.test(tail.join('/')) || /^assets\/[1-9]\d*\/sources\/(?:new|[1-9]\d*\/edit)$/.test(tail.join('/')) : tail.length === 0 || (!['statistics', 'runtime'].includes(resource ?? '') && (tail.length === 1 && selection === 'new' && section !== 'media' || tail.length === 2 && tail[1] === 'edit' && typeof selection === 'number')))
+  const valid = Boolean(section) && (section === 'sources' ? tail.length === 0 || /^files\/[1-9]\d*\/edit$/.test(tail.join('/')) || /^providers\/(?:new|[1-9]\d*\/edit)$/.test(tail.join('/')) || /^assets\/[1-9]\d*\/sources\/(?:new|[1-9]\d*\/edit)$/.test(tail.join('/')) : tail.length === 0 || (!['statistics', 'runtime', 'settings'].includes(resource ?? '') && (tail.length === 1 && selection === 'new' && section !== 'media' || tail.length === 2 && tail[1] === 'edit' && typeof selection === 'number')))
   return { section: section ?? 'software', selection, valid }
 }
 export function useAdminQuery() {
