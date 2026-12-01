@@ -37,6 +37,7 @@ type publicCard struct {
 	Display, Initial, Icon string
 	Category, CategorySlug string
 	Repository, Stars      string
+	Href                   string
 }
 type releaseView struct {
 	site.Release
@@ -64,17 +65,19 @@ type downloadView struct {
 	Size                                        int64
 }
 type assetGroup struct {
-	Platform string
-	Assets   []site.Asset
+	Platform      string
+	Assets        []site.Asset
+	DownloadsOpen bool
 }
 type publicPage struct {
 	FiltersOpen                                                                  bool
 	GroupKind                                                                    string
 	AssetGroups                                                                  []assetGroup
-	OtherDownloads                                                               []downloadView
+	OtherFiles                                                                   assetGroup
 	CategoryCounts                                                               map[int64]int
 	PrimaryDownload                                                              *downloadView
 	Kind, Title, Heading, Description, Canonical, Path, CSS, JS, Back, BackLabel string
+	SelectionQuery, FeaturedHeading                                              string
 	NoIndex, DownloadsOpen                                                       bool
 	Filter                                                                       catalog.Filter
 	Cards, Featured, Recent, Updated, Similar                                    []publicCard
@@ -88,8 +91,9 @@ type publicPage struct {
 	Images                                                                       []imageView
 	Articles                                                                     []articleView
 	Platforms, Architectures                                                     []option
+	DownloadPlatforms                                                            []option
 	Platform, Architecture                                                       string
-	Total, Page, Status                                                          int
+	Total, Page, Status, AssetTotal                                              int
 	Prev, Next                                                                   string
 	Groups, RelatedCollections, RelatedAlternatives                              []groupView
 	Group                                                                        groupView
@@ -235,8 +239,21 @@ func registerSite(r *gin.Engine, h *admin.Handler) {
 	p.registerOperations(r)
 }
 func (p *publicSite) render(c *gin.Context, v publicPage) {
+	selection := url.Values{"platform": {v.Platform}}
+	if v.Architecture != "" {
+		selection.Set("architecture", v.Architecture)
+	}
+	v.SelectionQuery = "?" + selection.Encode()
 	// Project already-loaded taxonomy and upstream metadata without extra queries.
 	enrich := func(card *publicCard) {
+		card.Href = "/apps/" + card.App.Slug
+		selectedPlatform := v.Filter.Platform
+		if selectedPlatform == "" {
+			selectedPlatform = v.Platform
+		}
+		if selectedPlatform != "" {
+			card.Href += "?" + url.Values{"platform": {selectedPlatform}}.Encode()
+		}
 		// Stable display order without mutating the catalog/API slice.
 		original := card.App.Platforms
 		card.App.Platforms = nil
@@ -288,53 +305,7 @@ func (p *publicSite) render(c *gin.Context, v publicPage) {
 		}
 	}
 
-	groups := map[string][]site.Asset{}
-	for _, asset := range v.Assets {
-		groups[asset.Platform] = append(groups[asset.Platform], asset)
-	}
-	for _, platform := range platforms {
-		if assets := groups[platform.Value]; len(assets) > 0 {
-			v.AssetGroups = append(v.AssetGroups, assetGroup{Platform: platform.Value, Assets: assets})
-		}
-	}
-	if v.DownloadsOpen {
-		seen := map[string]bool{}
-		for _, group := range v.AssetGroups {
-			for _, asset := range group.Assets {
-				if !asset.Recommended || seen[asset.Platform] {
-					continue
-				}
-				// Sources already passed provider, fingerprint and approval checks in Store.Assets.
-				chosen := -1
-				for i, source := range asset.Sources {
-					if source.Recommended {
-						chosen = i
-						break
-					}
-					if source.Type == "official" && chosen < 0 {
-						chosen = i
-					}
-				}
-				if chosen < 0 {
-					continue
-				}
-				source := asset.Sources[chosen]
-				label := "官方下载"
-				if source.Type == "mirror" {
-					label = "授权镜像：" + source.Name
-				} else if source.Type != "official" {
-					label = "国内加速（第三方）：" + source.Name
-				}
-				choice := downloadView{source.Href, label, asset.Platform, asset.Architecture, assetFormat(asset), asset.Size}
-				seen[asset.Platform] = true
-				if v.PrimaryDownload == nil {
-					v.PrimaryDownload = &choice
-				} else if len(v.OtherDownloads) < 2 {
-					v.OtherDownloads = append(v.OtherDownloads, choice)
-				}
-			}
-		}
-	}
+	prepareDownloads(&v)
 	v.CSS = p.css
 	v.JS = p.js
 	v.Platforms = platforms
@@ -432,7 +403,7 @@ func (p *publicSite) taxonomy(c *gin.Context, v *publicPage) error {
 	return e
 }
 func (p *publicSite) home(c *gin.Context) {
-	v := publicPage{Kind: "home", Title: "精选开源软件", Description: "发现经过人工整理的开源软件，查看中文介绍、历史版本与可信下载来源。"}
+	v := publicPage{Kind: "home", Title: "精选开源软件", FeaturedHeading: "精选软件", Description: "发现经过人工整理的开源软件，查看中文介绍、历史版本与可信下载来源。"}
 	if e := p.taxonomy(c, &v); e != nil {
 		p.fail(c, e)
 		return
@@ -475,6 +446,35 @@ func (p *publicSite) home(c *gin.Context) {
 		p.fail(c, e)
 		return
 	}
+	seen := map[int64]bool{}
+	unique := func(groups ...[]publicCard) []publicCard {
+		var result []publicCard
+		for _, cards := range groups {
+			for _, card := range cards {
+				if !seen[card.App.ID] {
+					seen[card.App.ID] = true
+					result = append(result, card)
+				}
+			}
+		}
+		return result
+	}
+	if v.Total <= 12 {
+		v.FeaturedHeading = "收录软件"
+		v.Featured = unique(v.Featured, v.Recent, v.Updated)
+		v.Updated, v.Recent = nil, nil
+	} else {
+		v.Updated = unique(v.Updated)
+		v.Featured = unique(v.Featured)
+		v.Recent = unique(v.Recent)
+	}
+	var populated []taxonomy.Item
+	for _, category := range v.Categories {
+		if v.CategoryCounts[category.ID] > 0 {
+			populated = append(populated, category)
+		}
+	}
+	v.Categories = populated
 	if p.h.Stats != nil {
 		p.h.Stats.Add(0, 0, "page_view")
 	}
@@ -573,6 +573,9 @@ func (p *publicSite) detail(c *gin.Context) {
 		return
 	}
 	v := publicPage{Kind: "detail", Description: a.Tagline, Path: c.Request.URL.Path, Platform: c.Query("platform"), Architecture: c.Query("architecture"), NoIndex: c.Request.URL.RawQuery != ""}
+	if _, explicit := c.Request.URL.Query()["platform"]; !explicit {
+		v.Platform = platformFromUserAgent(c.Request.UserAgent())
+	}
 	v.App, e = p.card(c, a)
 	if e != nil {
 		p.fail(c, e)
@@ -672,6 +675,7 @@ func (p *publicSite) detail(c *gin.Context) {
 				p.fail(c, e)
 				return
 			}
+			v.AssetTotal = total
 			pagination(c, &v, page, 24, total)
 		}
 	}

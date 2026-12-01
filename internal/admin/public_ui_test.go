@@ -54,8 +54,8 @@ func TestPublicHomeMetadataCountsExcludeUnpublishedApps(t *testing.T) {
 			t.Errorf("home missing %q", want)
 		}
 	}
-	if strings.Index(body, `<h2>最近更新</h2>`) > strings.Index(body, `<h2>热门软件</h2>`) {
-		t.Error("home section order drifted")
+	if strings.Count(body, `<article class="app-card">`) != 1 || !strings.Contains(body, `<h2>收录软件</h2>`) {
+		t.Error("small catalog duplicated cards or mislabeled editorial selections")
 	}
 	if strings.Contains(body, `/apps/hidden-ui`) || strings.Contains(body, `/apps/pending-ui`) {
 		t.Error("unpublished card leaked")
@@ -133,7 +133,7 @@ func TestPublicSidebarDownloadUsesEligibleSourceAndHonorsGates(t *testing.T) {
 	}
 	h.request(t, "GET", "/download/1/1", nil, 503)
 	body = h.request(t, "GET", "/apps/terminal/releases", nil, 200).Body.String()
-	if !strings.Contains(body, `href="/apps/terminal#downloads"`) {
+	if !strings.Contains(body, `href="/apps/terminal?platform=#downloads"`) {
 		t.Fatal("history sidebar points at missing in-page anchor")
 	}
 }
@@ -152,7 +152,7 @@ func TestPublicSidebarOnlyProjectsExplicitRecommendedPlatforms(t *testing.T) {
 	h.cookie = nil
 	body := h.request(t, "GET", "/apps/terminal", nil, 200).Body.String()
 	aside := strings.Split(strings.Split(body, `<aside aria-label="软件信息">`)[1], `</aside>`)[0]
-	if !strings.Contains(aside, `class="other-downloads"`) || !strings.Contains(aside, `/download/3/`) || !strings.Contains(aside, `aria-label="官方下载 Windows x64"`) {
+	if !strings.Contains(aside, `class="other-downloads"`) || !strings.Contains(aside, `?platform=macos#downloads`) || !strings.Contains(aside, `选择下载文件`) {
 		t.Fatal("missing eligible recommended macOS choice or source identity")
 	}
 	if strings.Contains(aside, `/download/4/`) {
@@ -240,12 +240,12 @@ func TestPublicDownloadRowsMatchReferenceAndKeepChecksumAndGates(t *testing.T) {
 	h.cookie = nil
 	for _, path := range []string{"/apps/terminal", "/apps/terminal/releases/1"} {
 		body := h.request(t, "GET", path, nil, 200).Body.String()
-		for _, removed := range []string{`x-data="assetFilter"`, `筛选文件`, `<select name="architecture"`, `<select name="platform"`, `当前系统`} {
+		for _, removed := range []string{`x-data="assetFilter"`, `当前系统`} {
 			if strings.Contains(body, removed) {
 				t.Fatalf("%s still contains removed download control %s", path, removed)
 			}
 		}
-		for _, want := range []string{`<h2>原站下载</h2>`, `直接链接到开发者发布的原始文件。`, `sha256:aaaaaaaa`, `<code class="checksum">` + checksum, `<span>.exe</span>`, `<span>Binary</span>`, `class="recommended-file"`, `class="file-variant">musl</span>`, `class="asset-size">22.5 MB`, `class="button asset-download"`, `aria-label="从原站下载 tool-win-x64-setup.exe"`} {
+		for _, want := range []string{`<select name="architecture"`, `<select name="platform"`, `<h2>原站下载</h2>`, `直接链接到开发者发布的原始文件。`, `sha256:aaaaaaaa`, `<code class="checksum">` + checksum, `<span>.exe</span>`, `<span>Binary</span>`, `class="recommended-file"`, `class="file-variant">musl</span>`, `class="asset-size">22.5 MB`, `class="button asset-download"`, `aria-label="从原站下载 tool-win-x64-setup.exe"`} {
 			if !strings.Contains(body, want) {
 				t.Fatalf("%s missing %s", path, want)
 			}
@@ -292,7 +292,7 @@ func TestPublicDetailSectionsUseRealMetadataAndPublicSimilarApps(t *testing.T) {
 	}
 	h.cookie = nil
 	body := h.request(t, "GET", "/apps/terminal", nil, 200).Body.String()
-	for _, want := range []string{`aria-labelledby="license-heading"`, `href="https://example.com/LICENSE"`, `项目组织`, `class="similar-apps"`, `href="/apps/related-visible"`, `href="/categories/productivity"`, `class="version-link" href="/apps/terminal/releases/1"`, `1970年1月1日`, `class="report-problem text-link"`} {
+	for _, want := range []string{`aria-labelledby="license-heading"`, `href="https://example.com/LICENSE"`, `项目组织`, `class="similar-apps"`, `href="/apps/related-visible"`, `href="/categories/productivity"`, `class="version-link" href="/apps/terminal/releases/1?platform="`, `1970年1月1日`, `class="report-problem text-link"`} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("missing detail section or metadata %s", want)
 		}
